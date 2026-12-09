@@ -29,7 +29,9 @@ Written at the end of Plan 1 (2026-12-09) from the build ledger, so nothing deci
 - Characters Windows rejects in file names (: * ? " < > |) are not stripped; Save all to folder then fails on Windows with the existing notice.
 - Word-state queue rows ("N% larger", "Already small, kept as is", errors) wrap to three lines; not yet visually checked.
 
-## Deferred minors from task reviews (still open)
+## Minors logged during task reviews
+
+Several were fixed later (Task 11 polish and the final fix wave: Download all errors, stale compare, re-encode on rename or unchanged goal, quality wording, undo, roving queue, click tracking, tauri dev command, handover guard, the HEIC sample, presets across tabs, samples out of the old site). The rest are open.
 
 - Task 4: minor (deferred): unit tests run server-compiled runes; switch vitest to client compile (dynamicCompileOptions generate:'client' + resolve.conditions browser) — all 23 pass that way
 - Task 4: minor (deferred): setGoal/setFormat re-encode batch when value unchanged
