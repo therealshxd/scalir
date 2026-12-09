@@ -1,6 +1,8 @@
 node_modules
 dist
 dist-app
+dist-embed
+dist-e2e
 dev-dist
 *.local
 .DS_Store

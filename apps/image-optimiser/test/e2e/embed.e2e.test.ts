@@ -1,0 +1,169 @@
+// The embed bundle in a real browser, built as the site will load it: dist-e2e/embed served under
+// /apps/image-optimiser/ on the embed host (http://localhost:4401), and the full app on its own
+// origin (http://127.0.0.1:4402). test:e2e builds both first, pointing the bundle at that full app.
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { fileURLToPath } from 'node:url';
+import { serve, type Served } from './serve';
+
+const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
+const JPG = root('public/samples/konigssee.jpg');
+const FULL_APP = 'http://127.0.0.1:4402/';
+
+let browser: Browser;
+let host: Served;
+let app: Served;
+const contexts: BrowserContext[] = [];
+
+beforeAll(async () => {
+  host = await serve({ '/apps/image-optimiser/': root('dist-e2e/embed'), '/': root('test/e2e') }, 4401, 'localhost');
+  app = await serve({ '/': root('dist-e2e/app') }, 4402, '127.0.0.1');
+  browser = await chromium.launch();
+});
+
+afterAll(async () => {
+  for (const c of contexts) await c.close().catch(() => {});
+  await browser?.close();
+  await host?.close();
+  await app?.close();
+});
+
+async function open(query = '', ctx?: BrowserContext): Promise<Page> {
+  const context = ctx ?? (await browser.newContext());
+  if (!ctx) contexts.push(context);
+  const page = await context.newPage();
+  await page.goto(`${host.origin}/embed-host.html${query}`);
+  await page.locator('#slot .scalir-tool').waitFor({ timeout: 10_000 });
+  return page;
+}
+
+const DONE = '.sc-lrow[data-state]:not([data-state="waiting"]):not([data-state="working"]):not([data-state="error"])';
+
+describe('embed bundle', () => {
+  test('mount replaces the shell and never renders an h1', async () => {
+    const page = await open();
+    expect(await page.locator('#slot .shell').count()).toBe(0);
+    expect(await page.locator('#slot').innerText()).not.toContain('Loading the image optimiser');
+    expect(await page.locator('#slot .scalir-tool').count()).toBe(1);
+    expect(await page.locator('#slot .scalir-tool').getAttribute('id')).toBe('tool');
+    expect(await page.locator('#slot h1').count()).toBe(0);
+    // The page's own h1 is still the only one.
+    expect(await page.locator('h1').count()).toBe(1);
+  });
+
+  test('a dropped JPG runs and can be downloaded', async () => {
+    const page = await open();
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+    const zip = page.getByRole('button', { name: 'Download all (ZIP)' });
+    await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
+  });
+
+  test('starts on the page goal and format', async () => {
+    const page = await open('?goal=email&format=jpeg');
+    const goal = page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' });
+    const format = page.getByRole('button', { name: 'JPG', exact: true });
+    expect(await goal.getAttribute('aria-pressed')).toBe('true');
+    expect(await format.getAttribute('aria-pressed')).toBe('true');
+    expect(
+      await page.locator('.scalir-tool button.sc-pill', { hasText: 'Website' }).getAttribute('aria-pressed'),
+    ).toBe('false');
+  });
+
+  test('sample photos run', async () => {
+    const page = await open();
+    await page.getByRole('button', { name: 'Try with sample photos' }).click();
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 30_000 }).toBe(4);
+    expect(await page.locator('.sc-lrow[data-state="error"]').count()).toBe(0);
+    const events = await page.evaluate(() => (window as unknown as { __events: { event: string }[] }).__events);
+    expect(events.map((e) => e.event)).toContain('sample-photos');
+  });
+
+  test('initialFiles are processed on mount', async () => {
+    const page = await open('?initial=1');
+    expect(await page.locator('.sc-lrow[data-state]').count()).toBe(1);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+  });
+
+  test('persist false leaves localStorage untouched', async () => {
+    const page = await open();
+    const keys = () =>
+      page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')));
+    await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
+    await page.getByRole('button', { name: 'PNG', exact: true }).click();
+    await page.getByRole('button', { name: 'Fine-tune' }).click();
+    await page.waitForTimeout(500);
+    expect(await keys()).toEqual([]);
+
+    // The same steps with persist on do write, so the check above can see a write.
+    const saved = await open('?persist=1');
+    await saved.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
+    await saved.getByRole('button', { name: 'PNG', exact: true }).click();
+    await expect
+      .poll(() => saved.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:'))))
+      .toContain('scalir:settings:v1');
+  });
+
+  test('Open full app without files links with goal and format', async () => {
+    const page = await open();
+    const link = page.getByRole('link', { name: 'Open full app' });
+    expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
+
+    // A plain click opens that URL in a new tab (the handover with files comes later).
+    const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+    await popup.waitForURL(`${FULL_APP}?goal=web&format=webp`);
+    expect(popup.url()).toBe(`${FULL_APP}?goal=web&format=webp`);
+    const events = await page.evaluate(() => (window as unknown as { __events: { event: string }[] }).__events);
+    expect(events.map((e) => e.event)).toContain('open-full-app');
+
+    // It follows the visitor's choices.
+    await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
+    expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=email&format=jpeg`);
+
+    const hidden = await open('?fullapp=0');
+    expect(await hidden.getByRole('link', { name: 'Open full app' }).count()).toBe(0);
+  });
+
+  test('no request carries image bytes', async () => {
+    const context = await browser.newContext();
+    contexts.push(context);
+    const seen: { url: string; method: string; body: number }[] = [];
+    context.on('request', (r) => {
+      seen.push({ url: r.url(), method: r.method(), body: r.postDataBuffer()?.length ?? 0 });
+    });
+    const page = await open('', context);
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Download all (ZIP)' }).click();
+    await page.waitForTimeout(500);
+
+    expect(seen.length).toBeGreaterThan(0);
+    for (const r of seen) {
+      if (r.method === 'POST' || r.method === 'PUT') expect(r.body, `${r.method} ${r.url}`).toBe(0);
+      const u = new URL(r.url);
+      if (u.protocol === 'http:' || u.protocol === 'https:') expect(u.origin, r.url).toBe(host.origin);
+    }
+  });
+
+  test('destroy removes the tool, its styles and its drop listeners', async () => {
+    const page = await open();
+    // A file dragged over the page is taken by the embed while it is mounted.
+    const dragOver = () =>
+      page.evaluate(() => {
+        const dt = new DataTransfer();
+        dt.items.add(new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+        const e = new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true });
+        document.body.dispatchEvent(e);
+        return e.defaultPrevented;
+      });
+    expect(await dragOver()).toBe(true);
+    expect(await page.locator('head style').count()).toBeGreaterThan(0);
+
+    await page.evaluate(() => (window as unknown as { __embed: { destroy(): void } }).__embed.destroy());
+
+    expect(await page.locator('.scalir-tool').count()).toBe(0);
+    expect(await page.locator('#slot').innerHTML()).toBe('');
+    expect(await page.locator('style').count()).toBe(0);
+    expect(await dragOver()).toBe(false);
+  });
+});
