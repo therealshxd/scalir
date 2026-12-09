@@ -74,7 +74,7 @@ server, account, limit or queue. "0 bytes uploaded" is literally true and is sho
 
 - Four licensed sample photos (Pexels), `apps/image-optimiser/public/samples/`:
   `lake-autumn.jpg` (3600x2400, 1.85 MB), `konigssee.jpg` (3000x1462, 759 KB),
-  `product-cutout.png` (700x760, transparent, 299 KB), `portrait.jpg` (1400x2100, 491 KB).
+  `product-cutout.png` (700x760, transparent, 299 KB), `portrait.heic` (1400x2100, HEIC, 925 KB).
   Licences in `apps/image-optimiser/samples/LICENCES.md`.
 - Real results come from running the engine on those photos; no other benchmark exists.
 - Not on hand, never to be invented: user counts, testimonials, ratings, press, "trusted by" logos.

@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A new tool for scalir.org's landing pages (the embed).** Pick what the images are for
+  (Website, Email, Social, Smallest or Best quality) and drop them: they start shrinking at once,
+  with no Optimise button. Changing the goal or the format runs them again. Fine-tune holds the
+  longest side, the size cap, the lowest quality allowed and the file name prefix. Results read
+  like a statement: before, after and the saving for every file, a running total, and
+  "0 bytes uploaded". Built as a separate bundle (`npm run build:embed`) that a page mounts with
+  `mount(el, options)`.
+- **The full app at app.scalir.org**, which is also the desktop app and the self-host Docker
+  image. It has three panes: the queue, before and after for the selected image, and the settings
+  as a recipe whose folded groups each say their current value. It adds resize by width, height or
+  percent, file name options, your own presets, a quality for one image at a time, Save all to
+  folder and Donate. Clear the queue can be undone. The page is `noindex`, with a canonical link to
+  scalir.org.
+- **"Open full app" takes your files with it.** The landing page hands the original files, the
+  settings and your presets to the full app's new tab, tab to tab on your device. Nothing is
+  uploaded. Only scalir.org and scalir.shad.digital can hand files over, and both addresses can be
+  set at build time (`VITE_FULL_APP_URL`, `VITE_HANDOVER_ORIGINS`).
+- **Design tokens** in `design/tokens.json` (W3C format: primitives, semantic and component
+  tiers). They generate the tool's CSS variables (`npm run tokens`). Text and control colours are
+  contrast-checked in the tests, and every animation stops under reduced motion. The interface
+  uses Atkinson Hyperlegible Next, self-hosted.
+- **A real HEIC sample photo** among the sample photos, so "Try with sample photos" shows HEIC
+  conversion too.
+- Browser tests (`npm run test:e2e`, Playwright's Chromium driven from vitest) for the embed, the
+  full app and the handover.
+
+### Changed
+- **The original is kept when it is already small.** When a goal's format would make an image
+  that was not resized bigger, or no smaller, the original is kept as it is ("Already small, kept
+  as is"), as long as it is a web-friendly format (JPG, PNG, WebP or AVIF). A format you pick
+  yourself always stands, and is marked as larger when it is.
+- The optimiser now lives in `apps/image-optimiser/`, ready for the Payload site in `site/`
+  (Plan 2). The old landing site builds as before.
+- `tauri dev` now opens the full app (`npm run dev:app`, port 1420).
+
 ## [1.3.12] - 2026-07-10
 
 ### Added
