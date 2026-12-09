@@ -82,10 +82,13 @@
   .sc-host { color: var(--sc-text-muted); }
 
   .sc-topbar .sc-switch > button {
-    min-height: calc(var(--sc-size-control-sm) - 2 * var(--sc-size-hairline));
+    min-height: calc(var(--sc-size-control-md) - 2 * var(--sc-size-hairline));
     min-width: 0;
     font-size: var(--sc-font-size-small);
     display: inline-flex; align-items: center; gap: var(--sc-space-2xs);
+  }
+  @media (pointer: fine) {
+    .sc-topbar .sc-switch > button { min-height: calc(var(--sc-size-control-sm) - 2 * var(--sc-size-hairline)); }
   }
   .sc-topbar .sc-switch > .sc-switch-soon { color: var(--sc-text-muted); cursor: not-allowed; }
   .sc-topbar .sc-switch > .sc-switch-soon:hover { background: var(--sc-surface-clear); }

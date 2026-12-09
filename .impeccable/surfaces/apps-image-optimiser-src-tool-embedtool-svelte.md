@@ -9,8 +9,12 @@ related_targets: []
 
 The image optimiser embed: the App section at the top of every scalir.org landing page (Task 7,
 `apps/image-optimiser/src/tool/EmbedTool.svelte`). Operate surface inside a Persuade page; the page
-around it is Plan 2's. Code-led (Operate). Run unattended: the surface round was not shown to Shad;
-the dealt lead was taken and is listed in PRODUCT.md "Assumptions to confirm" for approval.
+around it is Plan 2's. Code-led (Operate).
+Approved by Shad on 2026-12-09: the direction contract below, the comps
+`design/comps/png/{embed-idle,embed-results,full-app}-{375,768,1440}.png`, and Atkinson
+Hyperlegible Next as the one family. He also decided the never-bigger rule: when a goal picked the
+format, a web-friendly original that would get bigger is kept ("Already small, kept as is"); when
+the visitor picks the format, it is converted and shown as "N% larger".
 
 ## Audience, job, constraints
 
@@ -49,4 +53,4 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Unresolved
 
-- Shad has not approved the direction (Task 6 Step 5 gate).
+- None for the direction: approved 2026-12-09 (see Scope and mode).

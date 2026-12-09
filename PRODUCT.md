@@ -99,23 +99,28 @@ sticky bars never cover; a label on every input; an accessible name on every ico
 body text at least 16 px, line height about 1.5, prose 50 to 75 characters a line; every
 animation off under `prefers-reduced-motion: reduce`, driven from duration tokens.
 
+## Decisions
+
+Approved by Shad on 2026-12-09:
+
+- **The direction and the comps.** The design direction (DESIGN.md and the surface briefs in
+  `.impeccable/surfaces/`) and the comps
+  `design/comps/png/{embed-idle,embed-results,full-app}-{375,768,1440}.png`: the dark ground, the
+  shipped mark (`pwa-192.png`, the gradient only inside it) and the statement ledger.
+- **The face.** Atkinson Hyperlegible Next, one family for words and figures; not Inter. A display
+  face for the site's headings stays open for Plan 2.
+- **Never bigger without being asked.** When a goal picked the format, a web-friendly original
+  (JPG, PNG, WebP, AVIF) that would get bigger is kept as it is ("Already small, kept as is"). When
+  the visitor picked the format, the image is converted and shown as "N% larger".
+
 ## Assumptions to confirm
 
 These were inferred because Shad could not be asked during the task. Each is a question for him.
 
-1. **Inter versus a new text face, and one family versus a pairing.** The spec's "Look" line says
-   "Inter for text"; the task brief and the Wave 4 rules say not default Inter. DESIGN.md uses
-   Atkinson Hyperlegible Next. The brief asked for a pairing; the Next + Mono pairing was tried
-   and dropped after rendering (reasons in DESIGN.md, Typography), so the system is one family.
-   If Shad wants Inter, or a display face for the site's headings (Plan 2), only the
-   `font.family.*` primitives and the `@font-face` files change.
-2. **Who the users are.** The audience above (search visitors first, repeat batch users second,
+1. **Who the users are.** The audience above (search visitors first, repeat batch users second,
    self-hosters third) is inferred from the spec and the 15 keyword pages, not from analytics.
-3. **Dark only.** The incumbent site is dark-only and the brief keeps the dark ground. No light
-   theme is designed; the full app could want one later for print and product photographers.
-4. **The gradient mark.** The spec mock-up draws a cyan-to-green gradient square; the shipped mark
-   is `pwa-192.png` (cyan frame on a dark tile). DESIGN.md uses the shipped icon as the mark and
-   keeps the cyan-to-green gradient only inside it, never as decoration.
-5. **Voice.** "Plain, calm, factual, a little warm" is inferred from existing copy.
-6. **Desktop app chrome.** The desktop updater banner is assumed to sit above the full app's top
+2. **A light theme later.** The approved direction is dark. No light theme is designed; the full
+   app could want one later for print and product photographers.
+3. **Voice.** "Plain, calm, factual, a little warm" is inferred from existing copy.
+4. **Desktop app chrome.** The desktop updater banner is assumed to sit above the full app's top
    bar, as today; it is not redesigned here.

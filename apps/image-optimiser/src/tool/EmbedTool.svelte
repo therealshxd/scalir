@@ -335,9 +335,12 @@
   .sc-notice--info { background: var(--sc-surface-raised); color: var(--sc-text-primary); }
   .sc-notice-link {
     display: inline-flex; align-items: center; gap: var(--sc-space-2xs);
-    min-height: var(--sc-size-control-sm);
+    min-height: var(--sc-size-control-md);
     color: inherit; font-weight: var(--sc-font-weight-semibold);
     text-decoration: underline; text-underline-offset: 0.2em;
+  }
+  @media (pointer: fine) {
+    .sc-notice-link { min-height: var(--sc-size-control-sm); }
   }
   .sc-notice :global(.sc-notice-icon) { margin-block-start: var(--sc-space-3xs); }
   .sc-notice--warn :global(.sc-notice-icon) { color: var(--sc-notice-warn-icon); }

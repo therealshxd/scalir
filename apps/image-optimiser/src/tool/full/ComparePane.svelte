@@ -104,7 +104,7 @@
   .sc-cmp-name:focus { outline: none; }
   .sc-cmp-name:focus-visible { outline: var(--sc-focus-width) solid var(--sc-focus-ring); }
   .sc-cmp-pos { flex: none; }
-  .sc-cmp-dl { flex: none; min-height: var(--sc-size-control-sm); }
+  .sc-cmp-dl { flex: none; } /* the quiet button's 44 px: it fits the 48 px pane header */
 
   .sc-cmp-body { display: grid; gap: var(--sc-space-md); padding: var(--sc-space-md) var(--sc-space-lg) var(--sc-space-lg); }
 

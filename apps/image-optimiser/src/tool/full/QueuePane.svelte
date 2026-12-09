@@ -6,7 +6,7 @@
   import type { RowResult } from '../session.svelte';
   import Icon from '../ui/Icon.svelte';
   import Thumb from '../ui/Thumb.svelte';
-  import { fmtBytes, rowState, verdict } from '../ui/format';
+  import { fmtBytes, rowState, savedPct, verdict } from '../ui/format';
 
   interface Props {
     queue: readonly { name: string; bytes: Uint8Array; size: number }[];
@@ -39,6 +39,7 @@
       title: ok && r.outName ? r.outName : queue[i].name,
       sizes: ok ? `${fmtBytes(r.origBytes)} to ${fmtBytes(r.newBytes)}` : fmtBytes(queue[i].size),
       word: verdict(r, processing),
+      pct: ok ? savedPct(r.origBytes, r.newBytes) : 0,
       bar: kind === 'working' ? 'working' : kind === 'waiting' || kind === 'error' ? 'off' : 'done',
     };
   }
@@ -76,18 +77,20 @@
               <Thumb name={item.name} bytes={item.bytes} out={results[i]?.outBytes} outType={results[i]?.outType} />
               <span class="sc-qtext">
                 <span class="sc-qname">{row.title}</span>
+                <!-- Two cells: the figures, then the saving in a right-aligned column ("45%", read
+                     as "45% smaller"). Word states take the whole line under the figures. -->
                 <span class="sc-qmeta sc-small">
                   <span class="sc-fig sc-qsizes">{row.sizes}</span>
                   {#if row.kind === 'waiting' || row.kind === 'working'}
-                    <span class="sc-badge sc-badge--pending">{row.word}</span>
+                    <span class="sc-qsave"><span class="sc-badge sc-badge--pending">{row.word}</span></span>
                   {:else if row.kind === 'ok'}
-                    <span class="sc-fig sc-ok">{row.word}</span>
+                    <span class="sc-fig sc-ok sc-qsave">{row.pct}%<span class="sc-vh">{' smaller'}</span></span>
                   {:else if row.kind === 'larger'}
-                    <span class="sc-fig sc-qwarn">{row.word}</span>
+                    <span class="sc-fig sc-qwarn sc-qword">{row.word}</span>
                   {:else if row.kind === 'error'}
-                    <span class="sc-qerror">{row.word}</span>
+                    <span class="sc-qerror sc-qword">{row.word}</span>
                   {:else}
-                    <span class="sc-muted">{row.word}</span>
+                    <span class="sc-muted sc-qword">{row.word}</span>
                   {/if}
                 </span>
               </span>
@@ -142,10 +145,12 @@
     font-weight: var(--sc-font-weight-semibold);
   }
   .sc-qmeta {
-    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
     gap: 0 var(--sc-space-xs);
   }
-  .sc-qsizes { color: var(--sc-text-muted); }
+  .sc-qsave { justify-self: end; text-align: end; }
+  .sc-qword { grid-column: 1 / -1; }
+  .sc-qsizes { color: var(--sc-text-muted); overflow: hidden; text-overflow: ellipsis; }
   .sc-qwarn { color: var(--sc-text-warn); }
   .sc-qerror { color: var(--sc-text-error); }
 

@@ -125,6 +125,18 @@ describe('full app', () => {
     expect(await heading.innerText()).toContain('product-cutout');
     expect(await page.locator('.sc-pane--compare').innerText()).toContain('2 of 2');
     await page.getByRole('img', { name: 'Original: product-cutout.png' }).waitFor();
+
+    // The saving sits in its own right-hand column on the figures' line: "45%" on screen, read
+    // as "45% smaller"; each row's meta is one line.
+    const metas = await page.locator('.sc-qmeta').evaluateAll((els) => els.map((e) => ({
+      text: e.textContent, lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
+      saveRight: Math.round(e.querySelector('.sc-qsave')!.getBoundingClientRect().right), right: Math.round(e.getBoundingClientRect().right),
+    })));
+    for (const m of metas) {
+      expect(m.text).toMatch(/\d+% smaller$/);
+      expect(m.lines).toBe(1);
+      expect(m.saveRight).toBe(m.right);
+    }
   });
 
   test('the queue is one Tab stop, and the arrow keys move through it', async () => {

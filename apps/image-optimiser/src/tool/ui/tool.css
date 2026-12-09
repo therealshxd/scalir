@@ -96,9 +96,14 @@
 }
 .scalir-tool .sc-btn--secondary:hover:not(:disabled) { background: var(--sc-button-secondary-bg-hover); }
 .scalir-tool .sc-btn--lg { min-height: var(--sc-size-control-lg); }
+/* Small buttons are 44 px on touch and drop to 36 px only on a fine pointer (DESIGN.md: main
+   touch controls stay 44 px). */
 .scalir-tool .sc-btn--sm {
-  min-height: var(--sc-size-control-sm); padding: 0 var(--sc-space-sm);
+  min-height: var(--sc-size-control-md); padding: 0 var(--sc-space-sm);
   font-size: var(--sc-font-size-small);
+}
+@media (pointer: fine) {
+  .scalir-tool .sc-btn--sm { min-height: var(--sc-size-control-sm); }
 }
 .scalir-tool .sc-btn:disabled {
   background: var(--sc-surface-clear); border-color: var(--sc-border-subtle); color: var(--sc-text-disabled);
