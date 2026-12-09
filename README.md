@@ -22,6 +22,7 @@ Use the preview to try features before they ship in a release.
 ## Quick start
 
 ```bash
+cd apps/image-optimiser
 npm install
 npm run dev      # http://localhost:5173
 ```
@@ -62,10 +63,11 @@ Two Dockerfiles are provided — pick the one matching what you want to serve:
 
 | File | Builds | Serves | Compose service |
 |---|---|---|---|
-| `Dockerfile` | `npm run build:app` → `dist-app/` | **tool only** | `scalir` (:8080) |
-| `Dockerfile.landing` | `npm run build` → `dist/` | full landing site + tool | `scalir-landing` (:8081) |
+| `apps/image-optimiser/Dockerfile` | `npm run build:app` → `dist-app/` | **tool only** | `scalir` (:8080) |
+| `apps/image-optimiser/Dockerfile.landing` | `npm run build` → `dist/` | full landing site + tool | `scalir-landing` (:8081) |
 
 ```bash
+# Run these from apps/image-optimiser/
 # Tool only (most self-hosters):
 docker compose up -d scalir          # → http://localhost:8080
 
@@ -75,8 +77,8 @@ docker compose up -d scalir-landing  # → http://localhost:8081
 
 **Deployment panels (Dokploy / Coolify / CapRover):** create an **Application** (not a Compose
 service), connect the repo, then set **Build Type → Dockerfile** — this is a *separate card below the
-Git source section*, not inside the GitHub tab. Enter the **Docker File** path (`Dockerfile` for the
-tool, `Dockerfile.landing` for the full site) and set the container port to `80`.
+Git source section*, not inside the GitHub tab. Enter the **Docker File** path (`apps/image-optimiser/Dockerfile` for the
+tool, `apps/image-optimiser/Dockerfile.landing` for the full site, with the build context set to `apps/image-optimiser`) and set the container port to `80`.
 
 ## Self-host vs hosted
 
