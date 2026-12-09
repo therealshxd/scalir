@@ -3,7 +3,7 @@ export const SAMPLES: readonly { file: string; name: string }[] = [
   { file: 'lake-autumn.jpg', name: 'lake-autumn.jpg' },
   { file: 'konigssee.jpg', name: 'konigssee.jpg' },
   { file: 'product-cutout.png', name: 'product-cutout.png' },
-  { file: 'portrait.jpg', name: 'portrait.jpg' },
+  { file: 'portrait.heic', name: 'portrait.heic' },
 ];
 
 const MIME: Record<string, string> = {

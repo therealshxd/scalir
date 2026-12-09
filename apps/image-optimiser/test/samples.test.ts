@@ -18,6 +18,12 @@ describe('samples', () => {
     expect(licences()).toContain('`' + file + '`');
   });
 
+  it('portrait.heic is a real HEIC (ISO-BMFF ftyp box with a heic-family brand)', () => {
+    const b = readFileSync(resolve(root, 'public/samples/portrait.heic'));
+    expect(b.subarray(4, 8).toString('latin1')).toBe('ftyp');
+    expect(['heic', 'heix', 'mif1']).toContain(b.subarray(8, 12).toString('latin1'));
+  });
+
   it('loadSamples fetches each file and returns named Files', async () => {
     const urls: string[] = [];
     const fakeFetch = (async (url: string) => {
@@ -31,6 +37,7 @@ describe('samples', () => {
     const type = (n: string) => files.find((f) => f.name === n)!.type;
     expect(type('product-cutout.png')).toBe('image/png');
     expect(type('konigssee.jpg')).toBe('image/jpeg');
+    expect(type('portrait.heic')).toBe('image/heic');
   });
 
   it('loadSamples throws a clear error when a file cannot be fetched', async () => {
