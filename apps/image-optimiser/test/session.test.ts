@@ -413,6 +413,43 @@ describe('session', () => {
     expect(s.totals.done).toBe(2);
   });
 
+  test('importHandover drops malformed presets', async () => {
+    const valid: Preset = {
+      id: 'custom-9', name: 'Good', blurb: '', savings: '', origin: 'custom',
+      opts: { maxDim: 100, maxBytes: 1000, outputFormat: 'jpeg', qualityFloor: 60, allowWebp: false },
+    };
+    const { s } = make();
+    await s.importHandover({
+      files: [],
+      settings: {},
+      presets: [
+        { id: 'custom-a', name: 'No opts', origin: 'custom' },
+        { ...valid, id: 'custom-b', name: 'Text size', opts: { ...valid.opts, maxDim: '1200' } },
+        { ...valid, id: 'custom-c', name: 'Gif', opts: { ...valid.opts, outputFormat: 'gif' } },
+        valid,
+      ] as unknown as Preset[],
+    });
+    expect(s.customPresets.map((p) => p.name)).toEqual(['Good']);
+    expect(loadCustomPresets().map((p) => p.name)).toEqual(['Good']);
+  });
+
+  test('malformed presets already in storage are dropped on load', () => {
+    const valid: Preset = {
+      id: 'custom-9', name: 'Good', blurb: '', savings: '', origin: 'custom',
+      opts: { maxDim: 100, maxBytes: 1000, outputFormat: 'jpeg', qualityFloor: 60, allowWebp: false },
+    };
+    storage.setItem('scalir:presets:v1', JSON.stringify([
+      { id: 'custom-a', name: 'No opts', origin: 'custom' },
+      { ...valid, id: 'custom-b', name: 'Text size', opts: { ...valid.opts, maxDim: '1200' } },
+      { ...valid, id: 'custom-c', name: 'Gif', opts: { ...valid.opts, outputFormat: 'gif' } },
+      null,
+      valid,
+      { ...valid, name: 'Same id' }, // a second preset with the same id would break the keyed list
+    ]));
+    const { s } = make();
+    expect(s.customPresets.map((p) => p.name)).toEqual(['Good']);
+  });
+
   test('goal and format changes are tracked', () => {
     const { s, track } = make();
     s.setGoal('email');

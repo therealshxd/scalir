@@ -4,6 +4,7 @@
 // (handover.ts checks both ends' origins). Tab to tab on this device: nothing goes over the network.
 import { sendHandover } from './handover';
 import { fullAppUrl } from './start';
+import { validPresets } from './presets';
 import type { Session } from './session.svelte';
 
 export type FullAppOutcome = 'link' | 'sent' | 'blocked' | 'timeout';
@@ -25,9 +26,8 @@ export function openFullApp(session: Session, base: string): Promise<FullAppOutc
   const payload = {
     files: session.queue.map((q) => new File([q.bytes as Uint8Array<ArrayBuffer>], q.name)),
     settings,
-    // Only the visitor's own, and only well-formed ones: the full app turns down the whole message
-    // if any preset has no name (storage is shared with older builds).
-    presets: session.customPresets.filter((p) => p?.origin === 'custom' && typeof p.name === 'string'),
+    // Only the visitor's own, and only well-formed ones (storage is shared with older builds).
+    presets: validPresets(session.customPresets).filter((p) => p.origin === 'custom'),
   };
   // Not noopener: the full app needs window.opener to say it is ready and to get the files.
   return sendHandover({

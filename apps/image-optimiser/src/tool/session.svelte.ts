@@ -13,6 +13,7 @@ import {
 } from '../lib/persist';
 import type { PoolJob } from '../lib/workerPool';
 import { mergePresets } from './handover';
+import { validPresets } from './presets';
 import type { StartSettings } from './start';
 
 export interface PoolLike { submit(job: PoolJob): Promise<OptimiseResult | null>; terminate(): void }
@@ -125,7 +126,8 @@ export function createSession(deps: SessionDeps): Session {
   );
   let processing = $state(false);
   let notice = $state('');
-  let customPresets = $state.raw<Preset[]>(loadCustomPresets());
+  // Malformed entries (older builds share this storage) are dropped, never shown.
+  let customPresets = $state.raw<Preset[]>(validPresets(loadCustomPresets()));
 
   const results = $derived.by(() => {
     if (!opts.sequential) return raw;
@@ -388,7 +390,7 @@ export function createSession(deps: SessionDeps): Session {
     const g = goalById(opts.goal ?? '');
     formatChosen = !(g && opts.outputFormat === g.settings.outputFormat);
     if (changed) saveOpts();
-    const merged = mergePresets(customPresets, Array.isArray(m.presets) ? m.presets : []);
+    const merged = mergePresets(customPresets, validPresets(m.presets));
     if (merged.length !== customPresets.length) { customPresets = merged; savePresets(); }
     if (runField && queue.length) invalidate();
     await addFiles(Array.isArray(m.files) ? m.files : []);
