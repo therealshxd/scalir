@@ -1,0 +1,325 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T19:44:07+00:00",
+  "title": "Design System: Scalir",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground"
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Sunken"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel"
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover"
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline"
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control edge"
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Scalir Cyan"
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Cyan Hover"
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Accent Ink"
+      },
+      "selected-wash": {
+        "role": "primary",
+        "displayName": "Selected Wash"
+      },
+      "ok": {
+        "role": "secondary",
+        "displayName": "Saved Green"
+      },
+      "ok-text": {
+        "role": "secondary",
+        "displayName": "Saved Green text"
+      },
+      "ok-wash": {
+        "role": "secondary",
+        "displayName": "Saved wash"
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Amber"
+      },
+      "warn-wash": {
+        "role": "tertiary",
+        "displayName": "Amber wash"
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Red"
+      },
+      "error-text": {
+        "role": "tertiary",
+        "displayName": "Red text"
+      },
+      "error-wash": {
+        "role": "tertiary",
+        "displayName": "Red wash"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing h1 only."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Drop zone heading, landing h2."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Pane titles."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The tool question and leads."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything read and every control."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Metadata only."
+      },
+      "figures": {
+        "displayName": "Figures",
+        "purpose": "Numbers, tabular-nums, semibold."
+      },
+      "total": {
+        "displayName": "Total",
+        "purpose": "The running total."
+      }
+    },
+    "shadows": [
+      {
+        "name": "raised",
+        "value": "0 24px 64px -16px rgba(0,0,0,0.55)",
+        "purpose": "The embed panel lifting off the landing page. The only resting shadow."
+      },
+      {
+        "name": "overlay",
+        "value": "0 8px 24px 0 rgba(0,0,0,0.45)",
+        "purpose": "Menus, popovers and the compare handle."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-instant",
+        "value": "80ms",
+        "purpose": "Hover colour."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Press, toggles, chevrons, focus."
+      },
+      {
+        "name": "duration-base",
+        "value": "220ms",
+        "purpose": "A row arriving, a fold opening."
+      },
+      {
+        "name": "duration-slow",
+        "value": "400ms",
+        "purpose": "A bar settling from progress to done."
+      },
+      {
+        "name": "duration-count",
+        "value": "700ms",
+        "purpose": "The total counting down."
+      },
+      {
+        "name": "easing-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Arrivals and counts."
+      },
+      {
+        "name": "easing-standard",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "State changes."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0ms",
+        "purpose": "Every --sc-duration-* under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "embed-compact",
+        "value": "container < 560px"
+      },
+      {
+        "name": "embed-medium",
+        "value": "container 560px to 859px"
+      },
+      {
+        "name": "embed-wide",
+        "value": "container >= 860px"
+      },
+      {
+        "name": "app-stacked",
+        "value": "viewport < 720px"
+      },
+      {
+        "name": "app-two-columns",
+        "value": "viewport 720px to 1119px"
+      },
+      {
+        "name": "app-three-panes",
+        "value": "viewport >= 1120px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action in a region: Choose files, Download all (ZIP).",
+      "html": "<button class=\"ds-btn-primary\">Download all (ZIP)</button>",
+      "css": ".ds-btn-primary { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; background: #22d3ee; color: #08303a; border: 0; border-radius: 10px; min-height: 44px; padding: 0 24px; font-size: 16px; font-weight: 700; cursor: pointer; transition: background-color 80ms cubic-bezier(0.2,0,0,1); } .ds-btn-primary:hover { background: #7af0ff; } .ds-btn-primary:focus-visible { outline: 2px solid #7af0ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: Add more, Try with sample photos, Donate, Compare.",
+      "html": "<button class=\"ds-btn-secondary\">Add more</button>",
+      "css": ".ds-btn-secondary { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; background: transparent; color: #e6e8ec; border: 1px solid #6b768a; border-radius: 10px; min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 80ms cubic-bezier(0.2,0,0,1); } .ds-btn-secondary:hover { background: #1c2029; } .ds-btn-secondary:focus-visible { outline: 2px solid #7af0ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Goal Pill",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "One of the five goals; aria-pressed marks the selected one.",
+      "html": "<div class=\"ds-pills\"><button class=\"ds-pill\" aria-pressed=\"true\">Website</button><button class=\"ds-pill\" aria-pressed=\"false\">Email</button><button class=\"ds-pill\" aria-pressed=\"false\">Smallest</button></div>",
+      "css": ".ds-pills { display: flex; gap: 8px; flex-wrap: wrap; } .ds-pill { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #6b768a; background: transparent; color: #e6e8ec; font-size: 16px; font-weight: 600; cursor: pointer; } .ds-pill:hover { background: #1c2029; } .ds-pill[aria-pressed='true'] { background: #22d3ee; border-color: #22d3ee; color: #08303a; } .ds-pill:focus-visible { outline: 2px solid #7af0ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Format Segmented Control",
+      "kind": "custom",
+      "refersTo": "segment-selected",
+      "description": "Save as: Auto, JPG, PNG, WebP, AVIF in one bordered group.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Save as\"><button aria-pressed=\"false\">Auto</button><button aria-pressed=\"false\">JPG</button><button aria-pressed=\"true\">WebP</button><button aria-pressed=\"false\">AVIF</button></div>",
+      "css": ".ds-seg { display: inline-flex; border: 1px solid #6b768a; border-radius: 10px; overflow: hidden; } .ds-seg button { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; min-height: 42px; min-width: 52px; padding: 0 12px; border: 0; border-left: 1px solid #6b768a; background: transparent; color: #e6e8ec; font-size: 16px; font-weight: 600; cursor: pointer; } .ds-seg button:first-child { border-left: 0; } .ds-seg button:hover { background: #1c2029; } .ds-seg button[aria-pressed='true'] { background: #22d3ee; color: #08303a; } .ds-seg button:focus-visible { outline: 2px solid #7af0ff; outline-offset: -2px; }"
+    },
+    {
+      "name": "Fine-tune Sentence",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A sentence that is the label, with the value typed inline.",
+      "html": "<label class=\"ds-sentence\">Keep each file under <input class=\"ds-input\" type=\"number\" value=\"0.5\" step=\"0.1\"> MB</label>",
+      "css": ".ds-sentence { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; color: #e6e8ec; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; } .ds-input { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; font-variant-numeric: tabular-nums; width: 9ch; text-align: right; min-height: 44px; padding: 0 12px; border-radius: 6px; background: #0f1115; border: 1px solid #6b768a; color: #e6e8ec; font-size: 16px; caret-color: #22d3ee; } .ds-input:focus-visible { outline: 2px solid #7af0ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ledger Row",
+      "kind": "custom",
+      "refersTo": "badge-saved",
+      "description": "The signature: one file per line, before, after and saving in aligned tabular figures, hairline between rows.",
+      "html": "<div class=\"ds-row\"><b>scaled_lake-autumn.webp</b><span class=\"ds-before\">1.77 MB</span><span class=\"ds-after\">418 KB</span><span class=\"ds-badge\">77% smaller</span></div>",
+      "css": ".ds-row { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: grid; grid-template-columns: minmax(0,1fr) 96px 96px 128px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #2a2f3a; color: #e6e8ec; font-size: 16px; } .ds-row b { font-weight: 600; } .ds-before, .ds-after { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; } .ds-before { color: #9aa3b2; } .ds-after { color: #4ade80; } .ds-badge { justify-self: end; background: #12301f; color: #4ade80; border-radius: 999px; padding: 2px 8px; font-size: 14px; font-weight: 700; }"
+    },
+    {
+      "name": "Settings Group",
+      "kind": "custom",
+      "refersTo": "settings",
+      "description": "A disclosure whose header states its current value as a sentence.",
+      "html": "<button class=\"ds-group\" aria-expanded=\"false\"><span><b>Size</b><span>Longest side 1000 px, under 0.5 MB</span></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button>",
+      "css": ".ds-group { font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: transparent; border: 0; border-bottom: 1px solid #2a2f3a; padding: 8px 0; text-align: left; color: #9aa3b2; cursor: pointer; } .ds-group b { display: block; color: #e6e8ec; font-size: 16px; } .ds-group span span { display: block; font-size: 14px; } .ds-group svg { transition: transform 150ms cubic-bezier(0.2,0,0,1); } .ds-group[aria-expanded='true'] svg { transform: rotate(180deg); } .ds-group:focus-visible { outline: 2px solid #7af0ff; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The statement",
+    "overview": "**Creative North Star: \"The statement\".** Scalir tells you what happened to your files, in numbers, like a well-set bank statement: the recipe in one line, then every file on its own line with before, after and saving lined up in columns, and the total under a rule. The dark ground, the cyan accent and the gradient mark are the incumbent identity and stay; this system refines them. It does not add a new world.\n\nThe embed is an Operate surface inside a Persuade page: the landing page around it may persuade (Plan 2), the tool itself behaves like a working instrument. The full app is Operate throughout. Ambition shows as precision: aligned figures, one shadow, colour that does a job.",
+    "keyCharacteristics": [
+      "Dark, cool ground with three surface steps; structure from 1px hairlines, never nested boxes.",
+      "Cyan means \"act, selected or in progress\". Green means \"saved\". Amber means \"soon or careful\". Red means \"failed\". Nothing else is coloured.",
+      "One family, Atkinson Hyperlegible Next, for words and figures; every figure in tabular numerals.",
+      "Controls are the standard ones (buttons, pills, segmented control, inputs, range, disclosure), 44 px tall, with a 2 px cyan focus ring.",
+      "Motion only reports state: rows arrive, bars fill, the total counts down. All of it off under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The One Job Rule",
+        "body": "Each colour owns one meaning: cyan acts and selects, green has saved, amber warns, red failed. A colour never decorates. If a new element wants colour, it must be one of those four states.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mark Rule",
+        "body": "The cyan-to-green gradient exists only inside the Scalir mark (`apps/image-optimiser/public/pwa-192.png` and its siblings). No gradient text, gradient buttons or gradient backgrounds.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Lines that separate (`border.subtle`) are decorative and may be faint. Lines that bound something you can press or type into use `border.control` and meet 3:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Figure Rule",
+        "body": "Every number a visitor compares (bytes, pixels, percentages, counts in the total) is set with `font-variant-numeric: tabular-nums` at semibold, so columns align and totals change without the line jumping. Units (\"MB\", \"px\") stay in the same run at the same weight.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Shadow Rule",
+        "body": "One resting shadow per page, on the embed panel. Rows, pills, panes and cards are flat; hairlines and tone do the separating. No glow, no coloured shadow, no glass.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Reduced Motion Rule",
+        "body": "Every transition and animation reads its time from a `--sc-duration-*` variable. Under `@media (prefers-reduced-motion: reduce)` the generated `tokens.css` sets every `--sc-duration-*` to `0ms`, so the whole tool goes still at once: rows appear, bars jump, the total shows its final value. No component may hard-code a duration.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** read every colour, size and duration from `--sc-*` variables; run `npm run tokens` after editing `design/tokens.json`.",
+      "**Do** show real numbers: before, after, percentage, dimensions, from the engine.",
+      "**Do** use the real sample photos (`apps/image-optimiser/public/samples/`) wherever an image is shown in docs, screenshots and empty states.",
+      "**Do** keep the core controls (goal, format, drop) first and everything else behind Fine-tune or in the full app.",
+      "**Do** write copy in British English, sentence case, no em dashes, in the visitor's words.",
+      "**Do** prefix every class `sc-`; the old site's global classes (`.section`, `.card`, `.wrap`, `.cta`, `.grid`) are off limits."
+    ],
+    "donts": [
+      "**Don't** use gradients anywhere but the mark, or gradient text, glass, glow or coloured shadows.",
+      "**Don't** box rows in cards or nest cards; separate with hairlines.",
+      "**Don't** use a spinner for loading; render rows at their final size.",
+      "**Don't** use colour as decoration; each colour is a state.",
+      "**Don't** use Inter or another default face, or a monospace for figures; tabular numerals do that job.",
+      "**Don't** put an eyebrow label above a heading or number sections 01 / 02 / 03.",
+      "**Don't** open a modal for anything the tool does; notices and disclosures are inline."
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: Scalir embed, idle</title>
+<link rel="stylesheet" href="../../apps/image-optimiser/src/tool/ui/tokens.css">
+<link rel="stylesheet" href="comps.css">
+</head>
+<body class="scalir-tool">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+</svg>
+<div class="sc-page">
+  <header class="sc-sitebar">
+    <a class="sc-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+    <nav aria-label="Site">
+      <a href="#" aria-current="page">Image optimiser</a>
+      <a href="#">PDF compressor <span class="sc-badge sc-badge--soon">Soon</span></a>
+      <a href="#">Roadmap</a>
+      <a href="#">Download</a>
+    </nav>
+  </header>
+  <div class="sc-hero">
+    <h1>Make images smaller without uploading them</h1>
+    <p>Resize, compress and convert a whole folder in your browser. Free, open source, and nothing leaves your device.</p>
+  </div>
+
+  <div class="sc-embed" id="optimiser">
+    <section class="sc-panel" aria-label="Scalir image optimiser">
+      <div class="sc-band">
+        <p class="sc-question" id="q">What are these images for?</p>
+        <div class="sc-pills" role="group" aria-labelledby="q">
+          <button class="sc-pill" aria-pressed="true">Website</button>
+          <button class="sc-pill" aria-pressed="false">Email</button>
+          <button class="sc-pill" aria-pressed="false">Social</button>
+          <button class="sc-pill" aria-pressed="false">Smallest</button>
+          <button class="sc-pill" aria-pressed="false">Best quality</button>
+        </div>
+        <p class="sc-recipe"><strong>Website.</strong> Up to 1920 px, under 1 MB each, saved as WebP.</p>
+      </div>
+
+      <div class="sc-band">
+        <div class="sc-drop">
+          <svg class="sc-icon" aria-hidden="true"><use href="#i-upload"/></svg>
+          <h2>Drop images anywhere on this page</h2>
+          <p class="sc-muted">They start shrinking the moment they land.</p>
+          <div class="sc-drop-actions">
+            <label class="sc-btn sc-btn--primary sc-btn--lg">Choose files<input type="file" multiple hidden></label>
+            <button class="sc-btn sc-btn--secondary sc-btn--lg"><svg class="sc-icon" aria-hidden="true"><use href="#i-folder"/></svg>Choose folder…</button>
+            <button class="sc-btn sc-btn--secondary sc-btn--lg">Try with sample photos</button>
+          </div>
+          <p class="sc-small sc-muted">JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP</p>
+        </div>
+      </div>
+
+      <div class="sc-band sc-band--sunken sc-footer">
+        <div class="sc-footer-group">
+          <span class="sc-label" id="save-as">Save as</span>
+          <div class="sc-seg-scroll">
+            <div class="sc-seg" role="group" aria-labelledby="save-as">
+              <button aria-pressed="false">Auto</button>
+              <button aria-pressed="false">JPG</button>
+              <button aria-pressed="false">PNG</button>
+              <button aria-pressed="true">WebP</button>
+              <button aria-pressed="false">AVIF</button>
+            </div>
+          </div>
+          <button class="sc-quiet" aria-expanded="false">Fine-tune<svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+        <div class="sc-footer-group">
+          <span class="sc-private sc-small"><span class="sc-dot"></span>0 bytes uploaded</span>
+          <a class="sc-quiet" href="#">Open full app<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: Scalir embed, results</title>
+<link rel="stylesheet" href="../../apps/image-optimiser/src/tool/ui/tokens.css">
+<link rel="stylesheet" href="comps.css">
+</head>
+<body class="scalir-tool">
+<!-- Figures are real: the engine (src/core/optimise.ts, jSquash codecs) run on the four bundled
+     sample photos with the Smallest goal, 2026-12-09. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="m8 10-2 2 2 2"/><path d="m16 10 2 2-2 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+</svg>
+<div class="sc-page">
+  <header class="sc-sitebar">
+    <a class="sc-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+    <nav aria-label="Site">
+      <a href="#" aria-current="page">Image optimiser</a>
+      <a href="#">PDF compressor <span class="sc-badge sc-badge--soon">Soon</span></a>
+      <a href="#">Roadmap</a>
+      <a href="#">Download</a>
+    </nav>
+  </header>
+  <div class="sc-hero">
+    <h1>Make images smaller without uploading them</h1>
+    <p>Resize, compress and convert a whole folder in your browser. Free, open source, and nothing leaves your device.</p>
+  </div>
+
+  <div class="sc-embed" id="optimiser">
+    <section class="sc-panel" aria-label="Scalir image optimiser">
+      <div class="sc-band">
+        <p class="sc-question" id="q">What are these images for?</p>
+        <div class="sc-pills" role="group" aria-labelledby="q">
+          <button class="sc-pill" aria-pressed="false">Website</button>
+          <button class="sc-pill" aria-pressed="false">Email</button>
+          <button class="sc-pill" aria-pressed="false">Social</button>
+          <button class="sc-pill" aria-pressed="true">Smallest</button>
+          <button class="sc-pill" aria-pressed="false">Best quality</button>
+        </div>
+        <p class="sc-recipe"><strong>Smallest.</strong> Up to 1000 px, under 0.5 MB each, saved as WebP.</p>
+      </div>
+
+      <div class="sc-band">
+        <div class="sc-results-head">
+          <div aria-live="polite">
+            <p class="sc-status">4 images done, 74% smaller in total</p>
+            <p class="sc-total">3.24 MB <span class="sc-to">to</span> <span class="sc-ok">0.85 MB</span></p>
+          </div>
+          <div class="sc-head-actions">
+            <button class="sc-btn sc-btn--secondary"><svg class="sc-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add more</button>
+            <button class="sc-btn sc-btn--primary"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg>Download all (ZIP)</button>
+          </div>
+        </div>
+
+        <div class="sc-ledger" role="table" aria-label="Results">
+          <div class="sc-lrow sc-lrow--head" role="row">
+            <span role="columnheader">File</span>
+            <span role="columnheader" class="sc-num">Before</span>
+            <span role="columnheader" class="sc-num">After</span>
+            <span role="columnheader" class="sc-num sc-saved">Saved</span>
+            <span role="columnheader" class="sc-vh">Actions</span>
+          </div>
+
+          <div class="sc-lrow" role="row">
+            <div class="sc-file" role="cell"><img class="sc-thumb" src="../../apps/image-optimiser/public/samples/lake-autumn.jpg" alt=""><div class="sc-name"><b>scaled_lake-autumn.webp</b><span class="sc-small sc-muted">lake-autumn.jpg, <span class="sc-fig">3600 × 2400</span> to <span class="sc-fig">1000 × 667</span></span></div></div>
+            <span role="cell" class="sc-num sc-fig sc-before">1.77 MB</span>
+            <span role="cell" class="sc-num sc-after"><span class="sc-fig">418 KB</span><span class="sc-after-pct sc-fig">77% smaller</span></span>
+            <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">77% smaller</span></span>
+            <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_lake-autumn.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_lake-autumn.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+            <p class="sc-compact-figs sc-fig"><span class="sc-before">1.77 MB</span> to <span class="sc-after">418 KB</span>, 77% smaller</p>
+          </div>
+
+          <div class="sc-lrow" role="row">
+            <div class="sc-file" role="cell"><img class="sc-thumb" src="../../apps/image-optimiser/public/samples/konigssee.jpg" alt=""><div class="sc-name"><b>scaled_konigssee.webp</b><span class="sc-small sc-muted">konigssee.jpg, <span class="sc-fig">3000 × 1462</span> to <span class="sc-fig">1000 × 487</span></span></div></div>
+            <span role="cell" class="sc-num sc-fig sc-before">741 KB</span>
+            <span role="cell" class="sc-num sc-after"><span class="sc-fig">179 KB</span><span class="sc-after-pct sc-fig">76% smaller</span></span>
+            <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">76% smaller</span></span>
+            <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_konigssee.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_konigssee.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+            <p class="sc-compact-figs sc-fig"><span class="sc-before">741 KB</span> to <span class="sc-after">179 KB</span>, 76% smaller</p>
+          </div>
+
+          <div class="sc-lrow" role="row">
+            <div class="sc-file" role="cell"><img class="sc-thumb sc-thumb--alpha" src="../../apps/image-optimiser/public/samples/product-cutout.png" alt=""><div class="sc-name"><b>scaled_product-cutout.webp</b><span class="sc-small sc-muted">product-cutout.png, <span class="sc-fig">700 × 760</span>, transparency kept</span></div></div>
+            <span role="cell" class="sc-num sc-fig sc-before">292 KB</span>
+            <span role="cell" class="sc-num sc-after"><span class="sc-fig">34 KB</span><span class="sc-after-pct sc-fig">88% smaller</span></span>
+            <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">88% smaller</span></span>
+            <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_product-cutout.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_product-cutout.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+            <p class="sc-compact-figs sc-fig"><span class="sc-before">292 KB</span> to <span class="sc-after">34 KB</span>, 88% smaller</p>
+          </div>
+
+          <div class="sc-lrow" role="row">
+            <div class="sc-file" role="cell"><img class="sc-thumb" src="../../apps/image-optimiser/public/samples/portrait.jpg" alt="" style="object-position: 50% 30%"><div class="sc-name"><b>scaled_portrait.webp</b><span class="sc-small sc-muted">portrait.jpg, <span class="sc-fig">1400 × 2100</span> to <span class="sc-fig">667 × 1000</span></span></div></div>
+            <span role="cell" class="sc-num sc-fig sc-before">479 KB</span>
+            <span role="cell" class="sc-num sc-after"><span class="sc-fig">236 KB</span><span class="sc-after-pct sc-fig">51% smaller</span></span>
+            <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">51% smaller</span></span>
+            <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_portrait.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_portrait.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+            <p class="sc-compact-figs sc-fig"><span class="sc-before">479 KB</span> to <span class="sc-after">236 KB</span>, 51% smaller</p>
+          </div>
+
+          <div class="sc-lrow sc-lrow--total" role="row">
+            <span role="cell">Total, 4 images</span>
+            <span role="cell" class="sc-num sc-fig sc-before">3.24 MB</span>
+            <span role="cell" class="sc-num sc-after"><span class="sc-fig">0.85 MB</span><span class="sc-after-pct sc-fig">74% smaller</span></span>
+            <span role="cell" class="sc-num sc-saved sc-fig sc-ok">74% smaller</span>
+            <span role="cell"></span>
+            <p class="sc-compact-figs sc-fig"><span class="sc-before">3.24 MB</span> to <span class="sc-after">0.85 MB</span>, 74% smaller</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="sc-band sc-band--sunken sc-footer">
+        <div class="sc-footer-group">
+          <span class="sc-label" id="save-as">Save as</span>
+          <div class="sc-seg-scroll">
+            <div class="sc-seg" role="group" aria-labelledby="save-as">
+              <button aria-pressed="false">Auto</button>
+              <button aria-pressed="false">JPG</button>
+              <button aria-pressed="false">PNG</button>
+              <button aria-pressed="true">WebP</button>
+              <button aria-pressed="false">AVIF</button>
+            </div>
+          </div>
+          <button class="sc-quiet" aria-expanded="true">Hide fine-tune<svg class="sc-icon" aria-hidden="true" style="transform: rotate(180deg)"><use href="#i-chev"/></svg></button>
+        </div>
+        <div class="sc-footer-group">
+          <span class="sc-private sc-small"><span class="sc-dot"></span>0 bytes uploaded</span>
+          <a class="sc-quiet" href="#">Open full app<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+        </div>
+      </div>
+
+      <div class="sc-band sc-band--sunken">
+        <div class="sc-fine">
+          <label class="sc-sentence">Fit within <input class="sc-input sc-input--num" type="number" value="1000" aria-label="Longest side in pixels"> px on the longest side</label>
+          <label class="sc-sentence">Keep each file under <input class="sc-input sc-input--num" type="number" value="0.5" step="0.1" aria-label="Maximum file size in megabytes"> MB</label>
+          <div class="sc-sentence"><span id="floor">Never let quality drop below</span>
+            <div class="sc-seg" role="group" aria-labelledby="floor">
+              <button aria-pressed="true">Good</button><button aria-pressed="false">Better</button><button aria-pressed="false">Best</button>
+            </div>
+          </div>
+          <label class="sc-sentence">Start file names with <input class="sc-input sc-input--text sc-focus-demo" type="text" value="scaled_" aria-label="File name prefix"> <span class="sc-example">for example <b>scaled_my-photo.webp</b></span></label>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>
