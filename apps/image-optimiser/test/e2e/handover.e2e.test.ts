@@ -13,6 +13,7 @@ const PNG = root('samples/product-cutout.png');
 const FULL_APP = 'http://127.0.0.1:4402/';
 const SITE = 'http://localhost:4401';
 const FALLBACK = 'Your files stay here. Add them again in the full app.';
+const OPENING = 'Opening the full app…';
 
 const SHOP = {
   id: 'custom-1', name: 'Shop', blurb: '', savings: '', origin: 'custom',
@@ -104,9 +105,10 @@ describe('handover to the full app', () => {
     // The handover query is gone from the app's address, so a reload never asks again.
     expect(popup.url()).toBe(`${FULL_APP}?goal=email&format=jpeg`);
 
-    // One event for the click, with how it went, and no fallback.
+    // One event for the click, with how it went, and no fallback; the status says nothing more.
     await expect.poll(() => opened(page)).toEqual([{ event: 'open-full-app', data: { outcome: 'sent' } }]);
     expect(await page.locator('.scalir-tool').innerText()).not.toContain(FALLBACK);
+    expect(await page.locator('.scalir-tool div[role="status"]').innerText()).toBe('');
 
     // The files went tab to tab: no request from either tab carried a body, or left the two origins.
     expect(seen.some((r) => r.url.startsWith(FULL_APP))).toBe(true);
@@ -259,12 +261,17 @@ describe('handover to the full app', () => {
     expect(new URL(popup.url()).searchParams.get('from')).toBe(SITE);
 
     const notice = page.locator('.scalir-tool .sc-notice');
+    // While it waits, the polite status says so (a screen reader hears it).
+    const status = page.locator('.scalir-tool div[role="status"]');
+    expect(await status.innerText()).toBe(OPENING);
     await page.clock.runFor(9_900);
     expect(await page.locator('.scalir-tool').innerText()).not.toContain(FALLBACK);
+    expect(await status.innerText()).toBe(OPENING);
     expect(await opened(page)).toEqual([]);
 
     await page.clock.runFor(200);
     await expect.poll(() => notice.innerText()).toContain(FALLBACK);
+    expect(await status.innerText()).not.toContain(OPENING);
     expect(await notice.getByRole('link').getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
     expect(await opened(page)).toEqual([{ event: 'open-full-app', data: { outcome: 'timeout' } }]);
   });

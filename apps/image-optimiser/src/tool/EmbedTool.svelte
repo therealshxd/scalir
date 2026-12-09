@@ -118,7 +118,13 @@
   // ---- Files out ----
   function downloadOne(i: number) { downloadResult(session.results[i]); }
 
-  async function downloadAll() { await downloadZip(session.results); }
+  async function downloadAll() {
+    try {
+      await downloadZip(session.results);
+    } catch {
+      say({ text: 'Could not make the ZIP. Try again, or download the files one by one.', kind: 'error' });
+    }
+  }
 
   async function saveToFolder() {
     try {
@@ -187,6 +193,9 @@
   // gets the plain link. While one handover is waiting, further clicks do nothing: no second tab,
   // and no late "Your files stay here" after the first one worked.
   let handingOver = $state(false);
+  // Said in the status while a handover with files waits (up to 10 s), so a screen reader hears
+  // that something is happening.
+  const OPENING = 'Opening the full app…';
 
   async function openFullApp(e: MouseEvent) {
     // A modified click (new tab, new window) is left to the browser and the link's own URL.
@@ -197,11 +206,13 @@
     e.preventDefault();
     if (handingOver) return;
     handingOver = true;
+    if (hasFiles) say({ text: OPENING, kind: 'info' });
     let outcome: FullAppOutcome;
     try {
       outcome = await onOpenFullApp();
     } finally {
       handingOver = false;
+      if (notices.current?.text === OPENING) say(null);
     }
     track('open-full-app', { outcome });
     if (outcome === 'blocked' || outcome === 'timeout') {

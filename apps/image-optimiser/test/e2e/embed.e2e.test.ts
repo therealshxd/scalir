@@ -59,6 +59,22 @@ describe('embed bundle', () => {
     await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
   });
 
+  test('a ZIP that cannot be made says what went wrong and what to do', async () => {
+    const page = await open();
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    const zip = page.getByRole('button', { name: 'Download all (ZIP)' });
+    await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
+    // The ZIP code is loaded on first use; here it cannot be (a dropped connection, or a deploy
+    // that removed the old chunk).
+    await page.route('**/assets/jszip*', (r) => r.abort());
+    await zip.click();
+    const notice = page.locator('.scalir-tool [role="status"] .sc-notice--error');
+    await expect.poll(() => notice.innerText(), { timeout: 10_000 })
+      .toBe('Could not make the ZIP. Try again, or download the files one by one.');
+    // The files are still there to download one by one.
+    expect(await page.locator('.sc-lrow').count()).toBe(1);
+  });
+
   test('starts on the page goal and format', async () => {
     const page = await open('?goal=email&format=jpeg');
     const goal = page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' });
