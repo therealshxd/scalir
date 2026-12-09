@@ -6,6 +6,7 @@
 // field up from defaults — no migration step is ever needed as later releases grow `UiOpts`.
 import type { OutputFormat, ResizeMode } from '../core/types';
 import type { Preset } from '../core/presets';
+import type { GoalId } from '../core/goals';
 
 // The shape of the tool's live UI state. Mirrors the form controls in Tool.svelte and uses
 // `maxMB` (not the core engine's `maxBytes`); the two are bridged at submit time.
@@ -25,6 +26,8 @@ export interface UiOpts {
   allowWebp: boolean;
   qualityFloor: number;
   outputFormat: OutputFormat;
+  // The goal the visitor picked in the redesigned tool; null until one is chosen.
+  goal: GoalId | null;
   // View-only: which panels are expanded. Persisted so the layout is remembered; never sent
   // to the worker.
   presetsOpen: boolean;
@@ -35,7 +38,7 @@ export interface UiOpts {
 export const DEFAULT_UI_OPTS: UiOpts = {
   resizeMode: 'longest', maxDim: 2000, targetW: 1920, targetH: 1080, percent: 50,
   maxMB: 1, prefix: 'scaled_', rename: '', suffix: '', lowercase: false,
-  slugify: false, sequential: false, allowWebp: true, qualityFloor: 60, outputFormat: 'auto',
+  slugify: false, sequential: false, allowWebp: true, qualityFloor: 60, outputFormat: 'auto', goal: null,
   presetsOpen: true, settingsOpen: true, advancedOpen: false,
 };
 
@@ -87,6 +90,17 @@ export function loadSettings(defaults: UiOpts = DEFAULT_UI_OPTS): UiOpts {
     }
   }
   return merged;
+}
+
+// True when a settings payload exists in storage (false when storage is unavailable).
+export function hasSavedSettings(): boolean {
+  const s = store();
+  if (!s) return false;
+  try {
+    return s.getItem(SETTINGS_KEY) !== null;
+  } catch {
+    return false;
+  }
 }
 
 export function saveSettings(o: UiOpts): void {

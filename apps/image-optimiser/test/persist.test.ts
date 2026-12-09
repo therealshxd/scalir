@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  loadSettings, saveSettings, loadCustomPresets, saveCustomPresets,
+  loadSettings, saveSettings, hasSavedSettings, loadCustomPresets, saveCustomPresets,
   DEFAULT_UI_OPTS, type UiOpts,
 } from '../src/lib/persist';
 import type { Preset } from '../src/core/presets';
@@ -45,6 +45,19 @@ describe('persist: settings', () => {
   it('tolerates malformed JSON by returning defaults', () => {
     localStorage.setItem('scalir:settings:v1', '{not json');
     expect(loadSettings()).toEqual(DEFAULT_UI_OPTS);
+  });
+
+  it('has goal null by default and reports whether settings were saved', () => {
+    expect(loadSettings().goal).toBeNull();
+    expect(hasSavedSettings()).toBe(false);
+    saveSettings({ ...DEFAULT_UI_OPTS, goal: 'web' });
+    expect(hasSavedSettings()).toBe(true);
+    expect(loadSettings().goal).toBe('web');
+  });
+
+  it('hasSavedSettings is false when storage is unavailable', () => {
+    delete (globalThis as any).localStorage;
+    expect(hasSavedSettings()).toBe(false);
   });
 
   it('no-ops safely when storage is unavailable', () => {
