@@ -99,7 +99,6 @@
   .sc-fact dt { color: var(--sc-text-muted); }
   .sc-fact dd { margin: 0; text-wrap: pretty; }
   .sc-fact-warn { color: var(--sc-text-warn); }
-  .sc-adjust-toggle { padding-inline: 0; min-height: var(--sc-size-target-min); }
   .sc-adjust-toggle :global(.sc-chevron) { transition: rotate var(--sc-duration-fast) var(--sc-easing-standard); }
   .sc-adjust-toggle[aria-expanded='true'] :global(.sc-chevron) { rotate: 180deg; }
 
