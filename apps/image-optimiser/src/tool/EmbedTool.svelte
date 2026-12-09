@@ -11,6 +11,7 @@
   import type { UiOpts } from '../lib/persist';
   import { loadSamples } from './samples';
   import { fullAppUrl, FULL_APP_URL } from './start';
+  import type { FullAppOutcome } from './fullapp';
   import { ACCEPT, canPickFolder, pickFolderImages, downloadResult, downloadZip, saveToFolder as saveAllToFolder } from './files';
   import { useDocumentDrop } from './drop.svelte';
   import { createNotices } from './notice.svelte';
@@ -26,7 +27,8 @@
   interface Props {
     session: Session;
     showFullApp: boolean;
-    onOpenFullApp: () => void;
+    // Opens the full app from the click; resolves how it went (fullapp.ts).
+    onOpenFullApp: () => Promise<FullAppOutcome>;
     assetBase: string;                 // where samples/ is served from, with a trailing slash
     anchor?: string;                   // the root element's id (default 'tool')
     fullAppBase?: string;              // the full app's URL (default FULL_APP_URL)
@@ -179,12 +181,25 @@
   function pickFormat(f: OutputFormat) { say(null); session.setFormat(f); }
   function fineTune(patch: Partial<UiOpts>) { session.update(patch); }
 
-  function openFullApp(e: MouseEvent) {
-    track('open-full-app');
+  // One open-full-app event per click, with how it went. With files the answer can take up to
+  // 10 s; if the new tab was blocked or never said ready, the files stay here and the visitor
+  // gets the plain link.
+  async function openFullApp(e: MouseEvent) {
     // A modified click (new tab, new window) is left to the browser and the link's own URL.
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      track('open-full-app', { outcome: 'link' });
+      return;
+    }
     e.preventDefault();
-    onOpenFullApp();
+    const outcome = await onOpenFullApp();
+    track('open-full-app', { outcome });
+    if (outcome === 'blocked' || outcome === 'timeout') {
+      say({
+        text: 'Your files stay here. Add them again in the full app.',
+        kind: 'warn',
+        link: { href: fullHref, text: 'Open full app without files' },
+      });
+    }
   }
 </script>
 
@@ -199,7 +214,18 @@
         {#if notice}
           <div class="sc-notice sc-notice--{notice.kind}">
             {#if notice.kind !== 'info'}<Icon name="alert" class="sc-notice-icon" />{/if}
-            <p>{notice.text}</p>
+            <p>
+              {notice.text}
+              {#if notice.link}
+                <a
+                  class="sc-notice-link"
+                  href={notice.link.href}
+                  target="_blank"
+                  rel="noopener"
+                  onclick={() => track('open-full-app', { outcome: 'link' })}
+                >{notice.link.text}<Icon name="out" /></a>
+              {/if}
+            </p>
           </div>
         {/if}
       </div>
@@ -297,6 +323,12 @@
   .sc-notice--warn { background: var(--sc-notice-warn-bg); color: var(--sc-notice-warn-text); }
   .sc-notice--error { background: var(--sc-notice-error-bg); color: var(--sc-notice-error-text); }
   .sc-notice--info { background: var(--sc-surface-raised); color: var(--sc-text-primary); }
+  .sc-notice-link {
+    display: inline-flex; align-items: center; gap: var(--sc-space-2xs);
+    min-height: var(--sc-size-control-sm);
+    color: inherit; font-weight: var(--sc-font-weight-semibold);
+    text-decoration: underline; text-underline-offset: 0.2em;
+  }
   .sc-notice :global(.sc-notice-icon) { margin-block-start: var(--sc-space-3xs); }
   .sc-notice--warn :global(.sc-notice-icon) { color: var(--sc-notice-warn-icon); }
   .sc-notice--error :global(.sc-notice-icon) { color: var(--sc-notice-error-icon); }

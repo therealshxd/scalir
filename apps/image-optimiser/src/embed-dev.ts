@@ -3,7 +3,8 @@
 import { mount } from 'svelte';
 import EmbedTool from './tool/EmbedTool.svelte';
 import { createSession } from './tool/session.svelte';
-import { readStart, fullAppUrl, FULL_APP_URL } from './tool/start';
+import { readStart, FULL_APP_URL } from './tool/start';
+import { openFullApp } from './tool/fullapp';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
 
 const q = new URLSearchParams(location.search);
@@ -23,13 +24,6 @@ mount(EmbedTool, {
     showFullApp: q.get('fullapp') !== '0',
     assetBase: '/',
     track,
-    // The real wiring (handover with files) comes later; here it opens the plain link.
-    onOpenFullApp: () => {
-      const url = fullAppUrl(FULL_APP_URL, {
-        goal: session.opts.goal ?? undefined,
-        format: session.opts.outputFormat,
-      });
-      window.open(url, '_blank', 'noopener');
-    },
+    onOpenFullApp: () => openFullApp(session, FULL_APP_URL),
   },
 });

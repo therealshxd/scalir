@@ -4,22 +4,25 @@
 // font, worker, codecs and sample photos) is served from the bundle's own base path.
 import { mount as svelteMount, unmount } from 'svelte';
 import EmbedTool from './tool/EmbedTool.svelte';
-import { createSession, type Session } from './tool/session.svelte';
-import { fullAppUrl, FULL_APP_URL } from './tool/start';
+import { createSession } from './tool/session.svelte';
+import { FULL_APP_URL } from './tool/start';
+import { openFullApp } from './tool/fullapp';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
 import type { GoalId } from './core/goals';
 import type { OutputFormat } from './core/types';
 
 export type { GoalId, OutputFormat };
 
+// Every field is optional, and null counts as absent (Payload sends null for an empty optional
+// field): each one falls back to its default.
 export interface MountOptions {
-  goal?: GoalId; format?: OutputFormat;
-  persist?: boolean;            // default false
-  showFullApp?: boolean;        // default true
-  anchor?: string;              // default 'tool'
-  initialFiles?: File[];        // dropped on the server-rendered shell before the bundle loaded
-  track?: (event: string, data?: Record<string, unknown>) => void; // default no-op
-  fullAppUrl?: string;          // default FULL_APP_URL
+  goal?: GoalId | null; format?: OutputFormat | null;
+  persist?: boolean | null;     // default false
+  showFullApp?: boolean | null; // default true
+  anchor?: string | null;       // default 'tool'
+  initialFiles?: File[] | null; // dropped on the server-rendered shell before the bundle loaded
+  track?: ((event: string, data?: Record<string, unknown>) => void) | null; // default no-op
+  fullAppUrl?: string | null;   // default FULL_APP_URL; anything but an absolute http(s) URL is ignored
 }
 
 export interface MountHandle { destroy(): void }
@@ -27,17 +30,16 @@ export interface MountHandle { destroy(): void }
 // Where the bundle is served from (its Vite base, with a trailing slash): samples/ lives here.
 const ASSET_BASE = import.meta.env.BASE_URL;
 
-/**
- * "Open full app": opens the full app in a new tab on the visitor's current goal and format.
- * This is the one seam for the with-files handover (a later task): it gets the session, so it
- * can see whether there are files to send.
- */
-function openFullApp(session: Session, base: string): void {
-  const url = fullAppUrl(base, {
-    goal: session.opts.goal ?? undefined,
-    format: session.opts.outputFormat,
-  });
-  window.open(url, '_blank', 'noopener');
+// The full app's address from the page, if it is an absolute http(s) URL. Anything else (a
+// relative path, a bare host name, javascript:) is ignored, so a bad CMS value never breaks render.
+function httpUrl(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
 }
 
 // Style elements the tool adds to a document head: the shared tokens and tool CSS
@@ -52,11 +54,31 @@ function ourStyles(doc: Document): Element[] {
   return doc.head ? Array.from(doc.head.querySelectorAll(OURS)) : [];
 }
 
+/**
+ * Mounts the tool in `el`, replacing its children (the server-rendered shell). Every option may be
+ * left out or null. `track` is called for each analytics event; if it throws, the tool carries on.
+ *
+ * destroy() unmounts the tool and, when it is the last mount in the document, removes every style
+ * tag the tool added while mounted: #scalir-tool-styles and each `style[id^="svelte-"]` that was
+ * not there before the first mount. A host page running its own Svelte app (which adds
+ * `style[id^="svelte-"]` tags too) could lose the styles its components added in that time.
+ */
 export function mount(el: HTMLElement, options: MountOptions = {}): MountHandle {
-  const {
-    goal, format, persist = false, showFullApp = true, anchor = 'tool',
-    initialFiles, track = () => {}, fullAppUrl: fullAppBase = FULL_APP_URL,
-  } = options;
+  const o: MountOptions = options ?? {};
+  const persist = o.persist ?? false;
+  const showFullApp = o.showFullApp ?? true;
+  const anchor = (typeof o.anchor === 'string' && o.anchor.trim()) || 'tool';
+  const initialFiles = Array.isArray(o.initialFiles) ? o.initialFiles : [];
+  const fullAppBase = httpUrl(o.fullAppUrl) ?? FULL_APP_URL;
+  const hostTrack = typeof o.track === 'function' ? o.track : null;
+  // The host's analytics must never break the tool: a throwing track is ignored.
+  const track = (event: string, data?: Record<string, unknown>) => {
+    try {
+      hostTrack?.(event, data);
+    } catch {
+      // ignored
+    }
+  };
 
   const doc = el.ownerDocument;
   const entry = live.get(doc) ?? { count: 0, before: new Set(ourStyles(doc)) };
@@ -66,7 +88,7 @@ export function mount(el: HTMLElement, options: MountOptions = {}): MountHandle 
   const session = createSession({
     createPool: () => new WorkerPool(defaultPoolSize()),
     persist,
-    start: { goal, format },
+    start: { goal: o.goal ?? undefined, format: o.format ?? undefined },
     track,
   });
 
@@ -84,7 +106,7 @@ export function mount(el: HTMLElement, options: MountOptions = {}): MountHandle 
     },
   });
 
-  if (initialFiles?.length) void session.addFiles(initialFiles).catch(() => {});
+  if (initialFiles.length) void session.addFiles(initialFiles).catch(() => {});
 
   let destroyed = false;
   return {

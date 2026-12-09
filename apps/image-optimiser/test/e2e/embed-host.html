@@ -11,7 +11,10 @@
          ?goal=email&format=jpeg  start settings
          &persist=1               persist: true
          &fullapp=0               showFullApp: false
-         &initial=1               pass one sample JPG as initialFiles -->
+         &initial=1               pass one sample JPG as initialFiles
+         &fullappurl=<url>        fullAppUrl option, as given
+         &track=throw             a track that records the event, then throws
+         &nulls=1                 every option null, as Payload sends empty optional fields -->
     <h1>Make images smaller without uploading them</h1>
     <div id="slot"><div class="shell">Loading the image optimiser</div></div>
     <script type="module">
@@ -20,8 +23,12 @@
       const q = new URLSearchParams(location.search);
       window.__events = [];
       const options = {
-        track: (event, data) => window.__events.push({ event, data }),
+        track: (event, data) => {
+          window.__events.push({ event, data });
+          if (q.get('track') === 'throw') throw new Error('analytics is down');
+        },
       };
+      if (q.has('fullappurl')) options.fullAppUrl = q.get('fullappurl');
       if (q.get('goal')) options.goal = q.get('goal');
       if (q.get('format')) options.format = q.get('format');
       if (q.get('persist') === '1') options.persist = true;
@@ -29,6 +36,11 @@
       if (q.get('initial') === '1') {
         const blob = await (await fetch('/apps/image-optimiser/samples/konigssee.jpg')).blob();
         options.initialFiles = [new File([blob], 'konigssee.jpg', { type: 'image/jpeg' })];
+      }
+      if (q.get('nulls') === '1') {
+        for (const k of ['goal', 'format', 'persist', 'showFullApp', 'anchor', 'initialFiles', 'track', 'fullAppUrl']) {
+          options[k] = null;
+        }
       }
       window.__embed = mount(document.getElementById('slot'), options);
     </script>

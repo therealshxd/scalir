@@ -4,7 +4,8 @@ import { mount } from 'svelte';
 import AppStandalone from './AppStandalone.svelte';
 import { initAnalytics, track } from './lib/analytics';
 import { createSession, type Session } from './tool/session.svelte';
-import { readStart } from './tool/start';
+import { readStart, HANDOVER_ORIGINS } from './tool/start';
+import { receiveHandover } from './tool/handover';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
 
 initAnalytics();
@@ -18,13 +19,31 @@ const session = createSession({
 });
 
 /**
- * The one seam for the with-files handover from a landing page ("Open full app" with files,
- * `?handover=1&from=<origin>`): a later task receives the files and settings here and passes
- * them to session.importHandover. Until then the app starts empty on the URL's goal and format.
+ * The with-files handover from a landing page ("Open full app" with files opens
+ * `?handover=1&from=<origin>`). Only an origin in HANDOVER_ORIGINS is answered: the app tells
+ * that origin it is ready (via window.opener), then takes one handover message whose origin is
+ * `from` and whose source is the opener (handover.ts), and imports its files, settings and presets.
  */
-function receiveHandover(_session: Session, _from: string): void {}
+function receiveFromSite(session: Session, from: string): void {
+  // Take the handover query out of the address, so a reload or a bookmark never asks again.
+  const url = new URL(location.href);
+  url.searchParams.delete('handover');
+  url.searchParams.delete('from');
+  history.replaceState(history.state, '', url);
 
-if (start.handoverFrom) receiveHandover(session, start.handoverFrom);
+  receiveHandover({
+    opener: window.opener as Window | null,
+    from,
+    allowed: HANDOVER_ORIGINS,
+    onData: (m) => {
+      // Nothing more is needed from the site's tab.
+      window.opener = null;
+      void session.importHandover(m).catch(() => {});
+    },
+  });
+}
+
+if (start.handoverFrom) receiveFromSite(session, start.handoverFrom);
 
 const app = mount(AppStandalone, {
   target: document.getElementById('app')!,

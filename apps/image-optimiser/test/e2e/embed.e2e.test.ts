@@ -114,7 +114,9 @@ describe('embed bundle', () => {
     await popup.waitForURL(`${FULL_APP}?goal=web&format=webp`);
     expect(popup.url()).toBe(`${FULL_APP}?goal=web&format=webp`);
     const events = await page.evaluate(() => (window as unknown as { __events: { event: string }[] }).__events);
-    expect(events.map((e) => e.event)).toContain('open-full-app');
+    expect(events.filter((e) => e.event === 'open-full-app')).toEqual([
+      { event: 'open-full-app', data: { outcome: 'link' } },
+    ]);
 
     // It follows the visitor's choices.
     await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
@@ -122,6 +124,44 @@ describe('embed bundle', () => {
 
     const hidden = await open('?fullapp=0');
     expect(await hidden.getByRole('link', { name: 'Open full app' }).count()).toBe(0);
+  });
+
+  // Payload sends null for an empty optional field: every option then takes its default.
+  test('null options fall back to their defaults', async () => {
+    const page = await open('?nulls=1');
+    expect(await page.locator('#slot .scalir-tool').getAttribute('id')).toBe('tool');
+    expect(
+      await page.locator('.scalir-tool button.sc-pill', { hasText: 'Website' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    const link = page.getByRole('link', { name: 'Open full app' });
+    expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')))).toEqual([]);
+  });
+
+  test('a fullAppUrl that is not an absolute http(s) URL falls back to the default', async () => {
+    for (const bad of ['/apps/full/', 'app.scalir.org', 'javascript:alert(1)', 'ftp://127.0.0.1:4402/']) {
+      const page = await open(`?fullappurl=${encodeURIComponent(bad)}`);
+      const link = page.getByRole('link', { name: 'Open full app' });
+      expect(await link.getAttribute('href'), bad).toBe(`${FULL_APP}?goal=web&format=webp`);
+      await page.close();
+    }
+    // A good one is used as given.
+    const page = await open(`?fullappurl=${encodeURIComponent('https://app.example.test/tool/')}`);
+    expect(await page.getByRole('link', { name: 'Open full app' }).getAttribute('href')).toBe(
+      'https://app.example.test/tool/?goal=web&format=webp',
+    );
+  });
+
+  test('a track that throws does not stop a run', async () => {
+    const page = await open('?track=throw');
+    await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+    expect(await page.locator('.sc-lrow[data-state="error"]').count()).toBe(0);
+    const events = await page.evaluate(() => (window as unknown as { __events: { event: string }[] }).__events);
+    expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(['goal', 'images-added', 'optimise']));
   });
 
   test('no request carries image bytes', async () => {
