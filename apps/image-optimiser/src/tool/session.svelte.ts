@@ -3,7 +3,7 @@
 // a short pause. The run, cancel, notice and sequential-numbering logic comes from the old
 // src/lib/Tool.svelte, which stays as it is for the old site.
 import { SUPPORTED_EXT, extOf } from '../core/rules';
-import { withSequenceNumber } from '../core/naming';
+import { withSequenceNumber, makeOutName } from '../core/naming';
 import { goalById, type Goal, type GoalId } from '../core/goals';
 import type { Options, OptimiseResult, OutputFormat, ResizeMode } from '../core/types';
 import type { Preset } from '../core/presets';
@@ -25,13 +25,16 @@ export interface SessionDeps {
   rerunDelayMs?: number;               // default 300, for fine-tune typing
 }
 
+export type RowResult = OptimiseResult & { kept?: boolean; larger?: boolean };
+
 export interface Totals { before: number; after: number; savedPct: number; done: number; count: number }
 
 type Queued = { name: string; bytes: Uint8Array; size: number };
 
 export interface Session {
   readonly opts: UiOpts; readonly queue: Queued[];
-  readonly results: (OptimiseResult | undefined)[]; readonly processing: boolean;
+  readonly results: (RowResult | undefined)[]; readonly processing: boolean;
+  readonly formatChosen: boolean;              // the visitor picked the format (not the goal)
   readonly notice: string; readonly totals: Totals; readonly customPresets: Preset[];
   addFiles(files: File[]): Promise<void>;      // filters non-images, then runs
   setGoal(id: GoalId): void;                   // applies goal settings, re-runs now
@@ -53,6 +56,12 @@ const GOAL_FIELDS: readonly (keyof UiOpts)[] = [
 ];
 // Panel state only: never sent to the worker, so changing it needs no re-run.
 const VIEW_FIELDS: readonly (keyof UiOpts)[] = ['presetsOpen', 'settingsOpen', 'advancedOpen'];
+
+const MIME_BY_EXT: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif',
+  gif: 'image/gif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff',
+  heic: 'image/heic', heif: 'image/heic',
+};
 
 const isImage = (name: string) => SUPPORTED_EXT.includes(extOf(name));
 
@@ -105,7 +114,13 @@ export function createSession(deps: SessionDeps): Session {
   let queue = $state.raw<Queued[]>([]);
   // Raw worker results, index-aligned to `queue` so out-of-order completions keep their place.
   // Sequential numbering is added in `results`, from the queue index (never the worker id).
-  let raw = $state.raw<(OptimiseResult | undefined)[]>([]);
+  let raw = $state.raw<(RowResult | undefined)[]>([]);
+  const startGoal = goalById(opts.goal ?? '');
+  // True once the visitor picks the format themselves; false while it comes from the goal.
+  let formatChosen = $state(
+    !!(deps.start?.format && FORMATS.includes(deps.start.format)) ||
+    !(startGoal && opts.outputFormat === startGoal.settings.outputFormat),
+  );
   let processing = $state(false);
   let notice = $state('');
   let customPresets = $state.raw<Preset[]>(loadCustomPresets());
@@ -170,6 +185,18 @@ export function createSession(deps: SessionDeps): Session {
     edited = new Set();
   }
 
+  // The one place a worker result becomes a row. A goal's format never makes an image bigger:
+  // an unresized result that is not smaller is swapped for the original. A format the visitor
+  // picked stands, and is flagged when larger. commitOne (an explicit choice) never calls this.
+  function finalise(r: OptimiseResult, item: Queued, chosen: boolean, names: Options): RowResult {
+    if (r.status !== 'ok' || r.resized || r.newBytes < r.origBytes) return r;
+    if (chosen) return { ...r, larger: r.newBytes > r.origBytes };
+    return {
+      ...r, kept: true, outBytes: item.bytes, outType: MIME_BY_EXT[extOf(item.name)] ?? r.outType,
+      newBytes: r.origBytes, newDims: r.origDims, outName: makeOutName(item.name, names, null),
+    };
+  }
+
   // Run every queued image that has no result yet.
   async function processPending(): Promise<void> {
     if (destroyed) return;
@@ -178,6 +205,7 @@ export function createSession(deps: SessionDeps): Session {
     if (!pending.length) return;
     const my = ++gen;
     const o = buildOpts();
+    const chosen = formatChosen;
     const items = queue;
     if (raw.length !== items.length) { const next = raw.slice(); next.length = items.length; raw = next; }
     track('optimise', { images: pending.length });
@@ -188,7 +216,7 @@ export function createSession(deps: SessionDeps): Session {
       const item = items[i];
       const r = await pool.submit({ name: item.name, bytes: item.bytes, opts: o });
       if (!r || my !== gen || edited.has(i)) return; // null = cancelled; stale = replaced run
-      const next = raw.slice(); next[i] = r; raw = next;
+      const next = raw.slice(); next[i] = finalise(r, item, chosen, o as Options); raw = next;
     }));
     if (my !== gen) return; // a newer run (or cancel) owns the state now
     pool.terminate();
@@ -258,6 +286,7 @@ export function createSession(deps: SessionDeps): Session {
     const goal = goalById(id);
     if (!goal) return;
     applyGoal(goal);
+    formatChosen = false;
     track('goal', { goal: id });
     saveOpts();
     void rerunNow();
@@ -266,6 +295,7 @@ export function createSession(deps: SessionDeps): Session {
   function setFormat(f: OutputFormat) {
     if (!FORMATS.includes(f)) return;
     opts.outputFormat = f;
+    formatChosen = true;
     track('format', { format: f });
     saveOpts();
     void rerunNow();
@@ -274,9 +304,11 @@ export function createSession(deps: SessionDeps): Session {
   function update(patch: Partial<UiOpts>) {
     // The goal is set through setGoal, which also applies its settings.
     const { goal: _ignored, ...rest } = (patch ?? {}) as Partial<UiOpts>;
+    const changedFormat = validField('outputFormat', rest.outputFormat) && rest.outputFormat !== opts.outputFormat;
     const { changed, goalField, runField } = applyPatch(rest);
     if (!changed) return;
     if (goalField) opts.goal = null;
+    if (changedFormat) formatChosen = true;
     saveOpts();
     if (runField) scheduleRerun();
   }
@@ -316,6 +348,7 @@ export function createSession(deps: SessionDeps): Session {
       allowWebp: p.opts.allowWebp,
     });
     opts.goal = null;
+    formatChosen = true;
     saveOpts();
     if (changed) void rerunNow();
   }
@@ -348,6 +381,8 @@ export function createSession(deps: SessionDeps): Session {
 
   async function importHandover(m: { files: File[]; settings: Partial<UiOpts>; presets: Preset[] }) {
     const { changed, runField } = applyPatch(m.settings);
+    const g = goalById(opts.goal ?? '');
+    formatChosen = !(g && opts.outputFormat === g.settings.outputFormat);
     if (changed) saveOpts();
     const merged = mergePresets(customPresets, Array.isArray(m.presets) ? m.presets : []);
     if (merged.length !== customPresets.length) { customPresets = merged; savePresets(); }
@@ -367,6 +402,7 @@ export function createSession(deps: SessionDeps): Session {
     get queue() { return queue; },
     get results() { return results; },
     get processing() { return processing; },
+    get formatChosen() { return formatChosen; },
     get notice() { return notice; },
     get totals() { return totals; },
     get customPresets() { return customPresets; },

@@ -432,4 +432,48 @@ describe('session', () => {
     vi.advanceTimersByTime(1000);
     expect(createPool).toHaveBeenCalledTimes(1);
   });
+
+  describe('never bigger without being asked', () => {
+    const bigger = (j: PoolJob) => mkResult(j, { origBytes: 491, newBytes: 803, outName: 'x.webp', outType: 'image/webp', outBytes: new Uint8Array(803) });
+    const orig = () => new File([new Uint8Array(491)], 'a.jpg');
+
+    test('goal format, bigger result, not resized: original kept', async () => {
+      const { s } = make({ pools: [new InstantPool(bigger)] });
+      s.update({ prefix: 'p_' });
+      await s.addFiles([orig()]);
+      const r = s.results[0]!;
+      expect(r.kept).toBe(true);
+      expect(r.newBytes).toBe(491);
+      expect(r.outBytes!.length).toBe(491);
+      expect(r.outType).toBe('image/jpeg');
+      expect(r.outName).toBe('p_a.jpg');
+      expect(s.totals.savedPct).toBe(0);
+    });
+
+    test('goal format, bigger result, resized: result kept as is', async () => {
+      const { s } = make({ pools: [new InstantPool((j) => ({ ...bigger(j), resized: true }))] });
+      await s.addFiles([orig()]);
+      expect(s.results[0]!.kept).toBeFalsy();
+      expect(s.results[0]!.newBytes).toBe(803);
+    });
+
+    test('visitor-picked format, bigger result: stands and marked larger', async () => {
+      const { s } = make({ pools: [new InstantPool(bigger)] });
+      s.setFormat('webp');
+      await s.addFiles([orig()]);
+      expect(s.results[0]!.larger).toBe(true);
+      expect(s.results[0]!.kept).toBeFalsy();
+      expect(s.results[0]!.newBytes).toBe(803);
+    });
+
+    test('setGoal resets formatChosen; start.format sets it', () => {
+      const { s } = make();
+      expect(s.formatChosen).toBe(false);
+      s.setFormat('png');
+      expect(s.formatChosen).toBe(true);
+      s.setGoal('email');
+      expect(s.formatChosen).toBe(false);
+      expect(make({ start: { format: 'png' } }).s.formatChosen).toBe(true);
+    });
+  });
 });
