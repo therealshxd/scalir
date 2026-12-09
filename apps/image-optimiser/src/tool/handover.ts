@@ -32,17 +32,22 @@ export function isHandoverMessage(d: unknown): d is HandoverMessage {
     Array.isArray(d.files) &&
     d.files.every((f) => f instanceof File) &&
     isObj(d.settings) &&
-    Array.isArray(d.presets)
+    !Array.isArray(d.settings) &&
+    Array.isArray(d.presets) &&
+    d.presets.every((p) => isObj(p) && typeof p.name === 'string')
   );
 }
 
 export function mergePresets(existing: Preset[], incoming: Preset[]): Preset[] {
   const key = (p: Preset) => p.name.trim().toLowerCase();
-  const seen = new Set(existing.map(key));
+  const names = new Set(existing.map(key));
+  const ids = new Set(existing.map((p) => p.id));
   const out = [...existing];
   for (const p of incoming) {
-    if (p.origin !== 'custom' || seen.has(key(p))) continue;
-    seen.add(key(p));
+    if (typeof p?.name !== 'string' || p.origin !== 'custom') continue;
+    if (names.has(key(p)) || ids.has(p.id)) continue;
+    names.add(key(p));
+    ids.add(p.id);
     out.push(p);
   }
   return out;
@@ -51,7 +56,6 @@ export function mergePresets(existing: Preset[], incoming: Preset[]): Preset[] {
 export function sendHandover(opts: {
   open: (url: string) => Window | null;
   appUrl: string;
-  fromOrigin: string;
   payload: Omit<HandoverMessage, 'type' | 'v'>;
   timeoutMs?: number;
 }): Promise<'sent' | 'blocked' | 'timeout'> {

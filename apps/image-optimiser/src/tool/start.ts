@@ -8,14 +8,28 @@ export interface StartSettings {
 
 const FORMATS: readonly OutputFormat[] = ['auto', 'jpeg', 'png', 'webp', 'avif'];
 
-const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
+export function parseOrigins(raw: string | undefined, fallback: string[]): string[] {
+  if (!raw || !raw.trim()) return fallback;
+  const out: string[] = [];
+  for (const part of raw.split(',')) {
+    const t = part.trim();
+    if (!t) continue;
+    try {
+      const o = new URL(t).origin;
+      if (o !== 'null' && !out.includes(o)) out.push(o);
+    } catch {
+      // drop invalid entries
+    }
+  }
+  return out;
+}
 
-export const FULL_APP_URL: string = env.VITE_FULL_APP_URL || 'https://app.scalir.org/';
+export const FULL_APP_URL: string = import.meta.env.VITE_FULL_APP_URL?.trim() || 'https://app.scalir.org/';
 
-export const HANDOVER_ORIGINS: string[] = (env.VITE_HANDOVER_ORIGINS ?? 'https://scalir.org,https://scalir.shad.digital')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
+export const HANDOVER_ORIGINS: string[] = parseOrigins(import.meta.env.VITE_HANDOVER_ORIGINS, [
+  'https://scalir.org',
+  'https://scalir.shad.digital',
+]);
 
 export function readStart(search: string): StartSettings & { handoverFrom?: string } {
   const q = new URLSearchParams(search);
@@ -30,13 +44,12 @@ export function readStart(search: string): StartSettings & { handoverFrom?: stri
 }
 
 export function fullAppUrl(base: string, start: StartSettings, handover?: { from: string }): string {
-  const q = new URLSearchParams();
-  if (start.goal) q.set('goal', start.goal);
-  if (start.format) q.set('format', start.format);
+  const u = new URL(base);
+  if (start.goal) u.searchParams.set('goal', start.goal);
+  if (start.format) u.searchParams.set('format', start.format);
   if (handover) {
-    q.set('handover', '1');
-    q.set('from', handover.from);
+    u.searchParams.set('handover', '1');
+    u.searchParams.set('from', handover.from);
   }
-  const s = q.toString();
-  return s ? `${base}?${s}` : base;
+  return u.toString();
 }
