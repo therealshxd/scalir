@@ -3,9 +3,9 @@
 import { mount } from 'svelte';
 import AppStandalone from './AppStandalone.svelte';
 import { initAnalytics, initClickTracking, track } from './lib/analytics';
-import { createSession, type Session } from './tool/session.svelte';
+import { createSession } from './tool/session.svelte';
 import { readStart, HANDOVER_ORIGINS } from './tool/start';
-import { receiveHandover } from './tool/handover';
+import { receiveFromOpener } from './tool/handover';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
 
 // Host-gated like the old site: only the hosts listed in analytics.ts load Umami. The click
@@ -26,27 +26,22 @@ const session = createSession({
  * `?handover=1&from=<origin>`). Only an origin in HANDOVER_ORIGINS is answered: the app tells
  * that origin it is ready (via window.opener), then takes one handover message whose origin is
  * `from` and whose source is the opener (handover.ts), and imports its files, settings and presets.
+ * The opener is let go at once when there is no handover to take, else after the message or 15 s.
  */
-function receiveFromSite(session: Session, from: string): void {
+if (start.handoverFrom) {
   // Take the handover query out of the address, so a reload or a bookmark never asks again.
   const url = new URL(location.href);
   url.searchParams.delete('handover');
   url.searchParams.delete('from');
   history.replaceState(history.state, '', url);
-
-  receiveHandover({
-    opener: window.opener as Window | null,
-    from,
-    allowed: HANDOVER_ORIGINS,
-    onData: (m) => {
-      // Nothing more is needed from the site's tab.
-      window.opener = null;
-      void session.importHandover(m).catch(() => {});
-    },
-  });
 }
 
-if (start.handoverFrom) receiveFromSite(session, start.handoverFrom);
+receiveFromOpener({
+  win: window,
+  from: start.handoverFrom,
+  allowed: HANDOVER_ORIGINS,
+  onData: (m) => void session.importHandover(m).catch(() => {}),
+});
 
 const app = mount(AppStandalone, {
   target: document.getElementById('app')!,

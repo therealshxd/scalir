@@ -45,7 +45,8 @@ export default defineConfig({
       workbox: {
         // Precache the app shell and small codecs (incl. the ~1.2 MB AVIF decoder),
         // but not the multi-MB AVIF *encoders* — fetched on demand and runtime-cached.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
+        // woff2: the tool's face, so the app looks the same offline.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,woff2}'],
         // Don't precache HTML — nginx/static host serves it directly (lets us rename
         // app.html → index.html post-build safely). Also skip the huge AVIF encoders.
         globIgnores: ['**/*.html', '**/avif_enc*.wasm'],

@@ -79,22 +79,67 @@ export function sendHandover(opts: {
   });
 }
 
+/** Where message events arrive: the window, or a stand-in in tests. */
+export interface MessageTarget {
+  addEventListener(type: 'message', listener: (e: MessageEvent) => void): void;
+  removeEventListener(type: 'message', listener: (e: MessageEvent) => void): void;
+}
+
 export function receiveHandover(opts: {
   opener: Window | null;
   from: string;
   allowed: readonly string[];
   onData: (m: HandoverMessage) => void;
+  target?: MessageTarget;                  // where messages arrive; default window
 }): () => void {
   const { opener, from, allowed, onData } = opts;
   if (!opener || !isAllowedOrigin(from, allowed)) return () => {};
-  const stop = () => window.removeEventListener('message', onMessage);
+  const target: MessageTarget = opts.target ?? (window as unknown as MessageTarget);
+  const stop = () => target.removeEventListener('message', onMessage);
   const onMessage = (e: MessageEvent) => {
     if (e.origin !== from || e.source !== opener || !isHandoverMessage(e.data)) return;
     stop();
     onData(e.data);
   };
-  window.addEventListener('message', onMessage);
+  target.addEventListener('message', onMessage);
   const ready: ReadyMessage = { type: 'scalir:ready', v: HANDOVER_V };
   opener.postMessage(ready, from);
   return stop;
+}
+
+/** How long the full app waits for the site's tab to hand files over. */
+export const RECEIVE_TIMEOUT_MS = 15_000;
+
+/**
+ * The full app's side (main-app.ts). The link to the tab that opened it is kept only as long as it
+ * is needed: let go at once when the address carries no handover or its `from` is not allowed,
+ * and otherwise when the one handover message arrives or after RECEIVE_TIMEOUT_MS without one
+ * (then it stops listening too).
+ */
+export function receiveFromOpener(opts: {
+  win: MessageTarget & { opener: Window | null };
+  from: string | undefined;
+  allowed: readonly string[];
+  onData: (m: HandoverMessage) => void;
+  timeoutMs?: number;
+}): () => void {
+  const { win, from, allowed, onData } = opts;
+  const letGo = () => { win.opener = null; };
+  if (!from || !isAllowedOrigin(from, allowed) || !win.opener) {
+    letGo();
+    return () => {};
+  }
+  const stop = receiveHandover({
+    opener: win.opener,
+    from,
+    allowed,
+    target: win,
+    onData: (m) => {
+      clearTimeout(timer);
+      letGo();
+      onData(m);
+    },
+  });
+  const timer = setTimeout(() => { stop(); letGo(); }, opts.timeoutMs ?? RECEIVE_TIMEOUT_MS);
+  return () => { clearTimeout(timer); stop(); };
 }
