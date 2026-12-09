@@ -32,10 +32,11 @@ src/tool/              the new tool (embed and full app)
   files.ts drop.svelte.ts notice.svelte.ts samples.ts   files in and out, page-wide drop, notices, samples
 src/embed.ts           the embed bundle's entry: mount(el, options)
 src/main-app.ts        the full app's entry (with AppStandalone.svelte and app.html)
-src/embed-dev.ts       embed-dev.html: the embed on a stand-in landing page, for `npm run dev`
+src/embed-dev.ts       embed-dev.html: the embed on a stand-in landing page, for `npm run dev:embed`
 src/lib/               the old site's pages and tool, plus shared helpers (persist, workerPool, analytics)
 src-tauri/             the desktop app (Tauri 2); it ships dist-app
-public/samples/        four licensed sample photos (licences in samples/LICENCES.md)
+samples/               four licensed sample photos and their licences (LICENCES.md); the app and
+                       embed builds ship them as samples/, the old landing build never does
 scripts/tokens-css.mjs generates src/tool/ui/tokens.css from design/tokens.json
 test/                  unit tests (vitest, Node)
 test/e2e/              browser tests (Playwright's Chromium driven from vitest)
@@ -45,7 +46,8 @@ test/e2e/              browser tests (Playwright's Chromium driven from vitest)
 
 ```bash
 npm install
-npm run dev          # old site at http://localhost:5173, the embed at /embed-dev.html
+npm run dev          # old site at http://localhost:5173
+npm run dev:embed    # the embed on a stand-in page: http://localhost:5173/apps/image-optimiser/embed-dev.html
 npm run dev:app      # the full app at http://localhost:1420 (what `tauri dev` opens)
 npm run build:app    # full app → dist-app/ (app.html is renamed index.html)
 npm run preview:app  # serve dist-app
@@ -112,13 +114,42 @@ handle.destroy();         // stops the workers, unmounts, removes the drop liste
   including any `style[id^="svelte-"]` added while it was mounted; a host page running its own
   Svelte app could lose styles its components added in that time.
 - Everything else the bundle needs (chunks, worker, WASM codecs, the font, `samples/`) is served
-  from its base path, `/apps/image-optimiser/`. `embed.js` is unhashed: serve it with a short
-  cache; `assets/*` are hashed and can be cached for a year.
+  from its base path, `/apps/image-optimiser/`.
+- Caching: `embed.js` is unhashed, so serve it with a short cache (minutes, or `no-cache` with an
+  ETag). `assets/*` are hashed: cache them for a year, `immutable`. Keep the previous deploy's
+  hashed chunks on the server for a deploy or two: a page that loaded the old `embed.js` still
+  fetches its lazy chunks (the ZIP code, the compare view, the codecs) by their old names.
 - Analytics: `track` receives `images-added`, `optimise`, `optimise-single`, `compare-opened`,
   `goal`, `format`, `open-full-app` (with `{ outcome }`) and `sample-photos`. Three buttons carry
   `data-track` attributes instead (`download-zip`, `save-folder`, and `preset` with
   `data-track-value` on the goal pills): they reach analytics only through the page's own click
   delegate, such as `initClickTracking()` in `src/lib/analytics.ts`. No image data is ever sent.
+
+### Content Security Policy for host pages
+
+A page that mounts the embed needs these in its CSP (the bundle served from the page's own origin,
+as `/apps/image-optimiser/`):
+
+| What the tool does | Directive it needs |
+|---|---|
+| Injects its CSS as `<style>` tags (no stylesheet link) | `style-src 'self' 'unsafe-inline'` (or the tags' hashes) |
+| Shows thumbnails and the compare view from `blob:` URLs | `img-src 'self' blob:` |
+| Downloads results and the ZIP from `blob:` URLs (`<a download>`) | nothing extra |
+| Loads its chunks, worker, WASM codecs, font and `samples/` from the same origin | `script-src 'self'`, `worker-src 'self'`, `connect-src 'self'`, `font-src 'self'` |
+| Compiles the WASM codecs (in the worker, so also on the worker's response when the header goes with every file) | `script-src 'wasm-unsafe-eval'` (`'unsafe-eval'` is not needed) |
+
+Checked with this policy on every response from the host (plus the page's own inline script):
+all four sample photos, HEIC included, run, and a single download and the ZIP both save, with no
+violation; without `'wasm-unsafe-eval'` every image fails.
+
+```
+default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
+img-src 'self' blob:; worker-src 'self'; connect-src 'self'; font-src 'self'
+```
+
+The handover to the full app needs the page's opener link: no `Cross-Origin-Opener-Policy:
+same-origin` on the page (see below). Nothing the tool does sends image bytes over the network,
+so `connect-src` never needs another origin.
 
 ## The full app (app.scalir.org)
 

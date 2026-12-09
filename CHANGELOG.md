@@ -43,6 +43,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (Plan 2). The old landing site builds as before.
 - `tauri dev` now opens the full app (`npm run dev:app`, port 1420).
 
+### Fixed
+- **File names no longer re-run anything.** Typing a prefix, a new name or a suffix, or switching
+  lower case, web-safe or numbering, renames the finished files at once and keeps every result and
+  every quality chosen for one image. Picking the goal or format already in force runs nothing.
+- **Every file gets its own name.** Two files that would be saved under the same name (the same
+  photo as JPG and PNG, saved as WebP) are told apart with -2, -3 and so on, in the list, the ZIP
+  and the folder, so "Saved N files" is always true.
+- **Names can't make folders or hidden files.** Slashes and leading dots in a typed prefix, new
+  name or suffix are left out.
+- **Download all (ZIP) on a landing page says when it fails**, and what to do: try again, or
+  download the files one by one.
+- **Compare always shows the current result**, even when a re-run keeps the same original again.
+- **Presets saved in another tab are kept.** Saving or deleting a preset in an older full app tab
+  no longer wipes out presets a newer tab added.
+- **The old landing site no longer ships the sample photos.** They moved out of `public/` and are
+  part of the app and embed builds only.
+- The full app works fully offline with its own font (the font is precached).
+- The full app lets go of the tab that opened it at once when there is nothing to hand over, and
+  after 15 s when nothing arrives.
+- "Open full app" with files tells screen readers it is opening the full app while it waits.
+
 ## [1.3.12] - 2026-07-10
 
 ### Added
