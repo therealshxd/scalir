@@ -312,7 +312,8 @@ carry true tabular figures (`font-variant-numeric: tabular-nums`: every digit th
 columns align without a second voice. typeset's rule decided it: no second family without a role
 only it can perform. The pairing is therefore one family in two registers: proportional text, and
 tabular figures at one weight step up. Plan 2 may add a display face for the site if Shad wants one
-(see PRODUCT.md, "Assumptions to confirm").
+(see PRODUCT.md, "Decisions": Atkinson Hyperlegible Next approved by Shad on 2026-12-09, a display
+face for the site left open).
 
 **Loading.** `@font-face` with `font-display: swap`, `font-weight: 200 800` and the latin
 `unicode-range`. Preload the file only where the tool is above the fold. Declare an
@@ -326,12 +327,16 @@ One 34 KB file is the whole type budget.
 |---|---|---|---|---|---|
 | Display | `font.size.display` | 44 px (2.75rem), 32 px under 600 px | 800 | 1.1, tracking -0.02em | Landing h1 only (Plan 2). Never inside the tool. |
 | Heading | `font.size.heading` | 24 px (1.5rem) | 700 | 1.25 | Drop zone heading, landing h2 |
-| Title | `font.size.title` | 20 px (1.25rem) | 700 | 1.25 | Pane titles in the full app |
+| Title | `font.size.title` | 20 px (1.25rem) | 700 | 1.25 | The compare dialog title (`ui/Compare.svelte`, its only user) |
 | Lead | `font.size.lead` | 18 px (1.125rem) | 600 | 1.5 | "What are these images for?", landing lead (400) |
 | Body | `font.size.body` | 16 px (1rem) | 400; 600 for names and labels | 1.5 | Everything read, every control |
 | Small | `font.size.small` | 14 px (0.875rem) | 400 to 600 | 1.45, tracking 0.01em | Metadata, badges, the format list, summaries. Never prose. |
 | Figures | `font.family.text` with `tabular-nums` | 16 or 14 px | 600 | 1.25 | Sizes, dimensions, percentages, numeric inputs |
 | Total | `font.size.total` | 32 px (2rem) | 700, `tabular-nums` | 1.25 | The running total |
+
+**Documented exception: pane titles.** The full app's pane titles (Queue, Settings, the selected
+file's name) are Body at 700 (16 px), not Title. Rank comes from the 48 px header band
+(`size.pane-header`) and its rule, as in the approved comps, not from size.
 
 Ratio about 1.125 to 1.25 between steps, fixed rem sizes inside the tool (no fluid type). Prose on
 the landing page sits at 16 to 18 px, 50 to 75 characters a line (`max-width: 65ch`).
@@ -391,7 +396,7 @@ Depth is mostly tonal: ground, sunken, panel, raised, each a step lighter. Hairl
 
 - `shadow.raised`: `0 24px 64px -16px rgba(0,0,0,.55)`. The embed panel lifting off the landing
   page. The only shadow at rest anywhere.
-- `shadow.overlay`: `0 8px 24px rgba(0,0,0,.45)`. Menus, popovers and the compare handle.
+- `shadow.overlay`: `0 8px 24px rgba(0,0,0,.45)`. The compare handle and the compare dialog.
 
 ### Named Rules
 
@@ -454,8 +459,9 @@ one row per file in queue order, separated by `ledger.rule` hairlines. No boxes 
 - Badge: Waiting / Working (`badge.pending`), then "77% smaller" (`badge.ok`). A file that failed
   shows the reason in `text.error` and how to fix it ("Could not read this HEIC. Try exporting it as
   JPG.").
-- Actions: Compare and Download, secondary buttons 36 px on wide containers, 44 px icon buttons
-  with accessible names under 560 px.
+- Actions: Compare and Download, secondary small buttons with text labels on wide containers: 44 px
+  by default, 36 px only under `(pointer: fine)`. On medium and compact containers they are 44 px
+  icon buttons with accessible names.
 - Loading: before a file is decoded the row renders at final height with a sunken thumbnail and a
   0% bar. No spinner.
 
@@ -492,9 +498,12 @@ reflow (fixed-width figure slots). Right: **Donate** (secondary button with a 16
 
 ### Queue pane
 
-`pane.bg`, header "Queue" (title) with the count in muted figures and "Add files" (quiet). Rows are
-buttons (`aria-pressed` for the selected one): 48 x 36 thumbnail, name (body 600, ellipsis), then
-"1.77 MB to 418 KB" in small figures with the saving in `text.ok`. Hover `queue.item.bg-hover`;
+`pane.bg`, header "Queue" (pane title, body 700) with the count in muted figures and "Add files"
+(quiet). Rows are buttons in a roving-tabindex list (`aria-current` marks the selected one):
+48 x 36 thumbnail, name (body 600, ellipsis), then a two-cell line in small text: the figures
+("1.77 MB to 418 KB", muted, tabular) left and the saving in a right-aligned tabular column, "45%" in
+`text.ok` with " smaller" visually hidden for screen readers. Word states ("Waiting", "Working" as a
+pending badge; "Already small, kept as is"; errors) take the full line under the figures. Hover `queue.item.bg-hover`;
 selected `queue.item.bg-selected` with a 1px `queue.item.border-selected` edge. A working row carries
 the 4 px progress bar along its bottom. The pane ends with "Drop more images anywhere" in a dashed
 `border.control` box.
@@ -512,6 +521,20 @@ divider" (Before / After at its ends). Labels on the image: "Original, 1.77 MB" 
 `compare.label-text` and "WebP, 418 KB" in `compare.label-after`, both on `compare.label-bg` chips,
 radius sm. Below: a facts row (Dimensions, File size, Quality used, This image only: Adjust quality)
 separated by hairlines, not boxed.
+
+In the full app the pane header holds the selected file's name (the pane title, body 700, ellipsis),
+"N of M" in small muted figures and a quiet Download button (44 px). "Adjust quality" in the facts
+row is a quiet disclosure that opens the per-image quality controls and "Use this quality".
+
+### Compare dialog (embed)
+
+In the embed, Compare on a ledger row opens a native `dialog` opened with `showModal()` (the page
+behind is inert, focus cannot leave it, Escape and the backdrop close it). It is the one modal in the
+system, because the embed has no pane to show a large before and after in. Panel ground, `radius.xl`
+(`panel.radius`), `shadow.overlay`, backdrop `surface.ground` at 85%. Head: "Compare" plus the output
+name as the Title (20 px, 700, ellipsis) and a 44 px close button. Then the compare frame, a three-cell
+facts row (Original, Optimised, Format) separated by hairlines, the quality control, and actions: Use
+this quality (primary), Reset and Close (secondary).
 
 ### Settings groups
 
@@ -536,8 +559,10 @@ stay here. Add them again in the full app.").
   Nothing sticky may cover a focused element (WCAG 2.4.11); the full app's top bar is not sticky
   over scrolling panes, and the landing page's sticky nav (Plan 2) must use `scroll-padding-top`.
 - **Targets:** main controls (pills, segments, buttons, inputs, the drop zone action) are
-  `size.control-md` 44 px or more. Dense full-app controls may be `size.control-sm` 36 px on
-  `(pointer: fine)` only. Nothing is smaller than `size.target-min` 24 px, with spacing so 24 px
+  `size.control-md` 44 px or more. Dense controls may be `size.control-sm` 36 px on
+  `(pointer: fine)` only: ledger Compare and Download, small buttons, notice links, the compact goal
+  pills and resize-by pills, the quality segments in Fine-tune and settings, and the top bar's tool
+  switch (34 px plus its 1 px borders). Every one of them is 44 px on touch. Nothing is smaller than `size.target-min` 24 px, with spacing so 24 px
   circles do not overlap.
 - **Names:** every input has a label (the sentence or a visible label); every icon-only button and
   link has an accessible name.
@@ -589,4 +614,5 @@ shows its final value. No component may hard-code a duration.
 - **Don't** use Inter or another default face, or a monospace for figures; tabular numerals do
   that job.
 - **Don't** put an eyebrow label above a heading or number sections 01 / 02 / 03.
-- **Don't** open a modal for anything the tool does; notices and disclosures are inline.
+- **Don't** open a modal for anything the tool does except the embed's compare dialog; notices and
+  disclosures are inline.

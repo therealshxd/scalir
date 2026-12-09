@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T19:44:07+00:00",
+  "generatedAt": "2026-12-09T21:48:50+00:00",
   "title": "Design System: Scalir",
   "extensions": {
     "colorMeta": {
@@ -100,7 +100,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Pane titles."
+        "purpose": "The compare dialog title. Pane titles in the full app are body at 700, ranked by the 48 px header band."
       },
       "lead": {
         "displayName": "Lead",
@@ -319,7 +319,7 @@
       "**Don't** use colour as decoration; each colour is a state.",
       "**Don't** use Inter or another default face, or a monospace for figures; tabular numerals do that job.",
       "**Don't** put an eyebrow label above a heading or number sections 01 / 02 / 03.",
-      "**Don't** open a modal for anything the tool does; notices and disclosures are inline."
+      "**Don't** open a modal for anything the tool does except the embed's compare dialog; notices and disclosures are inline."
     ]
   }
 }
