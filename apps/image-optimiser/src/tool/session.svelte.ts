@@ -63,6 +63,8 @@ const MIME_BY_EXT: Record<string, string> = {
   heic: 'image/heic', heif: 'image/heic',
 };
 
+const WEB_EXT = ['jpg', 'jpeg', 'png', 'webp', 'avif'];
+
 const isImage = (name: string) => SUPPORTED_EXT.includes(extOf(name));
 
 // One field of a patch, checked against the defaults' type and the field's own range. Returns
@@ -190,9 +192,11 @@ export function createSession(deps: SessionDeps): Session {
   // picked stands, and is flagged when larger. commitOne (an explicit choice) never calls this.
   function finalise(r: OptimiseResult, item: Queued, chosen: boolean, names: Options): RowResult {
     if (r.status !== 'ok' || r.resized || r.newBytes < r.origBytes) return r;
-    if (chosen) return { ...r, larger: r.newBytes > r.origBytes };
+    // Only web-friendly originals are kept: keeping a HEIC or TIFF would defeat the goal.
+    const keepable = WEB_EXT.includes(extOf(item.name));
+    if (chosen || !keepable) return { ...r, larger: r.newBytes > r.origBytes };
     return {
-      ...r, kept: true, outBytes: item.bytes, outType: MIME_BY_EXT[extOf(item.name)] ?? r.outType,
+      ...r, kept: true, converted: false, action: 'kept original', outBytes: item.bytes, outType: MIME_BY_EXT[extOf(item.name)] ?? r.outType,
       newBytes: r.origBytes, newDims: r.origDims, outName: makeOutName(item.name, names, null),
     };
   }

@@ -447,7 +447,17 @@ describe('session', () => {
       expect(r.outBytes!.length).toBe(491);
       expect(r.outType).toBe('image/jpeg');
       expect(r.outName).toBe('p_a.jpg');
+      expect(r.converted).toBe(false);
+      expect(r.action).toBe('kept original');
       expect(s.totals.savedPct).toBe(0);
+    });
+
+    test('goal format, bigger result from a HEIC original: converted result stands, marked larger', async () => {
+      const { s } = make({ pools: [new InstantPool(bigger)] });
+      await s.addFiles([new File([new Uint8Array(491)], 'a.heic')]);
+      expect(s.results[0]!.kept).toBeFalsy();
+      expect(s.results[0]!.larger).toBe(true);
+      expect(s.results[0]!.newBytes).toBe(803);
     });
 
     test('goal format, bigger result, resized: result kept as is', async () => {
