@@ -1,9 +1,11 @@
 // The tool's state and run logic, shared by the embed and the full app. Adding files runs them
 // straight away; changing the goal or format re-runs at once, and fine-tune edits re-run after
-// a short pause. The run, cancel, notice and sequential-numbering logic comes from the old
-// src/lib/Tool.svelte, which stays as it is for the old site.
-import { SUPPORTED_EXT, extOf } from '../core/rules';
-import { withSequenceNumber, makeOutName } from '../core/naming';
+// a short pause. File names never re-run anything: every row's name is made here from its
+// original name, its output format and the current naming settings. The run, cancel, notice and
+// sequential-numbering logic comes from the old src/lib/Tool.svelte, which stays as it is for the
+// old site.
+import { SUPPORTED_EXT, extOf, extForFmt, fmtFromMime } from '../core/rules';
+import { withSequenceNumber, makeOutName, type NameOptions } from '../core/naming';
 import { goalById, type Goal, type GoalId } from '../core/goals';
 import type { Options, OptimiseResult, OutputFormat, ResizeMode } from '../core/types';
 import type { Preset } from '../core/presets';
@@ -26,7 +28,20 @@ export interface SessionDeps {
   rerunDelayMs?: number;               // default 300, for fine-tune typing
 }
 
-export type RowResult = OptimiseResult & { kept?: boolean; larger?: boolean };
+/**
+ * A row's result. `rev` is new each time a run or a per-image choice writes the row, and stays
+ * the same while only its name changes: a compare view opened on one result keys on it, so a
+ * re-run that hands back the same bytes (a kept original) still counts as a new result.
+ */
+export type RowResult = OptimiseResult & { kept?: boolean; larger?: boolean; rev?: number };
+
+/**
+ * Which result a compare view shows: changes when a run or a per-image choice writes the row,
+ * never when only its name changes. 'none' while the row has nothing to compare.
+ */
+export function resultKey(r: RowResult | undefined): string {
+  return r?.outBytes && r.rev !== undefined ? `r${r.rev}` : 'none';
+}
 
 export interface Totals { before: number; after: number; savedPct: number; done: number; count: number }
 
@@ -67,6 +82,8 @@ const GOAL_FIELDS: readonly (keyof UiOpts)[] = [
 ];
 // Panel state only: never sent to the worker, so changing it needs no re-run.
 const VIEW_FIELDS: readonly (keyof UiOpts)[] = ['presetsOpen', 'settingsOpen', 'advancedOpen'];
+// File names: applied to the finished rows in `results`, so changing one needs no re-run either.
+const NAME_FIELDS: readonly (keyof UiOpts)[] = ['prefix', 'rename', 'suffix', 'lowercase', 'slugify', 'sequential'];
 
 const MIME_BY_EXT: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif',
@@ -77,6 +94,48 @@ const MIME_BY_EXT: Record<string, string> = {
 const WEB_EXT = ['jpg', 'jpeg', 'png', 'webp', 'avif'];
 
 const isImage = (name: string) => SUPPORTED_EXT.includes(extOf(name));
+
+// A typed prefix, new name or suffix never makes a path or a hidden file: no slashes, and no dots
+// at the start.
+const cleanPart = (s: string) => s.replace(/[/\\]/g, '').replace(/^\.+/, '');
+
+/** The naming settings as the output names use them, cleaned. */
+export function nameOptions(o: Pick<UiOpts, 'prefix' | 'rename' | 'suffix' | 'lowercase' | 'slugify'>): NameOptions {
+  return {
+    prefix: cleanPart(o.prefix), rename: cleanPart(o.rename), suffix: cleanPart(o.suffix),
+    lowercase: o.lowercase, slugify: o.slugify,
+  };
+}
+
+/**
+ * Every row's output name, from its original name, the format it was saved in and the naming
+ * settings, numbered by queue index when sequential. Two rows that would get the same name (the
+ * same photo as JPG and PNG, saved as WebP) are told apart: the later ones get -2, -3 and so on,
+ * compared without case, as Windows and macOS folders do. Rows without a result are undefined.
+ */
+export function outNames(
+  names: readonly string[], rows: readonly (OptimiseResult | undefined)[], o: NameOptions, sequential: boolean,
+): (string | undefined)[] {
+  const taken = new Set<string>();
+  const out: (string | undefined)[] = [];
+  for (let i = 0; i < names.length; i++) {
+    const r = rows[i];
+    if (!r || r.status !== 'ok') { out.push(undefined); continue; }
+    let name = makeOutName(names[i], o, r.converted ? extForFmt(fmtFromMime(r.outType)) : null);
+    name = name.replace(/^\.+/, '');
+    if (sequential) name = withSequenceNumber(name, i + 1, names.length);
+    let unique = name;
+    for (let n = 2; taken.has(unique.toLowerCase()); n++) unique = withSuffix(name, `-${n}`);
+    taken.add(unique.toLowerCase());
+    out.push(unique);
+  }
+  return out;
+}
+
+function withSuffix(name: string, add: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? `${name.slice(0, dot)}${add}${name.slice(dot)}` : `${name}${add}`;
+}
 
 // One field of a patch, checked against the defaults' type and the field's own range. Returns
 // false for anything that should be ignored, keeping the last valid value.
@@ -139,12 +198,11 @@ export function createSession(deps: SessionDeps): Session {
   // Malformed entries (older builds share this storage) are dropped, never shown.
   let customPresets = $state.raw<Preset[]>(validPresets(loadCustomPresets()));
 
+  // The rows as shown and saved: the raw results with their names made from the current naming
+  // settings (see outNames), so a name change keeps every finished row and per-image choice.
   const results = $derived.by(() => {
-    if (!opts.sequential) return raw;
-    const total = queue.length;
-    return raw.map((r, i) =>
-      r && r.outName ? { ...r, outName: withSequenceNumber(r.outName, i + 1, total) } : r,
-    );
+    const names = outNames(queue.map((q) => q.name), raw, nameOptions(opts), opts.sequential);
+    return raw.map((r, i) => (r && names[i] !== undefined && names[i] !== r.outName ? { ...r, outName: names[i]! } : r));
   });
 
   const totals = $derived.by<Totals>(() => {
@@ -166,6 +224,7 @@ export function createSession(deps: SessionDeps): Session {
   let activePool: PoolLike | null = null;
   // Rows replaced by hand (commitOne) while a run is going: the run must not overwrite them.
   let edited = new Set<number>();
+  let rev = 0; // RowResult.rev: one per write
   let timer: ReturnType<typeof setTimeout> | null = null;
   let destroyed = false;
 
@@ -173,15 +232,23 @@ export function createSession(deps: SessionDeps): Session {
   function savePresets() { if (persist) saveCustomPresets(customPresets); }
   function clearTimer() { if (timer !== null) { clearTimeout(timer); timer = null; } }
 
-  function buildOpts(): Partial<Options> {
+  // What the worker's output depends on (the names are made in `results`).
+  function runOpts(): Partial<Options> {
     return {
       resizeMode: opts.resizeMode, maxDim: opts.maxDim, targetW: opts.targetW,
       targetH: opts.targetH, percent: opts.percent,
       maxBytes: Math.round(opts.maxMB * MB),
-      prefix: opts.prefix, rename: opts.rename, suffix: opts.suffix,
-      lowercase: opts.lowercase, slugify: opts.slugify,
       allowWebp: opts.allowWebp, qualityFloor: opts.qualityFloor, outputFormat: opts.outputFormat,
     };
+  }
+
+  function buildOpts(): Partial<Options> {
+    return { ...runOpts(), ...nameOptions(opts) };
+  }
+
+  // Writes one row with a new rev.
+  function put(i: number, r: RowResult) {
+    const next = raw.slice(); next.length = queue.length; next[i] = { ...r, rev: ++rev }; raw = next;
   }
 
   // Stop the running batch, if any, without a notice.
@@ -202,14 +269,14 @@ export function createSession(deps: SessionDeps): Session {
   // The one place a worker result becomes a row. A goal's format never makes an image bigger:
   // an unresized result that is not smaller is swapped for the original. A format the visitor
   // picked stands, and is flagged when larger. commitOne (an explicit choice) never calls this.
-  function finalise(r: OptimiseResult, item: Queued, chosen: boolean, names: Options): RowResult {
+  function finalise(r: OptimiseResult, item: Queued, chosen: boolean): RowResult {
     if (r.status !== 'ok' || r.resized || r.newBytes < r.origBytes) return r;
     // Only web-friendly originals are kept: keeping a HEIC or TIFF would defeat the goal.
     const keepable = WEB_EXT.includes(extOf(item.name));
     if (chosen || !keepable) return { ...r, larger: r.newBytes > r.origBytes };
     return {
       ...r, kept: true, converted: false, action: 'kept original', outBytes: item.bytes, outType: MIME_BY_EXT[extOf(item.name)] ?? r.outType,
-      newBytes: r.origBytes, newDims: r.origDims, outName: makeOutName(item.name, names, null),
+      newBytes: r.origBytes, newDims: r.origDims, // its name, with the original extension, comes from `results`
     };
   }
 
@@ -232,7 +299,7 @@ export function createSession(deps: SessionDeps): Session {
       const item = items[i];
       const r = await pool.submit({ name: item.name, bytes: item.bytes, opts: o });
       if (!r || my !== gen || edited.has(i)) return; // null = cancelled; stale = replaced run
-      const next = raw.slice(); next[i] = finalise(r, item, chosen, o as Options); raw = next;
+      put(i, finalise(r, item, chosen));
     }));
     if (my !== gen) return; // a newer run (or cancel) owns the state now
     pool.terminate();
@@ -263,7 +330,7 @@ export function createSession(deps: SessionDeps): Session {
       (opts as unknown as Record<string, unknown>)[k] = clean[k];
       changed = true;
       if (GOAL_FIELDS.includes(k)) goalField = true;
-      if (!VIEW_FIELDS.includes(k) && k !== 'goal') runField = true;
+      if (!VIEW_FIELDS.includes(k) && !NAME_FIELDS.includes(k) && k !== 'goal') runField = true;
     }
     return { changed, goalField, runField };
   }
@@ -301,6 +368,10 @@ export function createSession(deps: SessionDeps): Session {
   function setGoal(id: GoalId) {
     const goal = goalById(id);
     if (!goal) return;
+    // The goal already in force, with its own format: nothing changes, nothing runs.
+    const same = opts.goal === id && !formatChosen &&
+      (Object.keys(goal.settings) as (keyof typeof goal.settings)[]).every((k) => opts[k] === goal.settings[k]);
+    if (same) return;
     applyGoal(goal);
     formatChosen = false;
     track('goal', { goal: id });
@@ -309,7 +380,7 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   function setFormat(f: OutputFormat) {
-    if (!FORMATS.includes(f)) return;
+    if (!FORMATS.includes(f) || f === opts.outputFormat) return;
     opts.outputFormat = f;
     formatChosen = true;
     track('format', { format: f });
@@ -349,7 +420,7 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   // What a result depends on: a restored result is kept only if these still match.
-  function runKey(): string { return JSON.stringify({ o: buildOpts(), chosen: formatChosen }); }
+  function runKey(): string { return JSON.stringify({ o: runOpts(), chosen: formatChosen }); }
 
   function snapshot(): QueueSnapshot {
     // A fine-tune change still waiting to re-run means the results are already out of date.
@@ -381,7 +452,7 @@ export function createSession(deps: SessionDeps): Session {
 
   function commitOne(i: number, r: OptimiseResult) {
     if (!Number.isInteger(i) || i < 0 || i >= queue.length) return;
-    const next = raw.slice(); next.length = queue.length; next[i] = r; raw = next;
+    put(i, r);
     edited = new Set(edited).add(i);
   }
 

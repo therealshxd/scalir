@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createSession, type PoolLike, type Session, type SessionDeps } from '../src/tool/session.svelte';
+import { createSession, resultKey, type PoolLike, type Session, type SessionDeps } from '../src/tool/session.svelte';
 import { saveSettings, saveCustomPresets, loadSettings, loadCustomPresets, DEFAULT_UI_OPTS } from '../src/lib/persist';
 import type { PoolJob } from '../src/lib/workerPool';
 import type { OptimiseResult } from '../src/core/types';
@@ -173,14 +173,14 @@ describe('session', () => {
     expect(second.jobs.every((j) => j.opts.maxDim === 1080)).toBe(true);
 
     // A late answer from the cancelled pool must not land in the results.
-    first.finishAll({ outName: 'old' });
+    first.finishAll({ action: 'old' });
     await flush();
     expect(s.results.every((r) => r === undefined)).toBe(true);
 
-    second.finishAll({ outName: 'new' });
+    second.finishAll({ action: 'new' });
     await adding;
     await flush();
-    expect(s.results.map((r) => r?.outName)).toEqual(['new', 'new', 'new']);
+    expect(s.results.map((r) => r?.action)).toEqual(['new', 'new', 'new']);
     expect(s.processing).toBe(false);
     expect(createPool).toHaveBeenCalledTimes(2);
   });
@@ -196,10 +196,10 @@ describe('session', () => {
     await flush();
     expect(createPool).toHaveBeenCalledTimes(2);
     expect(second.jobs.every((j) => j.opts.outputFormat === 'png')).toBe(true);
-    first.finishAll({ outName: 'old' });
-    second.finishAll({ outName: 'new' });
+    first.finishAll({ action: 'old' });
+    second.finishAll({ action: 'new' });
     await flush();
-    expect(s.results.map((r) => r?.outName)).toEqual(['new', 'new']);
+    expect(s.results.map((r) => r?.action)).toEqual(['new', 'new']);
     expect(s.opts.goal).toBe('web'); // the format row is separate from the goal
   });
 
@@ -565,7 +565,7 @@ describe('session', () => {
 
     test('visitor-picked format, bigger result: stands and marked larger', async () => {
       const { s } = make({ pools: [new InstantPool(bigger)] });
-      s.setFormat('webp');
+      s.setFormat('avif');
       await s.addFiles([orig()]);
       expect(s.results[0]!.larger).toBe(true);
       expect(s.results[0]!.kept).toBeFalsy();
@@ -579,7 +579,196 @@ describe('session', () => {
       expect(s.formatChosen).toBe(true);
       s.setGoal('email');
       expect(s.formatChosen).toBe(false);
+      // The goal in force, after a format of the visitor's own: back to the goal's format.
+      s.setFormat('avif');
+      s.setGoal('email');
+      expect(s.formatChosen).toBe(false);
+      expect(s.opts.outputFormat).toBe('jpeg');
       expect(make({ start: { format: 'png' } }).s.formatChosen).toBe(true);
+    });
+  });
+  describe('file names never re-run', () => {
+    test('a name change keeps every finished row and per-image choice, with no new run', async () => {
+      const { s, createPool } = make();
+      await s.addFiles([file('a.jpg'), file('b.jpg')]);
+      const mine = mkResult({ name: 'b.jpg', bytes: new Uint8Array(100), opts: {} }, { newBytes: 7, outName: 'scaled_b.jpg' });
+      s.commitOne(1, mine);
+      const bytes = s.results.map((r) => r?.outBytes);
+
+      s.update({ prefix: 'web_' });
+      s.update({ suffix: '-small' });
+      s.update({ rename: '' });
+      s.update({ lowercase: true });
+      s.update({ slugify: true });
+      s.update({ sequential: true });
+      vi.advanceTimersByTime(1000);
+      await flush();
+
+      expect(createPool).toHaveBeenCalledTimes(1);
+      expect(s.processing).toBe(false);
+      expect(s.results.map((r) => r?.outName)).toEqual(['web_a-small-01.jpg', 'web_b-small-02.jpg']);
+      expect(s.results[1]?.newBytes).toBe(7); // the per-image choice stays
+      expect(s.results.map((r) => r?.outBytes)).toEqual(bytes);
+
+      s.update({ rename: 'Holiday Photo', lowercase: false, slugify: false, sequential: false });
+      expect(s.results.map((r) => r?.outName)).toEqual(['web_Holiday Photo-small.jpg', 'web_Holiday Photo-small-2.jpg']);
+      vi.advanceTimersByTime(1000);
+      expect(createPool).toHaveBeenCalledTimes(1);
+    });
+
+    test('a name change while a run is going does not restart it', async () => {
+      const pool = new SlowPool();
+      const { s, createPool } = make({ pools: [pool] });
+      void s.addFiles([file('a.jpg')]);
+      await flush();
+      s.update({ prefix: 'x_' });
+      vi.advanceTimersByTime(1000);
+      expect(pool.terminated).toBe(false);
+      pool.finishAll();
+      await flush();
+      expect(createPool).toHaveBeenCalledTimes(1);
+      expect(s.results[0]?.outName).toBe('x_a.jpg');
+    });
+
+    test('the name follows the format each row was saved in', async () => {
+      const webp = (j: PoolJob) => mkResult(j, { converted: true, outType: 'image/webp', outName: 'ignored.webp' });
+      const { s } = make({ pools: [new InstantPool(webp)] });
+      await s.addFiles([file('a.jpg')]);
+      expect(s.results[0]?.outName).toBe('scaled_a.webp');
+      s.update({ prefix: '' });
+      expect(s.results[0]?.outName).toBe('a.webp');
+    });
+
+    test('a kept original keeps its own extension', async () => {
+      const bigger = (j: PoolJob) => mkResult(j, { origBytes: 100, newBytes: 200, converted: true, outType: 'image/webp', outBytes: new Uint8Array(200) });
+      const { s } = make({ pools: [new InstantPool(bigger)] });
+      await s.addFiles([file('a.PNG')]);
+      expect(s.results[0]?.kept).toBe(true);
+      expect(s.results[0]?.outName).toBe('scaled_a.PNG');
+      s.update({ lowercase: true });
+      expect(s.results[0]?.outName).toBe('scaled_a.png');
+    });
+
+    test('typed names never make a path or a hidden file', async () => {
+      const { s } = make();
+      await s.addFiles([file('a.jpg'), file('.b.jpg')]);
+      s.update({ prefix: '../', rename: '', suffix: '/x\\y' });
+      expect(s.results.map((r) => r?.outName)).toEqual(['axy.jpg', 'bxy.jpg']);
+      s.update({ prefix: '..\\', rename: '.hidden' });
+      expect(s.results.map((r) => r?.outName)).toEqual(['hiddenxy.jpg', 'hiddenxy-2.jpg']);
+      s.update({ prefix: 'a/b', suffix: '..x' });
+      expect(s.results.map((r) => r?.outName)).toEqual(['abhiddenx.jpg', 'abhiddenx-2.jpg']);
+    });
+  });
+
+  describe('every row gets its own output name', () => {
+    const webp = (j: PoolJob) => mkResult(j, { converted: true, outType: 'image/webp', outBytes: new Uint8Array(5) });
+
+    test('the same photo as JPG and PNG under a WebP goal', async () => {
+      const { s } = make({ pools: [new InstantPool(webp)] });
+      await s.addFiles([file('photo.jpg'), file('photo.png')]);
+      expect(s.results.map((r) => r?.outName)).toEqual(['scaled_photo.webp', 'scaled_photo-2.webp']);
+    });
+
+    test('names that differ only in case, and a name already ending in -2', async () => {
+      const { s } = make({ pools: [new InstantPool(webp)] });
+      await s.addFiles([file('Photo.jpg'), file('photo.png'), file('photo-2.jpg'), file('PHOTO.gif')]);
+      expect(s.results.map((r) => r?.outName)).toEqual([
+        'scaled_Photo.webp', 'scaled_photo-2.webp', 'scaled_photo-2-2.webp', 'scaled_PHOTO-3.webp',
+      ]);
+    });
+
+    test('a rename for every file numbers them apart', async () => {
+      const { s } = make();
+      await s.addFiles([file('a.jpg'), file('b.jpg'), file('c.jpg')]);
+      s.update({ rename: 'shop', prefix: '' });
+      expect(s.results.map((r) => r?.outName)).toEqual(['shop.jpg', 'shop-2.jpg', 'shop-3.jpg']);
+    });
+
+    test('rows without a result take no name', async () => {
+      const pool = new SlowPool();
+      const { s } = make({ pools: [pool] });
+      void s.addFiles([file('photo.jpg'), file('photo.png')]);
+      await flush();
+      pool.pending[1].resolve(mkResult(pool.pending[1].job, { converted: true, outType: 'image/webp' }));
+      await flush();
+      expect(s.results[0]).toBeUndefined();
+      expect(s.results[1]?.outName).toBe('scaled_photo.webp');
+    });
+  });
+
+  describe('goal or format picked again', () => {
+    test('the goal in force causes no re-run and no event', async () => {
+      const { s, createPool, track } = make();
+      await s.addFiles([file('a.jpg')]);
+      track.mockClear();
+      s.setGoal('web');
+      s.setFormat('webp');
+      vi.advanceTimersByTime(1000);
+      await flush();
+      expect(createPool).toHaveBeenCalledTimes(1);
+      expect(track).not.toHaveBeenCalled();
+      expect(s.results[0]).toBeDefined();
+    });
+
+    test('the format in force causes no re-run; another one does', async () => {
+      const { s, createPool } = make();
+      await s.addFiles([file('a.jpg')]);
+      s.setFormat('png');
+      await flush();
+      expect(createPool).toHaveBeenCalledTimes(2);
+      s.setFormat('png');
+      s.setGoal('web'); // a goal after a format of the visitor's own does run again
+      await flush();
+      expect(createPool).toHaveBeenCalledTimes(3);
+      s.setGoal('web');
+      await flush();
+      expect(createPool).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('rev: a new one for each result written', () => {
+    test('a re-run that keeps the same original gets a new rev; a name change keeps it', async () => {
+      const bigger = (j: PoolJob) => mkResult(j, { origBytes: 100, newBytes: 200, converted: true, outType: 'image/webp', outBytes: new Uint8Array(200) });
+      const { s } = make({ pools: [new InstantPool(bigger), new InstantPool(bigger)] });
+      await s.addFiles([file('a.jpg')]);
+      const first = s.results[0]!;
+      expect(first.kept).toBe(true);
+      expect(first.rev).toBeTypeOf('number');
+
+      s.update({ prefix: 'p_' });
+      expect(s.results[0]!.rev).toBe(first.rev);
+
+      s.setGoal('tiny');
+      await flush();
+      const second = s.results[0]!;
+      expect(second.kept).toBe(true);
+      expect(second.outBytes).toBe(first.outBytes); // the same original bytes, so they cannot tell the runs apart
+      expect(second.rev).not.toBe(first.rev);
+    });
+
+    test('resultKey: what a compare view keys on', async () => {
+      const bigger = (j: PoolJob) => mkResult(j, { origBytes: 100, newBytes: 200, converted: true, outType: 'image/webp', outBytes: new Uint8Array(200) });
+      const { s } = make({ pools: [new InstantPool(bigger), new InstantPool(bigger)] });
+      expect(resultKey(undefined)).toBe('none');
+      await s.addFiles([file('a.jpg')]);
+      const opened = s.results[0];
+      expect(resultKey(opened)).not.toBe('none');
+      s.update({ sequential: true }); // a new row object, the same result
+      expect(s.results[0]).not.toBe(opened);
+      expect(resultKey(s.results[0])).toBe(resultKey(opened));
+      s.setGoal('tiny'); // kept again: the same bytes, a new result
+      await flush();
+      expect(s.results[0]!.outBytes).toBe(opened!.outBytes);
+      expect(resultKey(s.results[0])).not.toBe(resultKey(opened));
+    });
+
+    test('a per-image choice gets a new rev', async () => {
+      const { s } = make();
+      await s.addFiles([file('a.jpg')]);
+      const before = s.results[0]!.rev;
+      s.commitOne(0, mkResult({ name: 'a.jpg', bytes: new Uint8Array(100), opts: {} }));
+      expect(s.results[0]!.rev).not.toBe(before);
     });
   });
 });

@@ -51,13 +51,20 @@ export function downloadResult(r: RowResult | undefined): void {
   saveBlob(new Blob([r.outBytes as BlobPart], { type: r.outType }), r.outName);
 }
 
-export async function downloadZip(results: readonly (RowResult | undefined)[]): Promise<void> {
+/** A ZIP of every output, under the names the rows show (the session keeps them unique). */
+export async function zipBlob(results: readonly (RowResult | undefined)[]): Promise<Blob | null> {
   const rows = outputs(results);
-  if (!rows.length) return;
+  if (!rows.length) return null;
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   for (const r of rows) zip.file(r.outName, r.outBytes!);
-  saveBlob(await zip.generateAsync({ type: 'blob' }), 'scalir-optimised.zip');
+  return zip.generateAsync({ type: 'blob' });
+}
+
+/** Downloads the ZIP. Throws when it cannot be made: the caller tells the visitor. */
+export async function downloadZip(results: readonly (RowResult | undefined)[]): Promise<void> {
+  const blob = await zipBlob(results);
+  if (blob) saveBlob(blob, 'scalir-optimised.zip');
 }
 
 /**

@@ -5,7 +5,7 @@
   // then. Notices sit at its top, where the visitor is looking.
   import type { Snippet } from 'svelte';
   import type { Options, OptimiseResult } from '../../core/types';
-  import type { RowResult } from '../session.svelte';
+  import { resultKey, type RowResult } from '../session.svelte';
   import DropZone from '../ui/DropZone.svelte';
   import Icon from '../ui/Icon.svelte';
   import CompareView from './CompareView.svelte';
@@ -43,16 +43,9 @@
   let kind = $derived(rowState(result, processing));
   let title = $derived(item ? (ready && result!.outName ? result!.outName : item.name) : 'Before and after');
 
-  // One key per result: a new run or an applied quality makes a new view.
-  const ids = new WeakMap<Uint8Array, number>();
-  let next = 0;
-  function keyOf(r: RowResult | undefined): string {
-    if (!r?.outBytes) return `${index}:none`;
-    let id = ids.get(r.outBytes);
-    if (id === undefined) { id = ++next; ids.set(r.outBytes, id); }
-    return `${index}:${id}`;
-  }
-  let viewKey = $derived(keyOf(result));
+  // One key per result: a new run (even one that keeps the same original) or an applied quality
+  // makes a new view; a name change does not.
+  let viewKey = $derived(`${index}:${resultKey(result)}`);
 
   // Three panes: the frame fits under the bar, the pane header, the range and the facts.
   // Narrower: the page scrolls, so the frame may take most of the window.

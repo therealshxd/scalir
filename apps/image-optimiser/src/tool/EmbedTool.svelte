@@ -5,7 +5,7 @@
   // the page around it: styles are scoped under .scalir-tool, it renders no h1, and the only
   // page-wide thing it does is listen for files dropped anywhere while it is mounted.
   import { tick, untrack } from 'svelte';
-  import type { Session } from './session.svelte';
+  import { resultKey, type RowResult, type Session } from './session.svelte';
   import type { GoalId } from '../core/goals';
   import type { Options, OptimiseResult, OutputFormat } from '../core/types';
   import type { UiOpts } from '../lib/persist';
@@ -137,7 +137,7 @@
   // Opened on a finished row. The page behind is inert while it is open, but a fine-tune re-run
   // already waiting can still replace the row's result: then the dialog closes, so a quality
   // chosen against the old result can never be written over the new one.
-  let compare = $state<{ index: number; result: OptimiseResult } | null>(null);
+  let compare = $state<{ index: number; result: RowResult } | null>(null);
   let compareOpener: HTMLElement | null = null;
 
   function baseOpts(o: UiOpts): Partial<Options> {
@@ -166,8 +166,9 @@
 
   $effect(() => {
     const c = compare;
-    // Compared by the output bytes: numbered names make new row objects on every update.
-    if (c && session.results[c.index]?.outBytes !== c.result.outBytes) untrack(() => void closeCompare());
+    // Compared by the row's result key: a re-run writes a new one even when it hands back the same
+    // bytes (a kept original), and a name change, which makes a new row object, keeps it.
+    if (c && resultKey(session.results[c.index]) !== resultKey(c.result)) untrack(() => void closeCompare());
   });
 
   function applyImage(i: number, r: OptimiseResult, quality: number) {
