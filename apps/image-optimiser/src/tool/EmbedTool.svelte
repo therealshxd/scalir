@@ -4,7 +4,7 @@
   // component only shows them and passes the visitor's choices back. It makes no assumption about
   // the page around it: styles are scoped under .scalir-tool, it renders no h1, and the only
   // page-wide thing it does is listen for files dropped anywhere while it is mounted.
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { Session } from './session.svelte';
   import type { GoalId } from '../core/goals';
   import type { Options, OptimiseResult, OutputFormat } from '../core/types';
@@ -12,13 +12,13 @@
   import { SUPPORTED_EXT, extOf } from '../core/rules';
   import { loadSamples } from './samples';
   import { fullAppUrl, FULL_APP_URL } from './start';
-  import Compare from '../lib/Compare.svelte';
   import GoalPicker from './ui/GoalPicker.svelte';
   import FormatPicker from './ui/FormatPicker.svelte';
   import DropZone from './ui/DropZone.svelte';
   import Results from './ui/Results.svelte';
   import FineTune from './ui/FineTune.svelte';
   import Icon from './ui/Icon.svelte';
+  import Compare from './ui/Compare.svelte';
   import { ensureToolStyles } from './ui/styles';
 
   interface Props {
@@ -56,15 +56,25 @@
   let fineOpen = $state(false);
   let dragging = $state(false);
   let loadingSamples = $state(false);
-  // Messages from this component (folder, samples, saving). The session has its own (ignored
-  // files, cancelled); the newest of the two is shown.
-  let uiNotice = $state<{ text: string; kind: 'info' | 'warn' | 'error' } | null>(null);
-  let notice = $derived(
-    session.notice ? { text: session.notice, kind: 'warn' as const } : uiNotice,
-  );
+  // One notice at a time, and the newest wins: the session's own (ignored files, cancelled) or
+  // this component's (folder, samples, saving). Clearing one never hides the other's newer one.
+  type Notice = { text: string; kind: 'info' | 'warn' | 'error'; from: 'session' | 'ui' };
+  let notice = $state<Notice | null>(null);
+  function takeSessionNotice() {
+    const t = session.notice;
+    if (t) notice = { text: t, kind: 'warn', from: 'session' };
+    else if (notice?.from === 'session') notice = null;
+  }
+  $effect(() => {
+    void session.notice;
+    untrack(takeSessionNotice);
+  });
+  function say(n: Omit<Notice, 'from'> | null) {
+    if (n) notice = { ...n, from: 'ui' };
+    else if (notice?.from === 'ui') notice = null;
+  }
 
   let fileInput: HTMLInputElement | undefined = $state();
-  let root: HTMLElement | undefined = $state();
 
   let fullHref = $derived(
     fullAppUrl(fullAppBase, { goal: opts.goal ?? undefined, format: opts.outputFormat }),
@@ -73,10 +83,12 @@
   // ---- Files in ----
   function add(files: File[]) {
     if (!files.length) return;
-    uiNotice = null;
-    session.addFiles(files).catch(() => {
-      uiNotice = { text: 'Could not read those files. Try adding them again.', kind: 'error' };
-    });
+    say(null);
+    const run = session.addFiles(files);
+    // addFiles sets its notice before its first await; take it now, so the same text after a
+    // newer UI notice still shows (the effect only sees changes).
+    takeSessionNotice();
+    run.catch(() => say({ text: 'Could not read those files. Try adding them again.', kind: 'error' }));
   }
 
   function chooseFiles() { fileInput?.click(); }
@@ -98,14 +110,14 @@
         if (entry.kind === 'file' && SUPPORTED_EXT.includes(extOf(entry.name))) files.push(await entry.getFile());
       }
     } catch {
-      uiNotice = { text: 'Could not open that folder. Try choosing the files instead.', kind: 'error' };
+      say({ text: 'Could not open that folder. Try choosing the files instead.', kind: 'error' });
       return;
     }
     if (!files.length) {
-      uiNotice = {
+      say({
         text: 'No images in that folder. Choose one with JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF or BMP files.',
         kind: 'warn',
-      };
+      });
       return;
     }
     add(files);
@@ -114,11 +126,11 @@
   async function trySamples() {
     track('sample-photos');
     loadingSamples = true;
-    uiNotice = null;
+    say(null);
     try {
       add(await loadSamples(assetBase));
     } catch {
-      uiNotice = { text: 'Could not load the sample photos. Check your connection and try again.', kind: 'error' };
+      say({ text: 'Could not load the sample photos. Check your connection and try again.', kind: 'error' });
     } finally {
       loadingSamples = false;
     }
@@ -197,17 +209,20 @@
         await out.write(r.outBytes as BlobPart);
         await out.close();
       }
-      uiNotice = {
+      say({
         text: rows.length === 1 ? 'Saved 1 file to the folder you chose.' : `Saved ${rows.length} files to the folder you chose.`,
         kind: 'info',
-      };
+      });
     } catch {
-      uiNotice = { text: 'Could not save to that folder. Try Download all (ZIP) instead.', kind: 'error' };
+      say({ text: 'Could not save to that folder. Try Download all (ZIP) instead.', kind: 'error' });
     }
   }
 
-  // ---- Compare (the existing per-image compare, reused as it is) ----
-  let compareIndex = $state<number | null>(null);
+  // ---- Compare ----
+  // Opened on a finished row. The page behind is inert while it is open, but a fine-tune re-run
+  // already waiting can still replace the row's result: then the dialog closes, so a quality
+  // chosen against the old result can never be written over the new one.
+  let compare = $state<{ index: number; result: OptimiseResult } | null>(null);
   let compareOpener: HTMLElement | null = null;
 
   function baseOpts(o: UiOpts): Partial<Options> {
@@ -219,20 +234,26 @@
     };
   }
 
-  async function openCompare(i: number, opener: HTMLElement) {
+  function openCompare(i: number, opener: HTMLElement) {
+    const r = session.results[i];
+    if (!r || r.status !== 'ok' || !r.outBytes) return;
     compareOpener = opener;
-    compareIndex = i;
+    compare = { index: i, result: r };
     track('compare-opened');
-    await tick();
-    root?.querySelector<HTMLElement>('.cmp-dialog')?.focus();
   }
 
   async function closeCompare() {
-    compareIndex = null;
+    compare = null;
     await tick();
-    if (compareOpener?.isConnected) compareOpener.focus();
+    if (compareOpener?.isConnected && document.activeElement !== compareOpener) compareOpener.focus();
     compareOpener = null;
   }
+
+  $effect(() => {
+    const c = compare;
+    // Compared by the output bytes: numbered names make new row objects on every update.
+    if (c && session.results[c.index]?.outBytes !== c.result.outBytes) untrack(() => void closeCompare());
+  });
 
   function applyImage(i: number, r: OptimiseResult, quality: number) {
     session.commitOne(i, r);
@@ -240,14 +261,9 @@
     void closeCompare();
   }
 
-  function optimiseBatch() {
-    void closeCompare();
-    void session.run();
-  }
-
   // ---- Settings ----
-  function pickGoal(id: GoalId) { uiNotice = null; session.setGoal(id); }
-  function pickFormat(f: OutputFormat) { uiNotice = null; session.setFormat(f); }
+  function pickGoal(id: GoalId) { say(null); session.setGoal(id); }
+  function pickFormat(f: OutputFormat) { say(null); session.setFormat(f); }
   function fineTune(patch: Partial<UiOpts>) { session.update(patch); }
 
   function openFullApp(e: MouseEvent) {
@@ -259,7 +275,7 @@
   }
 </script>
 
-<div class="scalir-tool" id={anchor} bind:this={root}>
+<div class="scalir-tool" id={anchor}>
   <section class="sc-panel" aria-label="Scalir image optimiser">
     <div class="sc-band">
       <GoalPicker {opts} onPick={pickGoal} />
@@ -333,18 +349,15 @@
     </div>
   </section>
 
-  {#if compareIndex !== null && session.queue[compareIndex]}
-    {@const i = compareIndex}
-    <div class="sc-compare-host">
-      <Compare
-        item={session.queue[i]}
-        result={session.results[i]}
-        baseOpts={baseOpts(opts)}
-        onApplyImage={(r, q) => applyImage(i, r, q)}
-        onOptimiseBatch={optimiseBatch}
-        onClose={() => void closeCompare()}
-      />
-    </div>
+  {#if compare && session.queue[compare.index]}
+    {@const c = compare}
+    <Compare
+      item={session.queue[c.index]}
+      result={c.result}
+      baseOpts={baseOpts(opts)}
+      onApply={(r, q) => applyImage(c.index, r, q)}
+      onClose={() => void closeCompare()}
+    />
   {/if}
 </div>
 
@@ -404,20 +417,6 @@
   }
   @starting-style {
     .sc-fine-band { opacity: 0; translate: 0 calc(-1 * var(--sc-space-2xs)); }
-  }
-
-  /* The reused compare dialog reads the old site's colour names; give them the tool's values. */
-  .sc-compare-host {
-    --bg: var(--sc-surface-ground);
-    --panel: var(--sc-surface-panel);
-    --line: var(--sc-border-subtle);
-    --text: var(--sc-text-primary);
-    --muted: var(--sc-text-muted);
-    --accent: var(--sc-action-primary);
-    --accent-ink: var(--sc-text-on-action);
-    --ok: var(--sc-state-done);
-    --warn: var(--sc-state-warn);
-    --err: var(--sc-state-error);
   }
 
   @container sc-tool (max-width: 559px) {
