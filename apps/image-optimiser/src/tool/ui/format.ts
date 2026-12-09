@@ -1,0 +1,97 @@
+// Figures and words for the results ledger. Sizes use the engine's units (1 MB = 1024 * 1024
+// bytes, the same MB as the "Keep each file under N MB" setting).
+import type { RowResult } from '../session.svelte';
+
+const KB = 1024;
+const MB = 1024 * 1024;
+
+/** A file size: "418 KB" under 1 MB, "1.77 MB" from 1 MB. */
+export function fmtBytes(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '0 KB';
+  if (n < MB) return `${Math.max(1, Math.round(n / KB))} KB`;
+  return `${(n / MB).toFixed(2)} MB`;
+}
+
+/** A total: always in MB with two decimals, so the before and after figures line up. */
+export function fmtTotal(n: number): string {
+  return `${(Math.max(0, n) / MB).toFixed(2)} MB`;
+}
+
+export function fmtDims(d: [number, number]): string {
+  return `${d[0]} × ${d[1]}`;
+}
+
+/** Percentage change from before to after: positive is smaller, negative is larger. */
+export function savedPct(before: number, after: number): number {
+  if (before <= 0) return 0;
+  return Math.round((1 - after / before) * 100);
+}
+
+export type RowState = 'waiting' | 'working' | 'ok' | 'kept' | 'larger' | 'same' | 'error';
+
+export function rowState(r: RowResult | undefined, processing: boolean): RowState {
+  if (!r) return processing ? 'working' : 'waiting';
+  if (r.status !== 'ok') return 'error';
+  if (r.kept) return 'kept';
+  // A resized result can still come out bigger (a forced PNG, say); the session only flags
+  // unresized ones, so the sizes decide here.
+  if (r.larger || r.newBytes > r.origBytes) return 'larger';
+  if (r.newBytes === r.origBytes) return 'same';
+  return 'ok';
+}
+
+/** The one-line verdict for a row: its badge text. */
+export function verdict(r: RowResult | undefined, processing: boolean): string {
+  const s = rowState(r, processing);
+  switch (s) {
+    case 'waiting': return 'Waiting';
+    case 'working': return 'Working';
+    case 'kept': return 'Already small, kept as is';
+    case 'same': return 'Same size';
+    case 'error': return 'Not done';
+    case 'larger': return `${Math.abs(savedPct(r!.origBytes, r!.newBytes))}% larger`;
+    default: return `${savedPct(r!.origBytes, r!.newBytes)}% smaller`;
+  }
+}
+
+/** What went wrong with a file and what to do about it. */
+export function failReason(name: string, r: RowResult): string {
+  const ext = name.toLowerCase().split('.').pop() ?? '';
+  if (r.status === 'skipped') return 'This file type is not supported. Save it as JPG or PNG and add it again.';
+  if (ext === 'heic' || ext === 'heif') return 'Could not read this HEIC. Try exporting it as JPG.';
+  return 'Could not read this image. Try saving it again as JPG or PNG.';
+}
+
+export interface Running { before: number; after: number; pct: number; done: number; count: number; failed: number }
+
+/** The running total: every file still working counts at its original size, so the after figure
+ *  only ever comes down as files land. Files that failed are left out of both sides. */
+export function runningTotal(
+  queue: readonly { size: number }[],
+  results: readonly (RowResult | undefined)[],
+): Running {
+  let before = 0, after = 0, done = 0, failed = 0;
+  queue.forEach((item, i) => {
+    const r = results[i];
+    if (r) done++;
+    if (r && r.status !== 'ok') { failed++; return; }
+    before += item.size;
+    after += r ? r.newBytes : item.size;
+  });
+  return { before, after, pct: savedPct(before, after), done, count: queue.length, failed };
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The status line above the total. */
+export function statusLine(t: Running, processing: boolean): string {
+  if (processing) {
+    return `Working on ${Math.min(t.done + 1, t.count)} of ${t.count}, on your device`;
+  }
+  const ok = t.done - t.failed;
+  let s = `${plural(ok, 'image', 'images')} done`;
+  if (ok > 0) s += t.pct >= 0 ? `, ${t.pct}% smaller in total` : `, ${Math.abs(t.pct)}% larger in total`;
+  if (t.failed) s += `, ${plural(t.failed, 'file', 'files')} could not be read`;
+  if (t.done < t.count) s += `, ${t.count - t.done} not started`;
+  return s;
+}

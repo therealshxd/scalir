@@ -1,0 +1,176 @@
+/* The tool's shared CSS: the self-hosted face and the primitives every tool component uses
+   (buttons, pills, segmented controls, badges, icons, figures, focus). Loaded with tokens.css by
+   styles.ts. Everything is scoped under .scalir-tool and prefixed sc-, so nothing leaks into the
+   page around the embed. Every colour, size and duration is a --sc-* token. */
+
+/* Atkinson Hyperlegible Next (Braille Institute, SIL OFL 1.1, licence in fonts/OFL.txt). One
+   variable latin file, 200 to 800. The URL is relative, so Vite bundles the file. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('./fonts/atkinson-hyperlegible-next-latin-var.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* A local sans resized to Atkinson's width and vertical metrics (measured once in Chromium:
+   width 0.8675 of Arial, ascent 0.98 em, descent 0.32 em), so the swap does not move the tool. */
+@font-face {
+  font-family: 'Atkinson Next Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica');
+  size-adjust: 86.75%;
+  ascent-override: 113%;
+  descent-override: 36.9%;
+  line-gap-override: 0%;
+}
+
+.scalir-tool {
+  color: var(--sc-text-primary);
+  font-family: var(--sc-font-family-text);
+  font-size: var(--sc-font-size-body);
+  font-weight: var(--sc-font-weight-regular);
+  line-height: var(--sc-font-leading-body);
+  letter-spacing: var(--sc-font-tracking-body);
+  text-align: start;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--sc-action-primary);
+  accent-color: var(--sc-action-primary);
+}
+.scalir-tool *,
+.scalir-tool *::before,
+.scalir-tool *::after { box-sizing: border-box; }
+.scalir-tool ::selection { background: var(--sc-surface-selected); color: var(--sc-text-primary); }
+.scalir-tool :where(button, input, select, textarea) {
+  font: inherit; letter-spacing: inherit; color: inherit; margin: 0;
+}
+.scalir-tool :where(p, h2, h3) { margin: 0; }
+.scalir-tool :where(button) { cursor: pointer; }
+.scalir-tool :where(button:disabled) { cursor: not-allowed; }
+.scalir-tool :where(a) { color: var(--sc-text-link); text-underline-offset: 0.2em; }
+.scalir-tool :where(a:hover) { color: var(--sc-text-link-hover); }
+
+/* Focus: a 2px ring with a 2px gap on everything you can press or type into. Never removed. */
+.scalir-tool :focus-visible {
+  outline: var(--sc-focus-width) solid var(--sc-focus-ring);
+  outline-offset: var(--sc-focus-offset);
+}
+
+/* ---------- Text helpers ---------- */
+.scalir-tool .sc-fig { font-variant-numeric: tabular-nums; font-weight: var(--sc-font-weight-semibold); white-space: nowrap; }
+.scalir-tool .sc-muted { color: var(--sc-text-muted); }
+.scalir-tool .sc-ok { color: var(--sc-text-ok); }
+.scalir-tool .sc-small {
+  font-size: var(--sc-font-size-small);
+  line-height: var(--sc-font-leading-compact);
+  letter-spacing: var(--sc-font-tracking-small);
+}
+.scalir-tool .sc-vh {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.scalir-tool .sc-icon {
+  width: 1.25em; height: 1.25em; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- Buttons ---------- */
+.scalir-tool .sc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sc-space-xs);
+  min-height: var(--sc-button-primary-height); padding: 0 var(--sc-space-lg);
+  border-radius: var(--sc-button-primary-radius); border: var(--sc-size-hairline) solid transparent;
+  font-weight: var(--sc-font-weight-bold); line-height: var(--sc-font-leading-snug);
+  white-space: nowrap; text-decoration: none;
+  transition: background-color var(--sc-duration-instant) var(--sc-easing-standard),
+    border-color var(--sc-duration-instant) var(--sc-easing-standard),
+    color var(--sc-duration-instant) var(--sc-easing-standard);
+}
+.scalir-tool .sc-btn--primary { background: var(--sc-button-primary-bg); color: var(--sc-button-primary-text); }
+.scalir-tool .sc-btn--primary:hover:not(:disabled) { background: var(--sc-button-primary-bg-hover); }
+.scalir-tool .sc-btn--secondary {
+  background: var(--sc-button-secondary-bg); color: var(--sc-button-secondary-text);
+  border-color: var(--sc-button-secondary-border); font-weight: var(--sc-font-weight-semibold);
+  padding: 0 var(--sc-space-md);
+}
+.scalir-tool .sc-btn--secondary:hover:not(:disabled) { background: var(--sc-button-secondary-bg-hover); }
+.scalir-tool .sc-btn--lg { min-height: var(--sc-size-control-lg); }
+.scalir-tool .sc-btn--sm {
+  min-height: var(--sc-size-control-sm); padding: 0 var(--sc-space-sm);
+  font-size: var(--sc-font-size-small);
+}
+.scalir-tool .sc-btn:disabled {
+  background: var(--sc-surface-clear); border-color: var(--sc-border-subtle); color: var(--sc-text-disabled);
+}
+.scalir-tool .sc-btn:active:not(:disabled) { transform: translateY(var(--sc-size-hairline)); }
+
+.scalir-tool .sc-quiet {
+  display: inline-flex; align-items: center; gap: var(--sc-space-2xs);
+  min-height: var(--sc-size-control-md); padding: 0 var(--sc-space-2xs);
+  background: none; border: 0; border-radius: var(--sc-radius-sm);
+  color: var(--sc-button-quiet-text); font-weight: var(--sc-font-weight-semibold);
+  text-decoration: none;
+  transition: color var(--sc-duration-instant) var(--sc-easing-standard);
+}
+.scalir-tool .sc-quiet:hover { color: var(--sc-button-quiet-text-hover); }
+.scalir-tool a.sc-quiet { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* ---------- Pills ---------- */
+.scalir-tool .sc-pill {
+  min-height: var(--sc-pill-height); padding: 0 var(--sc-space-md);
+  border-radius: var(--sc-pill-radius); border: var(--sc-size-hairline) solid var(--sc-pill-border);
+  background: var(--sc-surface-clear); color: var(--sc-pill-text);
+  font-weight: var(--sc-font-weight-semibold); white-space: nowrap;
+  transition: background-color var(--sc-duration-instant) var(--sc-easing-standard),
+    border-color var(--sc-duration-instant) var(--sc-easing-standard),
+    color var(--sc-duration-instant) var(--sc-easing-standard);
+}
+.scalir-tool .sc-pill:hover { background: var(--sc-pill-bg-hover); }
+.scalir-tool .sc-pill[aria-pressed='true'] {
+  background: var(--sc-pill-bg-selected); border-color: var(--sc-pill-border-selected);
+  color: var(--sc-pill-text-selected);
+}
+
+/* ---------- Segmented control ----------
+   No overflow clipping on the group, so a focused segment's ring is never cut off; the end
+   segments carry the group's inner radius instead. */
+.scalir-tool .sc-seg {
+  display: inline-flex; flex: none;
+  border: var(--sc-size-hairline) solid var(--sc-segmented-border);
+  border-radius: var(--sc-segmented-radius);
+}
+.scalir-tool .sc-seg > button {
+  min-height: calc(var(--sc-segmented-height) - 2 * var(--sc-size-hairline));
+  min-width: var(--sc-size-control-lg); padding: 0 var(--sc-space-sm);
+  border: 0; border-inline-start: var(--sc-size-hairline) solid var(--sc-segmented-border);
+  background: var(--sc-surface-clear); color: var(--sc-segmented-text);
+  font-weight: var(--sc-font-weight-semibold); white-space: nowrap; position: relative;
+  transition: background-color var(--sc-duration-instant) var(--sc-easing-standard),
+    color var(--sc-duration-instant) var(--sc-easing-standard);
+}
+.scalir-tool .sc-seg > button:first-child {
+  border-inline-start: 0;
+  border-start-start-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
+  border-end-start-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
+}
+.scalir-tool .sc-seg > button:last-child {
+  border-start-end-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
+  border-end-end-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
+}
+.scalir-tool .sc-seg > button:hover { background: var(--sc-segmented-bg-hover); }
+.scalir-tool .sc-seg > button[aria-pressed='true'] {
+  background: var(--sc-segmented-bg-selected); color: var(--sc-segmented-text-selected);
+}
+.scalir-tool .sc-seg > button:focus-visible { z-index: 1; }
+
+/* ---------- Badges ---------- */
+.scalir-tool .sc-badge {
+  display: inline-flex; align-items: center; gap: var(--sc-space-2xs); white-space: nowrap;
+  padding: var(--sc-space-3xs) var(--sc-space-xs); border-radius: var(--sc-radius-pill);
+  font-size: var(--sc-font-size-small); font-weight: var(--sc-font-weight-bold);
+  line-height: var(--sc-font-leading-compact); font-variant-numeric: tabular-nums;
+}
+.scalir-tool .sc-badge--ok { background: var(--sc-badge-ok-bg); color: var(--sc-badge-ok-text); }
+.scalir-tool .sc-badge--pending { background: var(--sc-badge-pending-bg); color: var(--sc-badge-pending-text); }
+.scalir-tool .sc-badge--warn { background: var(--sc-notice-warn-bg); color: var(--sc-text-warn); }
