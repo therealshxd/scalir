@@ -9,9 +9,11 @@
   import type { GoalId } from '../core/goals';
   import type { Options, OptimiseResult, OutputFormat } from '../core/types';
   import type { UiOpts } from '../lib/persist';
-  import { SUPPORTED_EXT, extOf } from '../core/rules';
   import { loadSamples } from './samples';
   import { fullAppUrl, FULL_APP_URL } from './start';
+  import { ACCEPT, canPickFolder, pickFolderImages, downloadResult, downloadZip, saveToFolder as saveAllToFolder } from './files';
+  import { useDocumentDrop } from './drop.svelte';
+  import { createNotices } from './notice.svelte';
   import GoalPicker from './ui/GoalPicker.svelte';
   import FormatPicker from './ui/FormatPicker.svelte';
   import DropZone from './ui/DropZone.svelte';
@@ -39,40 +41,16 @@
 
   const uid = $props.id();
   const fineId = `${uid}-fine`;
-  const ACCEPT = ['image/*', ...SUPPORTED_EXT.map((e) => `.${e}`)].join(',');
   const MB = 1024 * 1024;
-
-  type DirHandle = {
-    values(): AsyncIterable<{ kind: string; name: string; getFile(): Promise<File> }>;
-    getFileHandle(name: string, o: { create: boolean }): Promise<{
-      createWritable(): Promise<{ write(d: BlobPart): Promise<void>; close(): Promise<void> }>;
-    }>;
-  };
-  type PickerWindow = Window & { showDirectoryPicker?: (o?: { mode?: string }) => Promise<DirHandle> };
-  const canPickFolder = typeof window !== 'undefined' && 'showDirectoryPicker' in window;
 
   let opts = $derived(session.opts);
   let hasFiles = $derived(session.queue.length > 0);
   let fineOpen = $state(false);
-  let dragging = $state(false);
   let loadingSamples = $state(false);
-  // One notice at a time, and the newest wins: the session's own (ignored files, cancelled) or
-  // this component's (folder, samples, saving). Clearing one never hides the other's newer one.
-  type Notice = { text: string; kind: 'info' | 'warn' | 'error'; from: 'session' | 'ui' };
-  let notice = $state<Notice | null>(null);
-  function takeSessionNotice() {
-    const t = session.notice;
-    if (t) notice = { text: t, kind: 'warn', from: 'session' };
-    else if (notice?.from === 'session') notice = null;
-  }
-  $effect(() => {
-    void session.notice;
-    untrack(takeSessionNotice);
-  });
-  function say(n: Omit<Notice, 'from'> | null) {
-    if (n) notice = { ...n, from: 'ui' };
-    else if (notice?.from === 'ui') notice = null;
-  }
+  // One notice at a time, and the newest wins (see notice.svelte.ts).
+  const notices = createNotices(untrack(() => session));
+  let notice = $derived(notices.current);
+  const say = notices.say;
 
   let fileInput: HTMLInputElement | undefined = $state();
 
@@ -87,7 +65,7 @@
     const run = session.addFiles(files);
     // addFiles sets its notice before its first await; take it now, so the same text after a
     // newer UI notice still shows (the effect only sees changes).
-    takeSessionNotice();
+    notices.takeSession();
     run.catch(() => say({ text: 'Could not read those files. Try adding them again.', kind: 'error' }));
   }
 
@@ -100,19 +78,14 @@
   }
 
   async function chooseFolder() {
-    const w = window as PickerWindow;
-    if (!w.showDirectoryPicker) return;
-    let dir: DirHandle;
-    try { dir = await w.showDirectoryPicker(); } catch { return; } // cancelled
-    const files: File[] = [];
+    let files: File[] | null;
     try {
-      for await (const entry of dir.values()) {
-        if (entry.kind === 'file' && SUPPORTED_EXT.includes(extOf(entry.name))) files.push(await entry.getFile());
-      }
+      files = await pickFolderImages();
     } catch {
       say({ text: 'Could not open that folder. Try choosing the files instead.', kind: 'error' });
       return;
     }
+    if (!files) return; // cancelled
     if (!files.length) {
       say({
         text: 'No images in that folder. Choose one with JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF or BMP files.',
@@ -136,81 +109,21 @@
     }
   }
 
-  // Drop anywhere on the page. Only file drags are taken; a drop another script already handled
-  // (defaultPrevented) is left alone. dragover repeats while files are over the page, so the
-  // highlight ends shortly after it stops (dragleave alone is unreliable across browsers).
-  $effect(() => {
-    let off: ReturnType<typeof setTimeout> | undefined;
-    const isFileDrag = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
-    const over = (e: DragEvent) => {
-      if (!isFileDrag(e) || e.defaultPrevented) return;
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-      dragging = true;
-      clearTimeout(off);
-      off = setTimeout(() => { dragging = false; }, 150);
-    };
-    const drop = (e: DragEvent) => {
-      if (!isFileDrag(e) || e.defaultPrevented) return;
-      e.preventDefault();
-      clearTimeout(off);
-      dragging = false;
-      add(Array.from(e.dataTransfer?.files ?? []));
-    };
-    document.addEventListener('dragenter', over);
-    document.addEventListener('dragover', over);
-    document.addEventListener('drop', drop);
-    return () => {
-      clearTimeout(off);
-      document.removeEventListener('dragenter', over);
-      document.removeEventListener('dragover', over);
-      document.removeEventListener('drop', drop);
-    };
-  });
+  // Drop anywhere on the page while the tool is mounted.
+  const drop = useDocumentDrop(add);
+  let dragging = $derived(drop.dragging);
 
   // ---- Files out ----
-  function saveBlob(blob: Blob, name: string) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 8000);
-  }
+  function downloadOne(i: number) { downloadResult(session.results[i]); }
 
-  function outputs(): OptimiseResult[] {
-    return session.results.filter((r): r is OptimiseResult => !!r && r.status === 'ok' && !!r.outBytes);
-  }
-
-  function downloadOne(i: number) {
-    const r = session.results[i];
-    if (!r?.outBytes) return;
-    saveBlob(new Blob([r.outBytes as BlobPart], { type: r.outType }), r.outName);
-  }
-
-  async function downloadAll() {
-    const rows = outputs();
-    if (!rows.length) return;
-    const { default: JSZip } = await import('jszip');
-    const zip = new JSZip();
-    for (const r of rows) zip.file(r.outName, r.outBytes!);
-    saveBlob(await zip.generateAsync({ type: 'blob' }), 'scalir-optimised.zip');
-  }
+  async function downloadAll() { await downloadZip(session.results); }
 
   async function saveToFolder() {
-    const w = window as PickerWindow;
-    if (!w.showDirectoryPicker) return;
-    let dir: DirHandle;
-    try { dir = await w.showDirectoryPicker({ mode: 'readwrite' }); } catch { return; } // cancelled
-    const rows = outputs();
     try {
-      for (const r of rows) {
-        const fh = await dir.getFileHandle(r.outName, { create: true });
-        const out = await fh.createWritable();
-        await out.write(r.outBytes as BlobPart);
-        await out.close();
-      }
+      const n = await saveAllToFolder(session.results);
+      if (n === null) return; // cancelled
       say({
-        text: rows.length === 1 ? 'Saved 1 file to the folder you chose.' : `Saved ${rows.length} files to the folder you chose.`,
+        text: n === 1 ? 'Saved 1 file to the folder you chose.' : `Saved ${n} files to the folder you chose.`,
         kind: 'info',
       });
     } catch {

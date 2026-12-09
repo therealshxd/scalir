@@ -1,0 +1,168 @@
+// The full app (app.scalir.org, the desktop app and the self-host image) in a real browser, built
+// as it ships: dist-e2e/app served on its own origin, http://127.0.0.1:4402. test:e2e builds it
+// first. Each test gets a fresh browser context, so saved settings never leak between tests.
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { fileURLToPath } from 'node:url';
+import { serve, type Served } from './serve';
+
+const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
+const JPG = root('public/samples/konigssee.jpg');
+const PNG = root('public/samples/product-cutout.png');
+const PAYPAL = 'https://www.paypal.com/ncp/payment/5ZZUTJ98X9E78';
+
+let browser: Browser;
+let app: Served;
+const contexts: BrowserContext[] = [];
+
+beforeAll(async () => {
+  app = await serve({ '/': root('dist-e2e/app') }, 4402, '127.0.0.1');
+  browser = await chromium.launch();
+});
+
+afterAll(async () => {
+  for (const c of contexts) await c.close().catch(() => {});
+  await browser?.close();
+  await app?.close();
+});
+
+async function open(query = '', ctx?: BrowserContext): Promise<Page> {
+  const context = ctx ?? (await browser.newContext({ viewport: { width: 1440, height: 900 } }));
+  if (!ctx) contexts.push(context);
+  const page = await context.newPage();
+  await page.goto(`${app.origin}/${query}`);
+  await page.locator('.sc-app').waitFor({ timeout: 10_000 });
+  return page;
+}
+
+const DONE = '.sc-qitem[data-state]:not([data-state="waiting"]):not([data-state="working"]):not([data-state="error"])';
+
+async function addFiles(page: Page, files: string[]) {
+  await page.setInputFiles('.sc-app input[type="file"]', files);
+  await expect.poll(() => page.locator(DONE).count(), { timeout: 30_000 }).toBe(files.length);
+}
+
+const groupHead = (page: Page, title: string) =>
+  page.locator('.sc-group-head', { has: page.locator('.sc-group-title', { hasText: title }) });
+
+describe('full app', () => {
+  test('app.scalir.org is noindex with a canonical to scalir.org', async () => {
+    const page = await open();
+    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+    expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://scalir.org/');
+    expect(await page.title()).toBe('Scalir app: bulk image optimiser');
+    // One h1 for the app, and the brand goes back to the site.
+    expect(await page.locator('h1').count()).toBe(1);
+    const brand = page.getByRole('link', { name: /back to scalir\.org/i });
+    expect(await brand.getAttribute('href')).toBe('https://scalir.org');
+  });
+
+  test('starts from the URL', async () => {
+    const page = await open('?goal=social&format=png');
+    const pill = (label: string) => page.locator('.sc-pill', { hasText: label });
+    expect(await pill('Social').getAttribute('aria-pressed')).toBe('true');
+    expect(await pill('Website').getAttribute('aria-pressed')).toBe('false');
+    // Closed, the group says the format in its summary; open, PNG is the pressed segment.
+    expect(await groupHead(page, 'Format and quality').innerText()).toContain('PNG');
+    await groupHead(page, 'Format and quality').click();
+    const png = page.getByRole('group', { name: 'Save as' }).getByRole('button', { name: 'PNG', exact: true });
+    expect(await png.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('Donate sits next to Download all and opens PayPal', async () => {
+    const page = await open();
+    const donate = page.getByRole('link', { name: /^Donate/ });
+    expect(await donate.getAttribute('href')).toBe(PAYPAL);
+    expect(await donate.getAttribute('target')).toBe('_blank');
+    expect(await donate.getAttribute('rel')).toContain('noreferrer');
+    const next = await donate.evaluate((el) => {
+      const n = el.nextElementSibling;
+      return n ? { tag: n.tagName, text: (n.textContent ?? '').trim() } : null;
+    });
+    expect(next).toEqual({ tag: 'BUTTON', text: 'Download all (ZIP)' });
+  });
+
+  test('settings groups open and close with the keyboard', async () => {
+    const page = await open();
+    // "What they are for" starts open; the rest start folded, each with its summary.
+    expect(await groupHead(page, 'What they are for').getAttribute('aria-expanded')).toBe('true');
+    for (const title of ['Size', 'Format and quality', 'File names', 'My presets']) {
+      const head = groupHead(page, title);
+      expect(await head.getAttribute('aria-expanded')).toBe('false');
+      expect((await head.locator('.sc-group-sum').innerText()).trim().length).toBeGreaterThan(0);
+      const body = page.locator(`#${await head.getAttribute('aria-controls')}`);
+      expect(await body.isVisible()).toBe(false);
+
+      await head.focus();
+      await page.keyboard.press('Enter');
+      expect(await head.getAttribute('aria-expanded')).toBe('true');
+      expect(await body.isVisible()).toBe(true);
+
+      await page.keyboard.press('Space');
+      expect(await head.getAttribute('aria-expanded')).toBe('false');
+      expect(await body.isVisible()).toBe(false);
+    }
+    // Tab moves from one folded group to the next.
+    await groupHead(page, 'Size').focus();
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => document.activeElement?.querySelector('.sc-group-title')?.textContent);
+    expect(focused).toBe('Format and quality');
+  });
+
+  test('choosing a queue item shows it in compare', async () => {
+    const page = await open();
+    await addFiles(page, [JPG, PNG]);
+    const items = page.locator('.sc-qitem');
+    expect(await items.nth(0).getAttribute('aria-pressed')).toBe('true');
+    const heading = page.locator('.sc-pane--compare h2');
+    expect(await heading.innerText()).toContain('konigssee');
+
+    await items.nth(1).click();
+    expect(await items.nth(1).getAttribute('aria-pressed')).toBe('true');
+    expect(await items.nth(0).getAttribute('aria-pressed')).toBe('false');
+    expect(await heading.innerText()).toContain('product-cutout');
+    expect(await page.locator('.sc-pane--compare').innerText()).toContain('2 of 2');
+    await page.getByRole('img', { name: 'Original: product-cutout.png' }).waitFor();
+  });
+
+  test('the divider moves with the range input', async () => {
+    const page = await open();
+    await addFiles(page, [JPG]);
+    const range = page.getByLabel('Move the before and after divider');
+    const after = page.locator('.sc-pane--compare .sc-cmp-after');
+    const line = page.locator('.sc-pane--compare .sc-cmp-divider');
+    await after.waitFor();
+    expect(await range.inputValue()).toBe('50');
+
+    await range.focus();
+    await page.keyboard.press('Home');
+    // The after image is clipped from the left edge to the divider.
+    const clip = /inset\(0(?:px)? 0(?:px)? 0(?:px)? (\d+)%\)/;
+    expect(clip.exec((await after.getAttribute('style')) ?? '')?.[1]).toBe('0');
+    for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight');
+    expect(await range.inputValue()).toBe('20');
+    expect(clip.exec((await after.getAttribute('style')) ?? '')?.[1]).toBe('20');
+    expect(await line.getAttribute('style')).toContain('left: 20%');
+
+    // And by pointer: a press on the frame's right quarter moves the divider there.
+    const box = (await page.locator('.sc-pane--compare .sc-cmp-frame').boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
+    expect(await range.inputValue()).toBe('75');
+  });
+
+  test('saved presets survive a reload', async () => {
+    const page = await open();
+    await groupHead(page, 'My presets').click();
+    await page.getByLabel('Preset name').fill('Shop products');
+    await page.getByRole('button', { name: 'Save these settings' }).click();
+    await page.locator('.sc-preset', { hasText: 'Shop products' }).waitFor();
+
+    await page.reload();
+    await page.locator('.sc-app').waitFor();
+    expect(await groupHead(page, 'My presets').innerText()).toContain('1 saved');
+    await groupHead(page, 'My presets').click();
+    await page.locator('.sc-preset', { hasText: 'Shop products' }).waitFor();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('scalir:presets:v1') ?? '[]'));
+    expect(saved.map((p: { name: string }) => p.name)).toEqual(['Shop products']);
+  });
+});

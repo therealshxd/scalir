@@ -1,8 +1,19 @@
 <script lang="ts">
+  // The standalone build's root (app.scalir.org, the self-host image and the desktop app): the
+  // full app, with the desktop app's update notice above its top bar when one is waiting.
   import { onMount } from 'svelte';
-  import Tool from './lib/Tool.svelte';
+  import FullApp from './tool/FullApp.svelte';
+  import type { Session } from './tool/session.svelte';
+
+  interface Props {
+    session: Session;
+    track?: (event: string, data?: Record<string, unknown>) => void;
+  }
+  let { session, track }: Props = $props();
+
   const base = import.meta.env.BASE_URL;
-  const HOME = 'https://scalir.org';
+  // Where the app is running, for the top bar; the desktop app's webview host means nothing.
+  const host = '__TAURI_INTERNALS__' in window || !/^https?:$/.test(location.protocol) ? '' : location.host;
 
   // Desktop (Tauri) auto-update. Every Tauri API is dynamically imported and
   // gated behind a runtime check, so the web build never loads or runs them.
@@ -41,53 +52,32 @@
   }
 </script>
 
-<nav class="nav">
-  <div class="nav-inner">
-    <a class="brand" href={HOME} target="_blank" rel="noreferrer">
-      <img src={base + 'favicon-256.png'} alt="" /> Scalir
-    </a>
-  </div>
-</nav>
-
-{#if update}
-  <div class="wrap" style="padding-top: 14px">
-    <div class="update-bar">
-      <span>A new version of Scalir (v{update.version}) is available.</span>
-      <div class="update-actions">
-        {#if failed}<span class="update-err">Update failed — try again or download manually.</span>{/if}
-        <button class="update-btn" onclick={installUpdate} disabled={installing}>
-          {installing ? 'Installing…' : 'Install & restart'}
-        </button>
+<FullApp {session} assetBase={base} {host} {track}>
+  {#snippet banner()}
+    {#if update}
+      <div class="sc-update" role="region" aria-label="Update">
+        <p>A new version of Scalir (v{update.version}) is available.</p>
+        <div class="sc-update-actions">
+          {#if failed}<p class="sc-update-err" role="alert">The update did not install. Try again, or download it from scalir.org.</p>{/if}
+          <button type="button" class="sc-btn sc-btn--primary sc-btn--sm" onclick={installUpdate} disabled={installing}>
+            {installing ? 'Installing…' : 'Install and restart'}
+          </button>
+        </div>
       </div>
-    </div>
-  </div>
-{/if}
-
-<div class="wrap" style="padding-top: 32px">
-  <Tool />
-</div>
-
-<div class="wrap">
-  <footer class="site">
-    <span>Scalir · private &amp; free · open source · no uploads</span>
-    <span><a href={HOME} target="_blank" rel="noreferrer">scalir.org</a> · <a href={HOME + '/privacy'} target="_blank" rel="noreferrer">Privacy</a> · Built by Shad · MIT licensed</span>
-  </footer>
-</div>
+    {/if}
+  {/snippet}
+</FullApp>
 
 <style>
-  .update-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    flex-wrap: wrap;
-    padding: 10px 14px;
-    background: var(--panel); border: 1px solid var(--line);
-    border-left: 3px solid var(--accent); border-radius: 8px;
-    font-size: 14px; color: var(--text);
+  :global(body) { margin: 0; }
+  :global(html.scalir-tool) { background: var(--sc-surface-ground); color-scheme: dark; }
+  .sc-update {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--sc-space-sm);
+    padding: var(--sc-space-xs) var(--sc-space-lg);
+    background: var(--sc-surface-selected); color: var(--sc-text-primary);
+    border-block-end: var(--sc-size-hairline) solid var(--sc-border-subtle);
   }
-  .update-actions { display: flex; align-items: center; gap: 10px; }
-  .update-err { color: var(--warn); font-size: 13px; }
-  .update-btn {
-    background: var(--accent); color: var(--accent-ink);
-    border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
-  }
-  .update-btn:disabled { opacity: .6; cursor: default; }
+  .sc-update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-sm); }
+  .sc-update-err { color: var(--sc-text-error); }
 </style>

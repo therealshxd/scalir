@@ -1,0 +1,80 @@
+// Files in and out of the tool, shared by the embed and the full app: the folder picker
+// (Chromium), single downloads, the ZIP, and saving straight to a folder. Nothing here touches
+// the network: downloads are object URLs made on the device.
+import type { OptimiseResult } from '../core/types';
+import { SUPPORTED_EXT, extOf } from '../core/rules';
+import type { RowResult } from './session.svelte';
+
+export const ACCEPT = ['image/*', ...SUPPORTED_EXT.map((e) => `.${e}`)].join(',');
+
+type DirHandle = {
+  values(): AsyncIterable<{ kind: string; name: string; getFile(): Promise<File> }>;
+  getFileHandle(name: string, o: { create: boolean }): Promise<{
+    createWritable(): Promise<{ write(d: BlobPart): Promise<void>; close(): Promise<void> }>;
+  }>;
+};
+type PickerWindow = Window & { showDirectoryPicker?: (o?: { mode?: string }) => Promise<DirHandle> };
+
+export const canPickFolder = typeof window !== 'undefined' && 'showDirectoryPicker' in window;
+
+/**
+ * The images in a folder the visitor picks. null when they cancel or the browser has no folder
+ * picker; throws when the folder cannot be read.
+ */
+export async function pickFolderImages(): Promise<File[] | null> {
+  const w = window as PickerWindow;
+  if (!w.showDirectoryPicker) return null;
+  let dir: DirHandle;
+  try { dir = await w.showDirectoryPicker(); } catch { return null; } // cancelled
+  const files: File[] = [];
+  for await (const entry of dir.values()) {
+    if (entry.kind === 'file' && SUPPORTED_EXT.includes(extOf(entry.name))) files.push(await entry.getFile());
+  }
+  return files;
+}
+
+export function saveBlob(blob: Blob, name: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+
+/** Every finished result that has bytes to save, in queue order. */
+export function outputs(results: readonly (RowResult | undefined)[]): OptimiseResult[] {
+  return results.filter((r): r is OptimiseResult => !!r && r.status === 'ok' && !!r.outBytes);
+}
+
+export function downloadResult(r: RowResult | undefined): void {
+  if (!r?.outBytes) return;
+  saveBlob(new Blob([r.outBytes as BlobPart], { type: r.outType }), r.outName);
+}
+
+export async function downloadZip(results: readonly (RowResult | undefined)[]): Promise<void> {
+  const rows = outputs(results);
+  if (!rows.length) return;
+  const { default: JSZip } = await import('jszip');
+  const zip = new JSZip();
+  for (const r of rows) zip.file(r.outName, r.outBytes!);
+  saveBlob(await zip.generateAsync({ type: 'blob' }), 'scalir-optimised.zip');
+}
+
+/**
+ * Writes every output into a folder the visitor picks. Returns how many files were saved, or null
+ * when they cancel; throws when a file cannot be written.
+ */
+export async function saveToFolder(results: readonly (RowResult | undefined)[]): Promise<number | null> {
+  const w = window as PickerWindow;
+  if (!w.showDirectoryPicker) return null;
+  let dir: DirHandle;
+  try { dir = await w.showDirectoryPicker({ mode: 'readwrite' }); } catch { return null; } // cancelled
+  const rows = outputs(results);
+  for (const r of rows) {
+    const fh = await dir.getFileHandle(r.outName, { create: true });
+    const out = await fh.createWritable();
+    await out.write(r.outBytes as BlobPart);
+    await out.close();
+  }
+  return rows.length;
+}

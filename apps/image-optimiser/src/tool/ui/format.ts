@@ -1,6 +1,8 @@
 // Figures and words for the results ledger. Sizes use the engine's units (1 MB = 1024 * 1024
 // bytes, the same MB as the "Keep each file under N MB" setting).
 import type { RowResult } from '../session.svelte';
+import { QUALITY_LADDER } from '../../core/rules';
+import { qualityLevelOf } from '../../core/goals';
 
 const KB = 1024;
 const MB = 1024 * 1024;
@@ -94,4 +96,21 @@ export function statusLine(t: Running, processing: boolean): string {
   if (t.failed) s += `, ${plural(t.failed, 'file', 'files')} could not be read`;
   if (t.done < t.count) s += `, ${t.count - t.done} not started`;
   return s;
+}
+
+const LEVEL_LABEL = { good: 'Good', better: 'Better', best: 'Best' } as const;
+
+/**
+ * "Quality used" for one finished result, as far as it is known: the engine reports the quality
+ * only for a per-image re-encode ("quality 72" in its action); a size search reports none, so
+ * that says the floor it never went below.
+ */
+export function qualityUsed(r: RowResult, floor: number): string {
+  const set = /quality (\d+)/.exec(r.action);
+  if (set) return `${set[1]}, set by you`;
+  if (r.outType === 'image/png') return 'Lossless (PNG)';
+  if (r.kept || r.copied) return 'Original, not re-encoded';
+  const top = QUALITY_LADDER[0];
+  if (!r.compressed) return `${top}, ${LEVEL_LABEL[qualityLevelOf(top)]}`;
+  return `${floor} or more, ${LEVEL_LABEL[qualityLevelOf(floor)]}`;
 }

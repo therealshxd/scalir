@@ -1,10 +1,12 @@
 <script lang="ts">
   // "What are these images for?": five goal pills and the recipe line under them, which restates
-  // the settings in numbers after every change (goal, format or fine-tune).
+  // the settings in numbers after every change (goal, format or fine-tune). Compact (the full
+  // app's settings group, whose header already asks the question): the question is kept for
+  // screen readers only, and pills and recipe are smaller on fine pointers.
   import { GOALS, goalById, describeSettings, type GoalId } from '../../core/goals';
   import type { UiOpts } from '../../lib/persist';
 
-  let { opts, onPick }: { opts: UiOpts; onPick: (id: GoalId) => void } = $props();
+  let { opts, onPick, compact = false }: { opts: UiOpts; onPick: (id: GoalId) => void; compact?: boolean } = $props();
 
   const uid = $props.id();
   const qid = `${uid}-goal-q`;
@@ -13,8 +15,8 @@
   let recipe = $derived(describeSettings(opts));
 </script>
 
-<div class="sc-goals">
-  <p class="sc-question" id={qid}>What are these images for?</p>
+<div class="sc-goals" class:sc-goals--compact={compact}>
+  <p class="sc-question" class:sc-vh={compact} id={qid}>What are these images for?</p>
   <div class="sc-pills" role="group" aria-labelledby={qid}>
     {#each GOALS as g (g.id)}
       <button
@@ -46,4 +48,17 @@
     text-wrap: pretty;
   }
   .sc-recipe strong { color: var(--sc-text-primary); font-weight: var(--sc-font-weight-semibold); }
+
+  .sc-goals--compact .sc-recipe {
+    font-size: var(--sc-font-size-small);
+    line-height: var(--sc-font-leading-compact);
+    letter-spacing: var(--sc-font-tracking-small);
+  }
+  @media (pointer: fine) {
+    .sc-goals--compact .sc-pills :global(.sc-pill) {
+      min-height: var(--sc-size-control-sm);
+      padding-inline: var(--sc-space-sm);
+      font-size: var(--sc-font-size-small);
+    }
+  }
 </style>

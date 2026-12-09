@@ -1,7 +1,7 @@
 // The embed's ledger words and figures (src/tool/ui/format.ts).
 import { describe, it, expect } from 'vitest';
 import {
-  fmtBytes, fmtTotal, rowState, verdict, runningTotal, statusLine, failReason,
+  fmtBytes, fmtTotal, rowState, verdict, runningTotal, statusLine, failReason, qualityUsed,
 } from '../src/tool/ui/format';
 import type { RowResult } from '../src/tool/session.svelte';
 
@@ -61,5 +61,25 @@ describe('running total', () => {
   it('reads in the singular for one image', () => {
     const t = runningTotal([{ size: 1000 }], [row(1000, 260)]);
     expect(statusLine(t, false)).toBe('1 image done, 74% smaller in total');
+  });
+});
+
+describe('quality used (the full app compare facts)', () => {
+  it('says the quality a visitor set for one image', () => {
+    expect(qualityUsed(row(MB, 300 * 1024, { action: 'resized 3000×2000→1000×667, quality 72 · 300KB' }), 60)).toBe('72, set by you');
+  });
+  it('says PNG has no quality', () => {
+    expect(qualityUsed(row(MB, 300 * 1024, { outType: 'image/png' }), 60)).toBe('Lossless (PNG)');
+  });
+  it('says a kept or copied original was not re-encoded', () => {
+    expect(qualityUsed(row(MB, MB, { kept: true, action: 'kept original' }), 60)).toBe('Original, not re-encoded');
+    expect(qualityUsed(row(MB, MB, { copied: true, compressed: false, converted: false }), 60)).toBe('Original, not re-encoded');
+  });
+  it('gives the top quality when no size search was needed', () => {
+    expect(qualityUsed(row(MB, 300 * 1024, { compressed: false }), 60)).toBe('95, Best');
+  });
+  it('gives the floor it never went below after a size search', () => {
+    expect(qualityUsed(row(MB, 300 * 1024), 60)).toBe('60 or more, Good');
+    expect(qualityUsed(row(MB, 300 * 1024), 75)).toBe('75 or more, Better');
   });
 });
