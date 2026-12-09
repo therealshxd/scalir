@@ -229,7 +229,19 @@ export function createSession(deps: SessionDeps): Session {
   let destroyed = false;
 
   function saveOpts() { if (persist) saveSettings($state.snapshot(opts) as UiOpts); }
-  function savePresets() { if (persist) saveCustomPresets(customPresets); }
+  // Presets are shared by every tab on this device. Each change starts from what is stored now
+  // (another tab may have added some since this one loaded), merged by id with this tab's own, so
+  // an older tab never wipes out presets a newer one saved.
+  function changePresets(change: (list: Preset[]) => Preset[]) {
+    let base = customPresets;
+    if (persist) {
+      const stored = validPresets(loadCustomPresets());
+      const ids = new Set(stored.map((p) => p.id));
+      base = [...stored, ...customPresets.filter((p) => !ids.has(p.id))];
+    }
+    customPresets = change(base);
+    if (persist) saveCustomPresets(customPresets);
+  }
   function clearTimer() { if (timer !== null) { clearTimeout(timer); timer = null; } }
 
   // What the worker's output depends on (the names are made in `results`).
@@ -488,13 +500,11 @@ export function createSession(deps: SessionDeps): Session {
         allowWebp: opts.allowWebp,
       },
     };
-    customPresets = [...customPresets, preset];
-    savePresets();
+    changePresets((list) => [...list, preset]);
   }
 
   function deletePreset(id: string) {
-    customPresets = customPresets.filter((p) => p.id !== id);
-    savePresets();
+    changePresets((list) => list.filter((p) => p.id !== id));
   }
 
   async function importHandover(m: { files: File[]; settings: Partial<UiOpts>; presets: Preset[] }) {
@@ -502,8 +512,10 @@ export function createSession(deps: SessionDeps): Session {
     const g = goalById(opts.goal ?? '');
     formatChosen = !(g && opts.outputFormat === g.settings.outputFormat);
     if (changed) saveOpts();
-    const merged = mergePresets(customPresets, validPresets(m.presets));
-    if (merged.length !== customPresets.length) { customPresets = merged; savePresets(); }
+    const incoming = validPresets(m.presets);
+    if (mergePresets(customPresets, incoming).length !== customPresets.length) {
+      changePresets((list) => mergePresets(list, incoming));
+    }
     if (runField && queue.length) invalidate();
     await addFiles(Array.isArray(m.files) ? m.files : []);
     if (runField && !processing) await processPending();

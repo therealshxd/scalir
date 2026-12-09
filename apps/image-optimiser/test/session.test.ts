@@ -771,4 +771,53 @@ describe('session', () => {
       expect(s.results[0]!.rev).not.toBe(before);
     });
   });
+
+  describe('presets in more than one tab', () => {
+    const preset = (id: string, name: string): Preset => ({
+      id, name, blurb: '', savings: '', origin: 'custom',
+      opts: { maxDim: 100, maxBytes: 1000, outputFormat: 'jpeg', qualityFloor: 60, allowWebp: false },
+    });
+
+    test('saving in an older tab keeps the presets a newer tab added', () => {
+      const old = make().s;
+      const newer = make().s;
+      newer.savePreset('From the new tab', '');
+      old.savePreset('From the old tab', '');
+      expect(loadCustomPresets().map((p) => p.name)).toEqual(['From the new tab', 'From the old tab']);
+      expect(old.customPresets.map((p) => p.name)).toEqual(['From the new tab', 'From the old tab']);
+    });
+
+    test('deleting in an older tab keeps the presets a newer tab added', () => {
+      saveCustomPresets([preset('custom-1', 'One')]);
+      const old = make().s;
+      saveCustomPresets([preset('custom-1', 'One'), preset('custom-2', 'Two')]); // a newer tab saved Two
+      old.deletePreset('custom-1');
+      expect(loadCustomPresets().map((p) => p.name)).toEqual(['Two']);
+    });
+
+    test('malformed stored presets are dropped in the merge', () => {
+      const old = make().s;
+      storage.setItem('scalir:presets:v1', JSON.stringify([preset('custom-1', 'One'), { id: 'bad' }]));
+      old.savePreset('Mine', '');
+      expect(loadCustomPresets().map((p) => p.name)).toEqual(['One', 'Mine']);
+    });
+
+    test('a handover merges with what is stored now', async () => {
+      const app = make().s;
+      saveCustomPresets([preset('custom-1', 'One')]); // another app tab saved One
+      await app.importHandover({ files: [], settings: {}, presets: [preset('custom-2', 'Two')] });
+      expect(loadCustomPresets().map((p) => p.name)).toEqual(['One', 'Two']);
+    });
+
+    test('without persist, nothing is read or written', () => {
+      saveCustomPresets([preset('custom-1', 'One')]);
+      const getItem = vi.spyOn(storage, 'getItem');
+      const setItem = vi.spyOn(storage, 'setItem');
+      const { s } = make({ persist: false });
+      s.savePreset('Mine', '');
+      expect(s.customPresets.map((p) => p.name)).toEqual(['One', 'Mine']);
+      expect(setItem).not.toHaveBeenCalled();
+      expect(getItem.mock.calls.filter(([k]) => k === 'scalir:presets:v1')).toHaveLength(1); // the load only
+    });
+  });
 });
