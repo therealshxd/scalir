@@ -1,10 +1,27 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// In dev (`npm run dev:app`, and `tauri dev` through it) the full app is served at `/`, as the
+// build serves it (build:app renames app.html to index.html). Without this, `/` would be the old
+// landing page's index.html.
+const appAtRoot: Plugin = {
+  name: 'scalir-app-at-root',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url === '/' || req.url?.startsWith('/?') || req.url === '/index.html') {
+        req.url = '/app.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
+      }
+      next();
+    });
+  },
+};
 
 export default defineConfig({
   base: './',
   plugins: [
+    appAtRoot,
     svelte(),
     VitePWA({
       registerType: 'autoUpdate',

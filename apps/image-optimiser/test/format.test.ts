@@ -65,21 +65,25 @@ describe('running total', () => {
 });
 
 describe('quality used (the full app compare facts)', () => {
-  it('says the quality a visitor set for one image', () => {
-    expect(qualityUsed(row(MB, 300 * 1024, { action: 'resized 3000×2000→1000×667, quality 72 · 300KB' }), 60)).toBe('72, set by you');
+  const used = (r: RowResult, floor = 60) => qualityUsed(r, floor);
+  it('says the exact quality a visitor set for one image', () => {
+    expect(used(row(MB, 300 * 1024, { action: 'resized 3000×2000→1000×667, quality 72 · 300KB' }))).toEqual({
+      term: 'Quality used', value: '72, set by you',
+    });
   });
   it('says PNG has no quality', () => {
-    expect(qualityUsed(row(MB, 300 * 1024, { outType: 'image/png' }), 60)).toBe('Lossless (PNG)');
+    expect(used(row(MB, 300 * 1024, { outType: 'image/png' }))).toEqual({ term: 'Quality used', value: 'Lossless (PNG)' });
   });
   it('says a kept or copied original was not re-encoded', () => {
-    expect(qualityUsed(row(MB, MB, { kept: true, action: 'kept original' }), 60)).toBe('Original, not re-encoded');
-    expect(qualityUsed(row(MB, MB, { copied: true, compressed: false, converted: false }), 60)).toBe('Original, not re-encoded');
+    expect(used(row(MB, MB, { kept: true, action: 'kept original' })).value).toBe('Original, not re-encoded');
+    expect(used(row(MB, MB, { copied: true, compressed: false, converted: false })).value).toBe('Original, not re-encoded');
   });
-  it('gives the top quality when no size search was needed', () => {
-    expect(qualityUsed(row(MB, 300 * 1024, { compressed: false }), 60)).toBe('95, Best');
+  it('gives the exact top quality when no size search was needed', () => {
+    expect(used(row(MB, 300 * 1024, { compressed: false }))).toEqual({ term: 'Quality used', value: 'Best (95)' });
   });
-  it('gives the floor it never went below after a size search', () => {
-    expect(qualityUsed(row(MB, 300 * 1024), 60)).toBe('60 or more, Good');
-    expect(qualityUsed(row(MB, 300 * 1024), 75)).toBe('75 or more, Better');
+  it('after a size search, says only the lowest quality allowed, never a quality it cannot know', () => {
+    expect(used(row(MB, 300 * 1024), 60)).toEqual({ term: 'Lowest quality allowed', value: 'Good (60)' });
+    expect(used(row(MB, 300 * 1024), 75)).toEqual({ term: 'Lowest quality allowed', value: 'Better (75)' });
+    expect(used(row(MB, 300 * 1024), 80).value).toBe('Best (80)');
   });
 });

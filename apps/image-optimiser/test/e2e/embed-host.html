@@ -14,7 +14,8 @@
          &initial=1               pass one sample JPG as initialFiles
          &fullappurl=<url>        fullAppUrl option, as given
          &track=throw             a track that records the event, then throws
-         &nulls=1                 every option null, as Payload sends empty optional fields -->
+         &nulls=1                 every option null, as Payload sends empty optional fields
+         &badbools=1              persist: 'true' and showFullApp: 0, values that are not booleans -->
     <h1>Make images smaller without uploading them</h1>
     <div id="slot"><div class="shell">Loading the image optimiser</div></div>
     <script type="module">
@@ -41,6 +42,10 @@
         for (const k of ['goal', 'format', 'persist', 'showFullApp', 'anchor', 'initialFiles', 'track', 'fullAppUrl']) {
           options[k] = null;
         }
+      }
+      if (q.get('badbools') === '1') {
+        options.persist = 'true';
+        options.showFullApp = 0;
       }
       window.__embed = mount(document.getElementById('slot'), options);
     </script>

@@ -113,16 +113,115 @@ describe('full app', () => {
     const page = await open();
     await addFiles(page, [JPG, PNG]);
     const items = page.locator('.sc-qitem');
-    expect(await items.nth(0).getAttribute('aria-pressed')).toBe('true');
+    expect(await items.nth(0).getAttribute('aria-current')).toBe('true');
+    expect(await items.nth(1).getAttribute('aria-current')).toBeNull();
+    expect(await items.nth(0).getAttribute('aria-pressed')).toBeNull();
     const heading = page.locator('.sc-pane--compare h2');
     expect(await heading.innerText()).toContain('konigssee');
 
     await items.nth(1).click();
-    expect(await items.nth(1).getAttribute('aria-pressed')).toBe('true');
-    expect(await items.nth(0).getAttribute('aria-pressed')).toBe('false');
+    expect(await items.nth(1).getAttribute('aria-current')).toBe('true');
+    expect(await items.nth(0).getAttribute('aria-current')).toBeNull();
     expect(await heading.innerText()).toContain('product-cutout');
     expect(await page.locator('.sc-pane--compare').innerText()).toContain('2 of 2');
     await page.getByRole('img', { name: 'Original: product-cutout.png' }).waitFor();
+  });
+
+  test('the queue is one Tab stop, and the arrow keys move through it', async () => {
+    const page = await open();
+    await addFiles(page, [JPG, PNG, JPG]);
+    const items = page.locator('.sc-qitem');
+    const tabIndexes = () => items.evaluateAll((els) => els.map((e) => e.getAttribute('tabindex')));
+    const focusedIndex = () => page.evaluate(() => [...document.querySelectorAll('.sc-qitem')].indexOf(document.activeElement as Element));
+    expect(await tabIndexes()).toEqual(['0', '-1', '-1']);
+
+    // Tab from Add files lands on the current row, and the next Tab leaves the list.
+    await page.getByRole('button', { name: 'Add files' }).focus();
+    await page.keyboard.press('Tab');
+    expect(await focusedIndex()).toBe(0);
+    await page.keyboard.press('ArrowDown');
+    expect(await focusedIndex()).toBe(1);
+    expect(await items.nth(1).getAttribute('aria-current')).toBe('true');
+    expect(await tabIndexes()).toEqual(['-1', '0', '-1']);
+    await page.keyboard.press('End');
+    expect(await focusedIndex()).toBe(2);
+    await page.keyboard.press('Home');
+    expect(await focusedIndex()).toBe(0);
+    await page.keyboard.press('ArrowUp'); // already first: stays
+    expect(await focusedIndex()).toBe(0);
+    await page.keyboard.press('Tab');
+    expect(await focusedIndex()).toBe(-1);
+    expect(await page.evaluate(() => document.activeElement?.closest('.sc-qitem'))).toBeNull();
+  });
+
+  test('Clear the queue can be undone until the next files arrive', async () => {
+    const page = await open();
+    await addFiles(page, [JPG, PNG]);
+    const items = page.locator('.sc-qitem');
+    await items.nth(1).click();
+    const sizesBefore = await items.locator('.sc-qsizes').allInnerTexts();
+
+    await page.getByRole('button', { name: 'Clear the queue' }).click();
+    expect(await items.count()).toBe(0);
+    const notice = page.locator('.sc-app .sc-notice');
+    expect(await notice.innerText()).toContain('Queue cleared.');
+    // The pressed button went with the queue: the keyboard is left on Undo.
+    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Undo');
+
+    await page.keyboard.press('Enter');
+    expect(await items.count()).toBe(2);
+    // Results and the selection come back as they were, with nothing run again.
+    expect(await items.locator('.sc-qsizes').allInnerTexts()).toEqual(sizesBefore);
+    expect(await page.locator(DONE).count()).toBe(2);
+    expect(await items.nth(1).getAttribute('aria-current')).toBe('true');
+    expect(await page.evaluate(() => document.activeElement?.classList.contains('sc-qitem'))).toBe(true);
+    expect(await notice.count()).toBe(0);
+
+    // Dismissed: the notice goes and Undo with it.
+    await page.getByRole('button', { name: 'Clear the queue' }).click();
+    await page.getByRole('button', { name: 'Dismiss' }).click();
+    expect(await notice.count()).toBe(0);
+    expect(await items.count()).toBe(0);
+
+    // The next files end the chance to undo.
+    await addFiles(page, [JPG]);
+    await page.getByRole('button', { name: 'Clear the queue' }).click();
+    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(1);
+    await addFiles(page, [PNG]);
+    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0);
+    expect(await items.count()).toBe(1);
+  });
+
+  test('analytics: data-track buttons fire, and compare-opened only on a chosen image', async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    contexts.push(context);
+    // Umami never loads on this host; a stub records what would be sent.
+    await context.addInitScript(() => {
+      const w = window as unknown as { __ev: string[]; umami: unknown };
+      w.__ev = [];
+      w.umami = { track: (e: unknown) => { if (typeof e === 'string') w.__ev.push(e); } };
+    });
+    const page = await open('', context);
+    const ev = () => page.evaluate(() => (window as unknown as { __ev: string[] }).__ev);
+    await addFiles(page, [JPG, PNG, JPG]);
+    const count = async (name: string) => (await ev()).filter((e) => e === name).length;
+
+    // Up and Down through the list is browsing, not opening.
+    await page.locator('.sc-qitem').nth(0).focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    expect(await count('compare-opened')).toBe(0);
+    await page.locator('.sc-qitem').nth(0).click();
+    expect(await count('compare-opened')).toBe(1);
+    await page.locator('.sc-qitem').nth(0).click(); // already open
+    expect(await count('compare-opened')).toBe(1);
+
+    // A goal pill carries data-track="preset"; Download all carries data-track="download-zip".
+    await page.locator('.sc-pill', { hasText: 'Email' }).click();
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 30_000 }).toBe(3);
+    await page.getByRole('button', { name: 'Download all (ZIP)' }).click();
+    await expect.poll(() => count('download-zip')).toBe(1);
+    expect(await count('preset')).toBe(1);
   });
 
   test('the divider moves with the range input', async () => {

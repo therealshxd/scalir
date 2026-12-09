@@ -140,6 +140,18 @@ describe('embed bundle', () => {
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')))).toEqual([]);
   });
 
+  // A CMS can hand over a string or a number where a boolean belongs: only true and false count.
+  test('persist and showFullApp take only real booleans', async () => {
+    const page = await open('?badbools=1');
+    // showFullApp: 0 is not false, so the link shows (the default).
+    expect(await page.getByRole('link', { name: 'Open full app' }).count()).toBe(1);
+    // persist: 'true' is not true, so nothing is saved (the default).
+    await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
+    await page.getByRole('button', { name: 'PNG', exact: true }).click();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')))).toEqual([]);
+  });
+
   test('a fullAppUrl that is not an absolute http(s) URL falls back to the default', async () => {
     for (const bad of ['/apps/full/', 'app.scalir.org', 'javascript:alert(1)', 'ftp://127.0.0.1:4402/']) {
       const page = await open(`?fullappurl=${encodeURIComponent(bad)}`);

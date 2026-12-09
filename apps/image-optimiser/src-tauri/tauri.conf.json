@@ -5,8 +5,8 @@
   "identifier": "digital.shad.scalir",
   "build": {
     "frontendDist": "../dist-app",
-    "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev:app",
     "beforeBuildCommand": "npm run build:app"
   },
   "app": {

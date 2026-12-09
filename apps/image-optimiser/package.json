@@ -20,6 +20,7 @@
     "tokens": "node scripts/tokens-css.mjs",
     "preview": "vite preview",
     "build:app": "vite build --config vite.config.app.ts && mv dist-app/app.html dist-app/index.html",
+    "dev:app": "vite --config vite.config.app.ts --port 1420 --strictPort",
     "preview:app": "vite preview --config vite.config.app.ts --outDir dist-app",
     "build:embed": "vite build --config vite.config.embed.ts",
     "build:e2e": "export VITE_FULL_APP_URL=http://127.0.0.1:4402/ VITE_HANDOVER_ORIGINS=http://localhost:4401 && vite build --config vite.config.embed.ts --outDir dist-e2e/embed && vite build --config vite.config.app.ts --outDir dist-e2e/app && mv dist-e2e/app/app.html dist-e2e/app/index.html",

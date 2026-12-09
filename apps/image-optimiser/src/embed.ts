@@ -14,7 +14,8 @@ import type { OutputFormat } from './core/types';
 export type { GoalId, OutputFormat };
 
 // Every field is optional, and null counts as absent (Payload sends null for an empty optional
-// field): each one falls back to its default.
+// field): each one falls back to its default. persist and showFullApp take only true or false;
+// any other value is treated as absent.
 export interface MountOptions {
   goal?: GoalId | null; format?: OutputFormat | null;
   persist?: boolean | null;     // default false
@@ -65,8 +66,9 @@ function ourStyles(doc: Document): Element[] {
  */
 export function mount(el: HTMLElement, options: MountOptions = {}): MountHandle {
   const o: MountOptions = options ?? {};
-  const persist = o.persist ?? false;
-  const showFullApp = o.showFullApp ?? true;
+  // Only a real boolean counts: a CMS string such as "false", or 0 or 1, takes the default.
+  const persist = typeof o.persist === 'boolean' ? o.persist : false;
+  const showFullApp = typeof o.showFullApp === 'boolean' ? o.showFullApp : true;
   const anchor = (typeof o.anchor === 'string' && o.anchor.trim()) || 'tool';
   const initialFiles = Array.isArray(o.initialFiles) ? o.initialFiles : [];
   const fullAppBase = httpUrl(o.fullAppUrl) ?? FULL_APP_URL;

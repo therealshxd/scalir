@@ -458,6 +458,65 @@ describe('session', () => {
     expect(track).toHaveBeenCalledWith('format', { format: 'png' });
   });
 
+  describe('clear the queue, then undo', () => {
+    test('restore brings back the queue, the results and a per-image choice without a re-run', async () => {
+      const { s, createPool } = make();
+      await s.addFiles([file('a.jpg'), file('b.jpg')]);
+      const mine = mkResult({ name: 'b.jpg', bytes: new Uint8Array(100), opts: {} }, { newBytes: 7, action: 'quality 40 · 1KB' });
+      s.commitOne(1, mine);
+      const before = s.results.slice();
+      const snap = s.snapshot();
+      s.reset();
+      expect(s.queue).toEqual([]);
+
+      expect(s.restore(snap)).toBe(true);
+      await flush();
+      expect(s.queue.map((q) => q.name)).toEqual(['a.jpg', 'b.jpg']);
+      expect(s.results).toEqual(before);
+      expect(s.results[1]?.newBytes).toBe(7);
+      expect(createPool).toHaveBeenCalledTimes(1); // nothing ran again
+    });
+
+    test('a clear while running restores and finishes the files that had no result', async () => {
+      const slow = new SlowPool();
+      const { s, created } = make({ pools: [slow] });
+      void s.addFiles([file('a.jpg'), file('b.jpg')]);
+      await flush();
+      slow.pending[0].resolve(mkResult(slow.pending[0].job));
+      await flush();
+      const snap = s.snapshot();
+      s.reset();
+      expect(s.processing).toBe(false);
+
+      s.restore(snap);
+      await flush();
+      expect(s.results.filter(Boolean).length).toBe(2);
+      expect((created[1] as InstantPool).jobs.map((j) => j.name)).toEqual(['b.jpg']);
+    });
+
+    test('settings changed while the queue was empty re-run everything on restore', async () => {
+      const { s, created } = make();
+      await s.addFiles([file('a.jpg')]);
+      const snap = s.snapshot();
+      s.reset();
+      s.setGoal('email');
+      s.restore(snap);
+      await flush();
+      expect(created.length).toBe(2);
+      expect((created[1] as InstantPool).jobs[0].opts.outputFormat).toBe('jpeg');
+    });
+
+    test('restore never replaces a queue that has files again', async () => {
+      const { s } = make();
+      await s.addFiles([file('a.jpg')]);
+      const snap = s.snapshot();
+      s.reset();
+      await s.addFiles([file('c.jpg')]);
+      expect(s.restore(snap)).toBe(false);
+      expect(s.queue.map((q) => q.name)).toEqual(['c.jpg']);
+    });
+  });
+
   test('destroy stops the pool and pending re-runs', async () => {
     const pool = new SlowPool();
     const { s, createPool } = make({ pools: [pool] });

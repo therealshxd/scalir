@@ -2,13 +2,16 @@
 // app). One session for the page, saved on this device, starting from the URL's goal and format.
 import { mount } from 'svelte';
 import AppStandalone from './AppStandalone.svelte';
-import { initAnalytics, track } from './lib/analytics';
+import { initAnalytics, initClickTracking, track } from './lib/analytics';
 import { createSession, type Session } from './tool/session.svelte';
 import { readStart, HANDOVER_ORIGINS } from './tool/start';
 import { receiveHandover } from './tool/handover';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
 
+// Host-gated like the old site: only the hosts listed in analytics.ts load Umami. The click
+// delegate sends the events of `data-track` buttons (Download all, Save all to folder, the goals).
 initAnalytics();
+initClickTracking();
 
 const start = readStart(location.search);
 const session = createSession({

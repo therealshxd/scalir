@@ -117,6 +117,50 @@ describe('handover to the full app', () => {
     }
   });
 
+  test('a second click while handing over opens no second tab and no late notice', async () => {
+    const context = await newContext();
+    // The full app answers slowly, so the second click lands while the first handover waits.
+    await context.route((u) => u.searchParams.has('handover'), async (r) => {
+      await new Promise((ok) => setTimeout(ok, 1500));
+      await r.continue();
+    });
+    // window.open is counted, so a second tab would show even before it loads.
+    const page = await openEmbed(context, async (p) => {
+      await p.clock.install();
+      await p.addInitScript(() => {
+        const w = window as unknown as { __opens: number };
+        const real = window.open.bind(window);
+        w.__opens = 0;
+        window.open = (...a: Parameters<typeof window.open>) => { w.__opens++; return real(...a); };
+      });
+    });
+    await addTwo(page);
+    await page.clock.pauseAt(Date.now() + 60_000);
+    const opens = () => page.evaluate(() => (window as unknown as { __opens: number }).__opens);
+    const tabs: Page[] = [];
+    context.on('page', (p) => { if (p !== page) tabs.push(p); });
+
+    const link = page.getByRole('link', { name: 'Open full app' });
+    await link.click();
+    expect(await opens()).toBe(1);
+    expect(await link.getAttribute('aria-disabled')).toBe('true');
+    // force: Playwright would wait for an aria-disabled link to be enabled; a visitor does not.
+    await link.click({ force: true });
+    await link.click({ force: true });
+    expect(await opens()).toBe(1);
+
+    await expect.poll(() => opened(page), { timeout: 20_000 }).toEqual([{ event: 'open-full-app', data: { outcome: 'sent' } }]);
+    await expect.poll(() => tabs.length, { timeout: 10_000 }).toBe(1);
+    await expect.poll(() => tabs[0].locator(APP_DONE).count(), { timeout: 30_000 }).toBe(2);
+    expect(await link.getAttribute('aria-disabled')).toBeNull();
+    // Long past the 10 s a second handover would have waited: still one tab, one event, no notice.
+    await page.clock.runFor(15_000);
+    expect(tabs.length).toBe(1);
+    expect(await opens()).toBe(1);
+    expect(await opened(page)).toEqual([{ event: 'open-full-app', data: { outcome: 'sent' } }]);
+    expect(await page.locator('.scalir-tool').innerText()).not.toContain(FALLBACK);
+  });
+
   test('a message from another origin is ignored', async () => {
     const context = await newContext();
     // A third origin (the same server under another name) opens the app as if the site had, then

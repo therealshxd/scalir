@@ -183,7 +183,10 @@
 
   // One open-full-app event per click, with how it went. With files the answer can take up to
   // 10 s; if the new tab was blocked or never said ready, the files stay here and the visitor
-  // gets the plain link.
+  // gets the plain link. While one handover is waiting, further clicks do nothing: no second tab,
+  // and no late "Your files stay here" after the first one worked.
+  let handingOver = $state(false);
+
   async function openFullApp(e: MouseEvent) {
     // A modified click (new tab, new window) is left to the browser and the link's own URL.
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -191,7 +194,14 @@
       return;
     }
     e.preventDefault();
-    const outcome = await onOpenFullApp();
+    if (handingOver) return;
+    handingOver = true;
+    let outcome: FullAppOutcome;
+    try {
+      outcome = await onOpenFullApp();
+    } finally {
+      handingOver = false;
+    }
     track('open-full-app', { outcome });
     if (outcome === 'blocked' || outcome === 'timeout') {
       say({
@@ -278,7 +288,7 @@
       <div class="sc-footer-group">
         <span class="sc-private"><span class="sc-dot" aria-hidden="true"></span>0 bytes uploaded</span>
         {#if showFullApp}
-          <a class="sc-quiet" href={fullHref} onclick={openFullApp}>Open full app<Icon name="out" /></a>
+          <a class="sc-quiet" href={fullHref} aria-disabled={handingOver || undefined} onclick={openFullApp}>Open full app<Icon name="out" /></a>
         {/if}
       </div>
     </div>
@@ -351,6 +361,8 @@
     border-radius: var(--sc-radius-pill);
     background: var(--sc-state-done);
   }
+  /* Open full app while its handover waits for the new tab: further clicks do nothing. */
+  .sc-footer a[aria-disabled='true'] { cursor: progress; }
   .sc-fine-toggle :global(.sc-chevron) {
     transition: rotate var(--sc-duration-fast) var(--sc-easing-standard);
   }

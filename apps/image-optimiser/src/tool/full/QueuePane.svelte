@@ -15,7 +15,8 @@
     selected: number;
     canSaveFolder: boolean;
     canSave: boolean;                      // there are finished files to save
-    onSelect: (i: number, byPointer: boolean) => void;
+    // click: the visitor chose this row (pointer, Enter or Space), not an arrow-key move.
+    onSelect: (i: number, how: { click: boolean; pointer: boolean }) => void;
     onAddFiles: () => void;
     onSaveFolder: () => void;
     onStop: () => void;
@@ -46,7 +47,7 @@
     const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? queue.length - 1 : -1;
     if (to < 0 || to >= queue.length || to === i) return;
     e.preventDefault();
-    onSelect(to, false);
+    onSelect(to, { click: false, pointer: false });
     list?.querySelectorAll<HTMLButtonElement>('.sc-qitem')[to]?.focus();
   }
 </script>
@@ -66,9 +67,10 @@
             <button
               type="button"
               class="sc-qitem"
-              aria-pressed={i === selected}
+              aria-current={i === selected ? 'true' : undefined}
+              tabindex={i === selected ? 0 : -1}
               data-state={row.kind}
-              onclick={(e) => onSelect(i, e.detail > 0)}
+              onclick={(e) => onSelect(i, { click: true, pointer: e.detail > 0 })}
               onkeydown={(e) => onKey(e, i)}
             >
               <Thumb name={item.name} bytes={item.bytes} out={results[i]?.outBytes} outType={results[i]?.outType} />
@@ -130,7 +132,7 @@
       border-color var(--sc-duration-instant) var(--sc-easing-standard);
   }
   .sc-qitem:hover { background: var(--sc-queue-item-bg-hover); }
-  .sc-qitem[aria-pressed='true'] {
+  .sc-qitem[aria-current='true'] {
     background: var(--sc-queue-item-bg-selected);
     border-color: var(--sc-queue-item-border-selected);
   }

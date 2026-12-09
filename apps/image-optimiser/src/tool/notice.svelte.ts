@@ -6,12 +6,15 @@ import type { Session } from './session.svelte';
 
 export type NoticeKind = 'info' | 'warn' | 'error';
 export interface NoticeLink { href: string; text: string }
-export interface Notice { text: string; kind: NoticeKind; link?: NoticeLink; from: 'session' | 'ui' }
+/** A button in the notice ("Undo"); a notice with one can also be dismissed. */
+export interface NoticeAction { text: string; run: () => void }
+export interface NoticeInput { text: string; kind: NoticeKind; link?: NoticeLink; action?: NoticeAction }
+export interface Notice extends NoticeInput { from: 'session' | 'ui' }
 
 export interface Notices {
   readonly current: Notice | null;
   /** Show a notice of the component's own, or clear the component's (null). */
-  say(n: { text: string; kind: NoticeKind; link?: NoticeLink } | null): void;
+  say(n: NoticeInput | null): void;
   /** Take the session's notice now (addFiles sets it before its first await). */
   takeSession(): void;
 }
@@ -30,7 +33,7 @@ export function createNotices(session: Session): Notices {
     untrack(takeSession);
   });
 
-  function say(n: { text: string; kind: NoticeKind; link?: NoticeLink } | null) {
+  function say(n: NoticeInput | null) {
     if (n) notice = { ...n, from: 'ui' };
     else if (notice?.from === 'ui') notice = null;
   }

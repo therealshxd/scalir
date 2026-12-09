@@ -100,17 +100,20 @@ export function statusLine(t: Running, processing: boolean): string {
 
 const LEVEL_LABEL = { good: 'Good', better: 'Better', best: 'Best' } as const;
 
+const level = (q: number) => `${LEVEL_LABEL[qualityLevelOf(q)]} (${q})`;
+
 /**
- * "Quality used" for one finished result, as far as it is known: the engine reports the quality
- * only for a per-image re-encode ("quality 72" in its action); a size search reports none, so
- * that says the floor it never went below.
+ * The quality fact for one finished result, saying only what is known. The engine reports the
+ * exact quality for a per-image re-encode ("quality 72" in its action) and always encodes at the
+ * top of its ladder when no size search was needed. A size search reports no quality, so that
+ * fact says the lowest quality the search was allowed to go to, under its own term.
  */
-export function qualityUsed(r: RowResult, floor: number): string {
+export function qualityUsed(r: RowResult, floor: number): { term: string; value: string } {
+  const used = (value: string) => ({ term: 'Quality used', value });
   const set = /quality (\d+)/.exec(r.action);
-  if (set) return `${set[1]}, set by you`;
-  if (r.outType === 'image/png') return 'Lossless (PNG)';
-  if (r.kept || r.copied) return 'Original, not re-encoded';
-  const top = QUALITY_LADDER[0];
-  if (!r.compressed) return `${top}, ${LEVEL_LABEL[qualityLevelOf(top)]}`;
-  return `${floor} or more, ${LEVEL_LABEL[qualityLevelOf(floor)]}`;
+  if (set) return used(`${set[1]}, set by you`);
+  if (r.outType === 'image/png') return used('Lossless (PNG)');
+  if (r.kept || r.copied) return used('Original, not re-encoded');
+  if (!r.compressed) return used(level(QUALITY_LADDER[0]));
+  return { term: 'Lowest quality allowed', value: level(floor) };
 }

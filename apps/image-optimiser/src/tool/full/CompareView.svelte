@@ -1,8 +1,9 @@
 <script lang="ts">
   // One finished image in the compare pane: the shared frame and divider, the facts row
-  // (Dimensions, File size, Quality used, This image only), and "Adjust quality", which opens this
-  // image's own quality under the facts. Made afresh for each result (the pane keys it), so a
-  // quality chosen against an old result can never be written over a new one.
+  // (Dimensions, File size, the quality as far as it is known, This image only), and "Adjust
+  // quality", which opens this image's own quality under the facts. Made afresh for each result
+  // (the pane keys it), so a quality chosen against an old result can never be written over a
+  // new one.
   import { untrack } from 'svelte';
   import type { Options, OptimiseResult } from '../../core/types';
   import type { RowResult } from '../session.svelte';
@@ -24,7 +25,7 @@
   const uid = $props.id();
   const model = createCompare(untrack(() => item), untrack(() => result), untrack(() => baseOpts));
   const row = untrack(() => result);
-  const floor = untrack(() => baseOpts.qualityFloor ?? 60);
+  const quality = qualityUsed(row, untrack(() => baseOpts.qualityFloor ?? 60));
 
   let adjusting = $state(false);
   let resized = $derived(row.newDims[0] !== row.origDims[0] || row.newDims[1] !== row.origDims[1]);
@@ -47,8 +48,8 @@
     </dd>
   </div>
   <div class="sc-fact">
-    <dt class="sc-small">Quality used</dt>
-    <dd>{qualityUsed(row, floor)}</dd>
+    <dt class="sc-small">{quality.term}</dt>
+    <dd>{quality.value}</dd>
   </div>
   <div class="sc-fact">
     <dt class="sc-small">This image only</dt>
