@@ -87,12 +87,10 @@ function sanitise(patch: Partial<UiOpts>): Partial<UiOpts> {
 
 function initialOpts(deps: SessionDeps): UiOpts {
   const { start, persist } = deps;
-  let o: UiOpts;
-  if (persist && hasSavedSettings()) {
-    o = loadSettings();
-  } else {
-    o = { ...DEFAULT_UI_OPTS, ...goalById('web')!.settings, goal: 'web' };
-  }
+  let o: UiOpts = { ...DEFAULT_UI_OPTS, ...goalById('web')!.settings, goal: 'web' };
+  // Saved settings are shared with the old site, which can store null for an emptied field:
+  // only valid values are kept, the rest stay at the Website goal's.
+  if (persist && hasSavedSettings()) o = { ...o, ...sanitise(loadSettings()) };
   const goal = start?.goal ? goalById(start.goal) : undefined;
   if (goal) o = { ...o, ...goal.settings, goal: goal.id };
   if (start?.format && FORMATS.includes(start.format)) o.outputFormat = start.format;

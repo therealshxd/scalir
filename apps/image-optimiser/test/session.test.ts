@@ -101,6 +101,25 @@ describe('session', () => {
     expect(s.opts.goal).toBe(null);
   });
 
+  test('invalid saved settings are replaced on load', async () => {
+    // The old site saves on every change, so an emptied number field can be stored as null.
+    storage.setItem('scalir:settings:v1', JSON.stringify({
+      maxDim: null, maxMB: 0, qualityFloor: null, outputFormat: 'gif', goal: 'bogus', prefix: 'keep_',
+    }));
+    const pool = new InstantPool();
+    const { s } = make({ pools: [pool] });
+    expect(s.opts.goal).toBe('web');
+    expect(s.opts.maxDim).toBe(1920);
+    expect(s.opts.maxMB).toBe(1);
+    expect(s.opts.qualityFloor).toBe(60);
+    expect(s.opts.outputFormat).not.toBe('gif');
+    expect(s.opts.prefix).toBe('keep_'); // valid saved values still apply
+    await s.addFiles([file('a.jpg')]);
+    expect(pool.jobs[0].opts.maxDim).toBe(1920);
+    expect(pool.jobs[0].opts.maxBytes).toBe(1024 * 1024);
+    expect(pool.jobs[0].opts.qualityFloor).toBe(60);
+  });
+
   test('start settings win over saved ones', () => {
     saveSettings({ ...DEFAULT_UI_OPTS, maxDim: 500 });
     const { s } = make({ start: { goal: 'email' } });
