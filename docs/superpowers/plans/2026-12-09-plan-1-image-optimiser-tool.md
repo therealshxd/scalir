@@ -8,7 +8,9 @@
 
 **Tech Stack:** Svelte 5 (runes), Vite 8, vitest 4, Playwright (library, already a dev dependency), jSquash WASM codecs, Tauri 2, nginx.
 
-**Spec:** `docs/superpowers/specs/2026-12-09-scalir-on-payload-design.md` (read "The app contract", "Image optimiser: the new UI", "Full mode"). Visual direction: `docs/superpowers/specs/2026-12-09-mockup/Main.dc.html` (embed) and `App.dc.html` (full app).
+**Spec:** `docs/superpowers/specs/2026-12-09-scalir-on-payload-design.md` (read "The app contract", "Image optimiser: the new UI", "Full mode"). Visual starting point: `docs/superpowers/specs/2026-12-09-mockup/Main.dc.html` (embed) and `App.dc.html` (full app); the design direction itself is set in Task 6 with impeccable and wins over the mock-up where they differ.
+
+**Design method (Shad, 2026-12-09):** every design and layout step uses the `impeccable` skill (`~/.claude/skills/impeccable/SKILL.md`: run its `context` setup, read `reference/craft-floor.md` before any UI edit) and applies Shad Digital's UI/UX learnings, Notion "Wave 4: UI/UX foundations (Dec 2026)" (https://app.notion.com/p/42c1bc2e6390818d83bde059d4456d62). The rules from that page that bear on this plan are copied into Global Constraints below.
 
 **Plans 2 and 3** (the Payload site; content, screenshots and switchover) are written after this plan lands. They consume this plan's `dist-embed/` and `mount()` contract.
 
@@ -37,13 +39,29 @@
 - Every animation is off under `prefers-reduced-motion: reduce`.
 - Nothing the tool does sends image bytes over the network.
 
+From the Wave 4 UI/UX learnings:
+- WCAG 2.2 AA: text contrast 4.5:1 (3:1 for large text and control boundaries), targets at least 24×24 px (44×44 for the main touch controls), visible focus that sticky bars never cover, a label on every input, an accessible name on every icon-only button and link.
+- Motion runs from duration tokens; `prefers-reduced-motion: reduce` sets them to 0 globally.
+- Body text at least 16 px, line height about 1.5, prose 50 to 75 characters a line.
+- Design tokens in the W3C Design Tokens format, three tiers: primitives (`color.cyan.400`), semantic (`action.primary`, `text.muted`, `surface.panel`), component (`button.primary.bg`). Components read semantic or component tokens only; the CSS variables are generated from the token file.
+- Progressive disclosure: the core controls first; everything else behind Fine-tune or in the full app.
+- Microcopy in the visitor's words; every error says what went wrong and how to fix it.
+- No AI-default look: no purple gradients, bento grids, fake dashboards or default Inter; real content (the sample photos, real numbers) over filler.
+- Loading states match the final layout (the server shell, skeleton rows), never a spinner that shifts the page.
+
+From Scalir's earlier work (notes from v1.3):
+- Today's site scores 100/100/100/100 on Lighthouse, mobile and desktop, every page (v1.3.10). app.scalir.org must score 100 on accessibility, best practices and SEO (SEO here meaning valid noindex and canonical), and its performance is measured and reported; Plan 2 holds the site pages to 100.
+- `src/app.css` is global and unscoped (`.section`, `.grid`, `.card`, `.wrap`, `.cta`): new components use prefixed class names (`sc-…`) and never reuse those.
+- Browser tests need PNG fixtures of at least 8×8 (jSquash rejects 1×1), and stub `window.umami` with `page.addInitScript` to see analytics calls (the real script is host-gated and never loads on localhost).
+- Ordering and numbering use the queue index, never the worker id.
+
 ## Review Focus
 
 1. A drop mixing images and other files (a PDF with JPGs): the images run, the notice reads "1 non-image file ignored.", nothing throws. Test in Task 4.
 2. Changing goal or format while a batch is running: the running batch is cancelled and one fresh run starts with the new settings; no row shows a result from the old settings. Test in Task 4.
 3. A landing page (`persist: false`) must never overwrite the home page's saved settings or presets, even after the visitor changes goal, format and fine-tune values. Test in Task 4.
 4. Fine-tune fields typed empty, `0` or negative: the last valid value is kept (maxDim at least 1, maxMB at least 0.1), and no run starts with an invalid value. Test in Task 4.
-5. "Open full app" when the browser blocks the new tab, or app.scalir.org never says ready: within 10 s the embed falls back to the plain link and shows "Your files stay here. Add them again in the full app.". Test in Task 9.
+5. "Open full app" when the browser blocks the new tab, or app.scalir.org never says ready: within 10 s the embed falls back to the plain link and shows "Your files stay here. Add them again in the full app.". Test in Task 10.
 
 ---
 
@@ -274,32 +292,52 @@ test('goal and format changes are tracked', ...)          // track called with (
 
 ---
 
-### Task 6: The embed UI
+### Task 6: Design direction with impeccable
+
+**Files:**
+- Create (repo root, shared with the site in Plan 2): `PRODUCT.md` (impeccable `init`), `DESIGN.md` and its sidecar (impeccable new-work), `design/tokens.json` (W3C Design Tokens, three tiers), `apps/image-optimiser/scripts/tokens-css.mjs` (generates `src/tool/ui/tokens.css` from `design/tokens.json`)
+- Test: `test/tokens.test.ts`
+
+**Interfaces:**
+- Produces: `design/tokens.json`; generated `src/tool/ui/tokens.css` defining `--sc-*` custom properties on `.scalir-tool` (semantic and component tiers only) and `--sc-duration-*` set to `0ms` inside `@media (prefers-reduced-motion: reduce)`; `npm run tokens` script.
+
+- [ ] **Step 1: Load impeccable and its context.** Run its `context` setup from the repo root. No PRODUCT.md exists, so run `init`: Scalir is a free, open-source, private image optimiser; visitors arrive from search wanting one job done (compress, resize or convert); success is files out, smaller, in under a minute; the brand is the existing dark ground, cyan accent and gradient mark, which stay (this is a refinement of the incumbent identity, not a new world). Record the Wave 4 rules in Global Constraints as product constraints.
+- [ ] **Step 2: Set the direction for two surfaces** with impeccable's new-work/`shape` flow: the embed (an Operate surface sitting in a Persuade page: the landing page around it is Plan 2's) and the full app (Operate). Start from the mock-up; choose the type pairing with impeccable's `typeset` reasoning (not default Inter), spacing scale, radii, elevation and motion tokens. Write `DESIGN.md` and `design/tokens.json`.
+- [ ] **Step 3: Failing test** `test/tokens.test.ts`: every semantic text/surface pair listed in `DESIGN.md`'s contrast table meets 4.5:1 (3:1 for large text and control borders), computed from `design/tokens.json`; the generated CSS contains no primitive-tier variables; `--sc-duration-*` are `0ms` under reduced motion. Run: `npx vitest run test/tokens.test.ts` Expected: FAIL.
+- [ ] **Step 4: Implement `tokens-css.mjs`**, run `npm run tokens`, run the test. Expected: PASS.
+- [ ] **Step 5: Stop for Shad to approve the direction** (DESIGN.md plus impeccable's comps of the embed and the full app at 375, 768 and 1440 px). Tasks 7 and 9 start only after approval.
+- [ ] **Step 6: Commit** `feat(design): Scalir design direction and tokens`
+
+---
+
+### Task 7: The embed UI
 
 **Files:**
 - Create: `src/tool/EmbedTool.svelte`, `src/tool/ui/GoalPicker.svelte`, `src/tool/ui/FormatPicker.svelte`, `src/tool/ui/DropZone.svelte`, `src/tool/ui/Results.svelte`, `src/tool/ui/FineTune.svelte`, `src/tool/ui/tokens.css`, `embed-dev.html`, `src/embed-dev.ts`
-- Test: covered by Task 7's browser tests
+- Test: covered by Task 8's browser tests
 
 **Interfaces:**
 - Consumes: `Session` (Task 4), `GOALS`, `describeSettings`, `QUALITY_FLOOR`, `qualityLevelOf` (Task 2), `loadSamples` (Task 5), `fullAppUrl` (Task 3). The per-image compare reuses `src/lib/Compare.svelte` as is (it takes the row and an encode callback; call `session.commitOne`).
 - Produces: `EmbedTool.svelte` props `{ session: Session; showFullApp: boolean; onOpenFullApp: () => void; assetBase: string }`.
 
-Layout and copy follow `Main.dc.html`: "What are these images for?", goal pills (`aria-pressed`), the `describeSettings` line, the drop zone ("Drop images anywhere on this page", "They start shrinking the moment they land.", "Choose files", "Choose folder…" where supported, "Try with sample photos", the format list), results (running total "X MB to Y MB", status line, rows with thumbnail, name, sizes, bar, badge, Compare and Download), "Download all (ZIP)", "Save all to folder" where supported, "Add more", the bottom bar ("Save as" segmented formats, "Fine-tune", "0 bytes uploaded", "Open full app"), and the Fine-tune sentences ("Fit within N px on the longest side", "Keep each file under N MB", "Never let quality drop below Good / Better / Best", "Start file names with [prefix], for example …"). Root element `<div class="scalir-tool" id={anchor}>`; colours from `tokens.css` as `--sc-*` variables with the palette in the spec. Drop-anywhere: a `dragover`/`drop` listener on `document` while mounted, removed on destroy. Track `sample-photos` and `open-full-app`. Keep the old buttons' `data-track` attributes (`download-zip`, `save-folder`, `preset` with `data-track-value`) so the site's delegated click tracking still sees them. No `h1` anywhere.
+Look and layout follow `DESIGN.md` and the tokens from Task 6; copy and structure follow `Main.dc.html`: "What are these images for?", goal pills (`aria-pressed`), the `describeSettings` line, the drop zone ("Drop images anywhere on this page", "They start shrinking the moment they land.", "Choose files", "Choose folder…" where supported, "Try with sample photos", the format list), results (running total "X MB to Y MB", status line, rows with thumbnail, name, sizes, bar, badge, Compare and Download), "Download all (ZIP)", "Save all to folder" where supported, "Add more", the bottom bar ("Save as" segmented formats, "Fine-tune", "0 bytes uploaded", "Open full app"), and the Fine-tune sentences ("Fit within N px on the longest side", "Keep each file under N MB", "Never let quality drop below Good / Better / Best", "Start file names with [prefix], for example …"). Root element `<div class="scalir-tool" id={anchor}>`; every colour, size and duration from the generated `tokens.css` (`--sc-*`), no literal values in components. Drop-anywhere: a `dragover`/`drop` listener on `document` while mounted, removed on destroy. Track `sample-photos` and `open-full-app`. Keep the old buttons' `data-track` attributes (`download-zip`, `save-folder`, `preset` with `data-track-value`) so the site's delegated click tracking still sees them. No `h1` anywhere.
 
-- [ ] **Step 1:** Build the components; `embed-dev.html` mounts `EmbedTool` for `npm run dev` checks.
-- [ ] **Step 2: Check it by hand** with `npm run dev` → `/embed-dev.html`: sample photos run, goal change re-runs, Fine-tune works, keyboard reaches every control in order, reduced motion (DevTools rendering emulation) stops the animations.
-- [ ] **Step 3: Commit** `feat(tool): embed UI with goals, auto-run and fine-tune`
+- [ ] **Step 1: Load impeccable** (its `context` setup with `--target src/tool/EmbedTool.svelte`, then `reference/craft-floor.md`).
+- [ ] **Step 2:** Build the components; `embed-dev.html` mounts `EmbedTool` for `npm run dev` checks. Add motion with impeccable's `animate` guidance (rows arriving, bars, the counting total), all from duration tokens.
+- [ ] **Step 3: Look at it** at 375, 768 and 1440 px (impeccable's verify step: fix what one look shows before looking again).
+- [ ] **Step 4: Check it by hand** with `npm run dev` → `/embed-dev.html`: sample photos run, goal change re-runs, Fine-tune works, keyboard reaches every control in order, reduced motion (DevTools rendering emulation) stops the animations.
+- [ ] **Step 5: Commit** `feat(tool): embed UI with goals, auto-run and fine-tune`
 
 ---
 
-### Task 7: The embed bundle and its `mount()` contract
+### Task 8: The embed bundle and its `mount()` contract
 
 **Files:**
 - Create: `src/embed.ts`, `vite.config.embed.ts`, `vitest.e2e.config.ts`, `test/e2e/serve.ts`, `test/e2e/embed-host.html`, `test/e2e/embed.e2e.test.ts`
 - Modify: `package.json` scripts: `"build:embed": "vite build --config vite.config.embed.ts"`, `"test:e2e": "npm run build:embed && npm run build:app && vitest run --config vitest.e2e.config.ts"`; `.github/workflows/ci.yml` (run `npx playwright install --with-deps chromium` and `npm run test:e2e`)
 
 **Interfaces:**
-- Consumes: `EmbedTool` (Task 6), `createSession` (Task 4), `sendHandover`, `fullAppUrl`, `FULL_APP_URL` (Task 3).
+- Consumes: `EmbedTool` (Task 7), `createSession` (Task 4), `sendHandover`, `fullAppUrl`, `FULL_APP_URL` (Task 3).
 - Produces (the contract Plan 2's App section calls):
 
 ```ts
@@ -338,7 +376,7 @@ test('no request carries image bytes', ...)                      // page.on('req
 
 ---
 
-### Task 8: The full app (app.scalir.org, desktop, self-host)
+### Task 9: The full app (app.scalir.org, desktop, self-host)
 
 **Files:**
 - Create: `src/tool/FullApp.svelte`, `src/tool/full/TopBar.svelte`, `src/tool/full/QueuePane.svelte`, `src/tool/full/ComparePane.svelte`, `src/tool/full/SettingsPane.svelte`
@@ -349,7 +387,7 @@ test('no request carries image bytes', ...)                      // page.on('req
 - Consumes: `Session`, `GOALS`, `QUALITY_FLOOR`, `readStart`.
 - Produces: `FullApp.svelte` props `{ session: Session }`.
 
-Layout and copy follow `App.dc.html`. Top bar: brand linking to `https://scalir.org` ("Back to scalir.org" label), tool switch (Images pressed; "PDFs (soon)" disabled), totals ("N images, X MB to Y MB, 0 bytes uploaded"), **Donate** (link in Global Constraints) directly left of **Download all (ZIP)**. Queue pane: thumbnails, sizes, saving; selecting a row shows it. Compare pane: before/after with a divider moved by pointer and by an `input type=range` (label "Move the before and after divider"), dimensions, size, quality used, "Adjust quality" (today's per-image re-encode, then `session.commitOne`). Settings pane groups, each a button with `aria-expanded` and a one-line summary when closed: "What they are for" (goals), "Size" (Longest side, Width, Height, Percent, Keep size; sentences as in the mock-up; max MB), "Format and quality" (Save as, Never below, "Switch to WebP when it is clearly smaller"), "File names" (prefix, new name, suffix, lower case, web-safe names, number them, live example), "My presets" (built-ins, saved ones, save, delete). Panes stack on narrow screens.
+Look and layout follow `DESIGN.md` and the tokens (Task 6), as an Operate surface; copy and structure follow `App.dc.html`. Load impeccable first (`context --target src/tool/FullApp.svelte`, then `reference/craft-floor.md`) and look at it at 375, 768 and 1440 px before Step 4. Top bar: brand linking to `https://scalir.org` ("Back to scalir.org" label), tool switch (Images pressed; "PDFs (soon)" disabled), totals ("N images, X MB to Y MB, 0 bytes uploaded"), **Donate** (link in Global Constraints) directly left of **Download all (ZIP)**. Queue pane: thumbnails, sizes, saving; selecting a row shows it. Compare pane: before/after with a divider moved by pointer and by an `input type=range` (label "Move the before and after divider"), dimensions, size, quality used, "Adjust quality" (today's per-image re-encode, then `session.commitOne`). Settings pane groups, each a button with `aria-expanded` and a one-line summary when closed: "What they are for" (goals), "Size" (Longest side, Width, Height, Percent, Keep size; sentences as in the mock-up; max MB), "Format and quality" (Save as, Never below, "Switch to WebP when it is clearly smaller"), "File names" (prefix, new name, suffix, lower case, web-safe names, number them, live example), "My presets" (built-ins, saved ones, save, delete). Panes stack on narrow screens.
 
 - [ ] **Step 1: Write the failing browser tests** against `dist-app/` served by `serve.ts`:
 
@@ -371,7 +409,7 @@ test('saved presets survive a reload', ...)
 
 ---
 
-### Task 9: Handover from scalir.org to app.scalir.org
+### Task 10: Handover from scalir.org to app.scalir.org
 
 **Files:**
 - Modify: `src/embed.ts` (Open full app with files → `sendHandover`; fallback), `src/main-app.ts` (`receiveHandover` when `readStart` gives `handoverFrom`, then `session.importHandover`), `src/tool/EmbedTool.svelte` (fallback notice)
@@ -399,7 +437,7 @@ test('no answer in 10 s falls back to the link', ...)          // app URL that n
 
 ---
 
-### Task 10: Builds, docs and wrap-up
+### Task 11: Builds, docs and wrap-up
 
 **Files:**
 - Modify: `apps/image-optimiser/README.md` (project layout: `src/tool/`, `build:embed`, `test:e2e`, the mount contract, app.scalir.org), root `README.md` (repo layout: `apps/`, `site/` coming in Plan 2), `CHANGELOG.md` (Unreleased: new embed UI, full app, handover, goals), `Dockerfile` (tool-only image unchanged in shape; confirm it serves the new full app)
@@ -410,6 +448,8 @@ Run: `cd apps/image-optimiser && npm test && npm run check && npm run build && n
 Expected: all green; `http://localhost:8089/` shows the full app with `noindex`. Then `docker stop scalir-tool-test && docker rmi scalir-tool-test`.
 
 - [ ] **Step 2: Old site unchanged:** `npm run build:seo` passes its own smoke checks (titles, canonicals, h1s, preset formats on landing pages).
-- [ ] **Step 3: `/code-review`** on the branch's changes; fix what it finds. **`/security-review`** too (cross-origin messaging, file handling); fix what it finds.
-- [ ] **Step 4: Commit** `docs: tool layout, embed contract and full app`
-- [ ] **Step 5: Stop for Shad's review** before Plan 2. Clean up: stop any `vite`/`vite preview`/`tauri dev` processes and Playwright browsers started, by PID or port; `docker ps` clear.
+- [ ] **Step 3: Design review with impeccable:** run its `critique` and `audit` on the embed (`embed-dev.html`) and the full app (`dist-app`), fix what they find, then dispatch the `impeccable-finish-reviewer` agent against `DESIGN.md` and fix its material findings. Then the `impeccable-documenter` agent updates `DESIGN.md` from what shipped.
+- [ ] **Step 4: Lighthouse on the full app:** serve `dist-app` (`npm run preview:app -- --port 4320`, started in the background) and run `npx --yes lighthouse http://localhost:4320/ --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless=new --no-sandbox"` with `CHROME_PATH` set to Playwright's Chromium, mobile then `--preset=desktop`. Expected: accessibility 100, best practices 100; report performance. Remove any `C:*` folders Lighthouse leaves in the working directory.
+- [ ] **Step 5: `/code-review`** on the branch's changes; fix what it finds. **`/security-review`** too (cross-origin messaging, file handling); fix what it finds.
+- [ ] **Step 6: Commit** `docs: tool layout, embed contract and full app`
+- [ ] **Step 7: Stop for Shad's review** before Plan 2. Clean up: stop any `vite`/`vite preview`/`tauri dev` processes and Playwright browsers started, by PID or port; `docker ps` clear.

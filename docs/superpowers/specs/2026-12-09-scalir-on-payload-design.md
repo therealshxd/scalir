@@ -78,8 +78,12 @@ The search traffic Scalir has built up must survive the move.
 - **Deployment:** Dokploy on the Shad Digital VPS, as for client sites. `dev` deploys to
   scalir.shad.digital (noindex, as today), `main` to scalir.org. Daily database backups as for
   client sites (LESSONS → Database backups).
-- **Performance:** the home page is the tool. Its first paint must not get slower than today's
-  (measure today's Lighthouse scores before starting, as the baseline).
+- **Performance:** the home page is the tool. Today every page scores 100 on all four Lighthouse
+  categories, mobile and desktop (v1.3.10); the new site keeps that.
+- **Design method** (Shad, 2026-12-09): design and layout work uses the `impeccable` skill and
+  Shad Digital's UI/UX learnings (Notion, "Wave 4: UI/UX foundations (Dec 2026)"). PRODUCT.md,
+  DESIGN.md and the design tokens (W3C format, three tiers) live at the repo root and are shared
+  by the tool and the site.
 
 ## Approaches
 
