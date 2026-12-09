@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+import { samples } from './vite.config.embed';
 
 // In dev (`npm run dev:app`, and `tauri dev` through it) the full app is served at `/`, as the
 // build serves it (build:app renames app.html to index.html). Without this, `/` would be the old
@@ -23,6 +24,7 @@ export default defineConfig({
   plugins: [
     appAtRoot,
     svelte(),
+    samples(), // the sample photos, as samples/ (public/ no longer holds them)
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32.png', 'apple-touch-icon-180.png'],

@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { serve, type Served } from './serve';
 
 const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
-const JPG = root('public/samples/konigssee.jpg');
-const PNG = root('public/samples/product-cutout.png');
+const JPG = root('samples/konigssee.jpg');
+const PNG = root('samples/product-cutout.png');
 const PAYPAL = 'https://www.paypal.com/ncp/payment/5ZZUTJ98X9E78';
 
 let browser: Browser;

@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { serve, type Served } from './serve';
 
 const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
-const JPG = root('public/samples/konigssee.jpg');
-const PNG = root('public/samples/product-cutout.png');
+const JPG = root('samples/konigssee.jpg');
+const PNG = root('samples/product-cutout.png');
 const FULL_APP = 'http://127.0.0.1:4402/';
 const SITE = 'http://localhost:4401';
 const FALLBACK = 'Your files stay here. Add them again in the full app.';

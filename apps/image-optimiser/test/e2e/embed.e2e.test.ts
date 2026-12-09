@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { serve, type Served } from './serve';
 
 const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
-const JPG = root('public/samples/konigssee.jpg');
+const JPG = root('samples/konigssee.jpg');
 const FULL_APP = 'http://127.0.0.1:4402/';
 
 let browser: Browser;

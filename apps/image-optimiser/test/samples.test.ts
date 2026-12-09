@@ -11,15 +11,20 @@ describe('samples', () => {
     expect(SAMPLES).toHaveLength(4);
   });
 
+  // public/ is the old landing build's: anything there ships with it (and its service worker).
+  it('are kept out of public/, so the old landing build never ships them', () => {
+    expect(existsSync(resolve(root, 'public/samples'))).toBe(false);
+  });
+
   it.each(SAMPLES.map((s) => [s.file]))('%s exists, is under 2 MB and is licensed', (file) => {
-    const p = resolve(root, 'public/samples', file);
+    const p = resolve(root, 'samples', file);
     expect(existsSync(p)).toBe(true);
     expect(statSync(p).size).toBeLessThan(2 * 1024 * 1024);
     expect(licences()).toContain('`' + file + '`');
   });
 
   it('portrait.heic is a real HEIC (ISO-BMFF ftyp box with a heic-family brand)', () => {
-    const b = readFileSync(resolve(root, 'public/samples/portrait.heic'));
+    const b = readFileSync(resolve(root, 'samples/portrait.heic'));
     expect(b.subarray(4, 8).toString('latin1')).toBe('ftyp');
     expect(['heic', 'heix', 'mif1']).toContain(b.subarray(8, 12).toString('latin1'));
   });
