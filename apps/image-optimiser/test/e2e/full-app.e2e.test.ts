@@ -249,6 +249,35 @@ describe('full app', () => {
     expect(await range.inputValue()).toBe('75');
   });
 
+  test('on a phone, a swipe on the picture scrolls the page and a tap moves the divider', async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    contexts.push(context);
+    const page = await open('', context);
+    await addFiles(page, [JPG]);
+    const frame = page.locator('.sc-pane--compare .sc-cmp-frame');
+    const range = page.getByLabel('Move the before and after divider');
+    await frame.scrollIntoViewIfNeeded();
+    const box = (await frame.boundingBox())!;
+    const startY = await page.evaluate(() => scrollY);
+
+    // A finger pressed on the picture and drawn 150 px up (raw touch events, as a phone sends them).
+    const cdp = await context.newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 15 }] });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY + 100);
+    expect(await range.inputValue()).toBe('50');
+
+    // A tap at three quarters moves the divider there.
+    const now = (await frame.boundingBox())!;
+    await page.touchscreen.tap(now.x + now.width * 0.75, now.y + now.height / 2);
+    await expect.poll(() => range.inputValue()).toBe('75');
+  });
+
   test('saved presets survive a reload', async () => {
     const page = await open();
     await groupHead(page, 'My presets').click();

@@ -335,7 +335,7 @@
   .sc-notice :global(.sc-notice-icon) { margin-block-start: var(--sc-space-3xs); }
   .sc-notice:has(.sc-notice-actions) { align-items: center; padding-block: 0; }
   .sc-notice-actions { display: flex; align-items: center; gap: var(--sc-space-2xs); margin-inline-start: auto; }
-  .sc-notice-close { justify-content: center; min-width: var(--sc-size-control-md); color: var(--sc-text-muted); }
+  .sc-notice-close { justify-content: center; min-width: var(--sc-size-control-md); }
   .sc-notice--warn :global(.sc-notice-icon) { color: var(--sc-notice-warn-icon); }
   .sc-notice--error :global(.sc-notice-icon) { color: var(--sc-notice-error-icon); }
 

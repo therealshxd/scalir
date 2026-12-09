@@ -1,8 +1,9 @@
 <script lang="ts">
   // "What are these images for?": five goal pills and the recipe line under them, which restates
   // the settings in numbers after every change (goal, format or fine-tune). Compact (the full
-  // app's settings group, whose header already asks the question): the question is kept for
-  // screen readers only, and pills and recipe are smaller on fine pointers.
+  // app's settings group, whose header already asks the question and names the goal): the
+  // question is kept for screen readers only, the recipe drops the goal's name (the header and
+  // the pressed pill say it), and pills and recipe are smaller on fine pointers.
   import { GOALS, goalById, describeSettings, type GoalId } from '../../core/goals';
   import type { UiOpts } from '../../lib/persist';
 
@@ -29,7 +30,7 @@
       >{g.label}</button>
     {/each}
   </div>
-  <p class="sc-recipe"><strong>{goal ? goal.label : 'Your settings'}.</strong> {recipe}</p>
+  <p class="sc-recipe">{#if !compact}<strong>{goal ? goal.label : 'Your settings'}.</strong>{' '}{/if}{recipe}</p>
 </div>
 
 <style>

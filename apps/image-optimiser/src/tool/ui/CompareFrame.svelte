@@ -17,18 +17,27 @@
 
   let afterTag = $derived(model.busy ? 'Working…' : `${model.fmtLabel}, ${fmtBytes(model.shown.newBytes)}`);
 
+  // A mouse or pen moves the divider from the press. A finger moves it once it slides sideways, or
+  // on a tap, so a swipe up or down that starts on the picture scrolls the page instead (the
+  // browser cancels the pointer when it takes the swipe).
   let dragging = false;
+  let moved = false;
   function moveTo(clientX: number) {
     const r = frame.getBoundingClientRect();
     if (r.width > 0) divider = Math.round(Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100)));
   }
   function onDown(e: PointerEvent) {
     dragging = true;
+    moved = false;
     frame.setPointerCapture(e.pointerId);
-    moveTo(e.clientX);
+    if (e.pointerType !== 'touch') moveTo(e.clientX);
   }
-  function onMove(e: PointerEvent) { if (dragging) moveTo(e.clientX); }
-  function onUp() { dragging = false; }
+  function onMove(e: PointerEvent) { if (dragging) { moved = true; moveTo(e.clientX); } }
+  function onUp(e: PointerEvent) {
+    if (dragging && !moved && e.pointerType === 'touch') moveTo(e.clientX);
+    dragging = false;
+  }
+  function onCancel() { dragging = false; }
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -39,7 +48,7 @@
   onpointerdown={onDown}
   onpointermove={onMove}
   onpointerup={onUp}
-  onpointercancel={onUp}
+  onpointercancel={onCancel}
 >
   {#if model.beforeUrl}
     <img class="sc-cmp-img" src={model.beforeUrl} alt="Original: {model.item.name}" draggable="false" />
@@ -78,7 +87,9 @@
     border-radius: var(--sc-compare-frame-radius);
     background: repeating-conic-gradient(var(--sc-media-checker-a) 0 25%, var(--sc-media-checker-b) 0 50%)
       0 0 / var(--sc-space-sm) var(--sc-space-sm);
-    touch-action: none; user-select: none; cursor: ew-resize;
+    /* A sideways drag moves the divider; an up or down swipe still scrolls the page (the
+       browser then cancels the pointer, which ends the drag). */
+    touch-action: pan-y; user-select: none; cursor: ew-resize;
   }
   .sc-cmp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .sc-cmp-divider {
@@ -109,7 +120,13 @@
   .sc-cmp-tag--after.sc-cmp-tag--warn { color: var(--sc-text-warn); }
 
   .sc-cmp-range { display: grid; gap: var(--sc-space-2xs); }
-  .sc-cmp-range-label { font-weight: var(--sc-font-weight-semibold); }
+  /* A caption under the picture, quieter than the facts below it. */
+  .sc-cmp-range-label {
+    color: var(--sc-text-muted);
+    font-size: var(--sc-font-size-small);
+    line-height: var(--sc-font-leading-compact);
+    letter-spacing: var(--sc-font-tracking-small);
+  }
   .sc-cmp-range-row { display: flex; align-items: center; gap: var(--sc-space-sm); color: var(--sc-text-muted); }
   .sc-cmp-range-row input {
     flex: 1; min-width: 0; height: var(--sc-size-control-md); margin: 0;

@@ -10,15 +10,20 @@
     onChooseFiles: () => void;
     onChooseFolder: () => void;
     onSamples: () => void;
+    level?: 2 | 3;                    // 3 under a pane heading (the full app)
+    where?: string;                   // "on this page" (embed) or "in this window" (full app)
   }
-  let { dragging, canPickFolder, loadingSamples, onChooseFiles, onChooseFolder, onSamples }: Props = $props();
+  let {
+    dragging, canPickFolder, loadingSamples, onChooseFiles, onChooseFolder, onSamples,
+    level = 2, where = 'on this page',
+  }: Props = $props();
 
   const uid = $props.id();
 </script>
 
 <div class="sc-drop" class:sc-drop--active={dragging} role="region" aria-labelledby="{uid}-drop-h">
   <Icon name="upload" class="sc-drop-icon" />
-  <h2 class="sc-drop-h" id="{uid}-drop-h">{dragging ? 'Drop to start' : 'Drop images anywhere on this page'}</h2>
+  <svelte:element this={`h${level}`} class="sc-drop-h" id="{uid}-drop-h">{dragging ? 'Drop to start' : `Drop images anywhere ${where}`}</svelte:element>
   <p class="sc-drop-lead">They start shrinking the moment they land.</p>
   <div class="sc-drop-actions">
     <button type="button" class="sc-btn sc-btn--primary sc-btn--lg" onclick={onChooseFiles}>Choose files</button>

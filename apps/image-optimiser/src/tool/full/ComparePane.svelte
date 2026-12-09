@@ -75,7 +75,7 @@
   <div class="sc-pane-body sc-cmp-body">
     {@render notice()}
     {#if !item}
-      <DropZone {dragging} {canPickFolder} {loadingSamples} {onChooseFiles} {onChooseFolder} {onSamples} />
+      <DropZone {dragging} {canPickFolder} {loadingSamples} {onChooseFiles} {onChooseFolder} {onSamples} level={3} where="in this window" />
     {:else if ready}
       {#key viewKey}
         <CompareView

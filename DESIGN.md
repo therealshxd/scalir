@@ -255,6 +255,7 @@ appear as a foreground at least once. Add a row whenever a new foreground and ba
 | `text.link` | `surface.ground` | text | Links on the page |
 | `text.link` | `surface.panel` | text | Fine-tune, Open full app |
 | `text.link` | `surface.sunken` | text | Add files, quiet actions in bands |
+| `text.link` | `surface.raised` | text | Undo and Dismiss in a notice |
 | `text.link-hover` | `surface.panel` | text | Hovered link |
 | `text.ok` | `surface.ground` | text | Saved figure in the compare pane |
 | `text.ok` | `surface.sunken` | text | Saved figure in the queue |

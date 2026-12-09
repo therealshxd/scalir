@@ -19,8 +19,9 @@ export function fmtTotal(n: number): string {
   return `${(Math.max(0, n) / MB).toFixed(2)} MB`;
 }
 
+/** Dimensions, "1920 × 1280", with no-break spaces so a line never ends inside them. */
 export function fmtDims(d: [number, number]): string {
-  return `${d[0]} × ${d[1]}`;
+  return `${d[0]}\u00a0×\u00a0${d[1]}`;
 }
 
 /** Percentage change from before to after: positive is smaller, negative is larger. */
