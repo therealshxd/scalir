@@ -40,17 +40,32 @@
 
 ---
 
-### Task 1: Scaffold `site/` from the service boilerplate
+### Task 1: Scaffold `site/` from the service boilerplate, keeping only what Scalir uses
+
+Shad, 2026-12-10: remove every collection the site doesn't need.
+
+**What stays:**
+
+| Kind | Kept | Why |
+|---|---|---|
+| Collections | Pages, Media, Users, FAQs, FAQ topics, Redirects | pages and images; admin logins; FAQ sections (FAQs link to topics); old URLs |
+| Collections added later | Roadmap items (Task 8) | the editable roadmap |
+| Globals | Site settings, Email, Coming soon, Header, Footer | settings, SEO and analytics; admin password-reset emails; the core's coming-soon switch (left off); navigation |
+| Globals added later | the llms.txt introduction (Task 9) | |
+
+**What goes:** Services, Posts, Categories (and the `nestedDocsPlugin` in `src/plugins/index.ts` that only served categories), Case studies, Standards, Team members, Testimonials, Subscribers (no mailing list: `mailingList` switched off in `site.config.ts`), and every optional module (careers, galleries, maps, newsletters, reviews, tiktok), with their blocks, routes, seed data, components and admin views. Forms and Form submissions go too, through the core switch in Step 2.
 
 **Files:**
 - Create: `site/**` (copied), `site/CLAUDE.md` (from the generator, trimmed to Scalir facts and pointers to this plan and the spec)
-- Delete from the copy: the service-only collections, blocks and routes: `Services`, `CaseStudies`, `Standards`, `TeamMembers`, `Testimonials`, `Posts`, `Categories`, their blocks (`ServicesGrid`, `StandardsGrid`, `CaseStudyCards`, `CaseStudyFeature`, `TeamGrid`, `Testimonials`, `ArticleCards`, `ContactDepartments`, `EnquirySection`, `CoverageMap`, `TrustStrip`, `StatWithText`, `Statement`, `CardGrid`, `Video`, `TikTokFeed`, `careers.tsx`) and routes (`services/`, `posts/`, `careers/`, `gallery/`); the generated `PROJECT_PLAN.md` (this plan replaces it)
-- Modify: `site/src/site.config.ts` (`modules: []`, name Scalir, domain scalir.org, description from today's home meta description, `schema.type` Organization), `site/src/core.content.ts` (pages only), `site/src/blocks/layoutBlocks.ts` and `RenderBlocks.tsx` (keep only the core FAQ block for now), `site/redirects.ts` (empty list), root `.gitignore` (`site/.env`, `site/node_modules`, `site/.next`, `site/public/media`, `site/public/apps`)
+- Delete from the copy: the collections above and their blocks (`ServicesGrid`, `StandardsGrid`, `CaseStudyCards`, `CaseStudyFeature`, `TeamGrid`, `Testimonials`, `ArticleCards`, `ContactDepartments`, `EnquirySection`, `CoverageMap`, `TrustStrip`, `StatWithText`, `Statement`, `CardGrid`, `Video`, `TikTokFeed`, `careers.tsx`), routes (`services/`, `posts/`, `careers/`, `gallery/`, the unsubscribe page path in `comingSoonPublicPaths`), their seed data in `src/endpoints/seed/`, components only they used (`PostCard`, `ServicesMenu`, etc.), the generated `PROJECT_PLAN.md` (this plan replaces it)
+- Modify: `site/src/payload.config.ts` (collections and globals as above), `site/src/site.config.ts` (`modules: []`, `forms: false`, `mailingList` off, name Scalir, domain scalir.org, description from today's home meta description, `schema.type` Organization), `site/src/core.content.ts` (pages only), `site/src/blocks/layoutBlocks.ts` and `RenderBlocks.tsx` (only the core FAQ block for now), `site/redirects.ts` (empty list), root `.gitignore` (`site/.env`, `site/node_modules`, `site/.next`, `site/public/media`, `site/public/apps`)
+- Modify, in the boilerplates repo (`~/projects/business/tools/shad-digital-boilerplates`, the core's own process): `core/src/core/site.ts` (new optional `forms?: boolean`, default `true`), `core/src/core/plugins.ts` (the form-builder plugin only when `site.forms !== false`; anything in the core that queries `forms` or `form-submissions` guards on the same switch), `core/docs/LESSONS.md` if anything surprising comes up; then `pnpm core:sync` into `service/` and `music/` and their checks; committed there on its own commit
 
 - [ ] **Step 1:** `git switch -c feature/payload-site-2 feature/payload-site`. `rsync -a --exclude node_modules --exclude .next --exclude .env --exclude public/media --exclude private ~/projects/business/tools/shad-digital-boilerplates/service/ site/`, then in `site/`: `node scripts/new-project.mjs --slug scalir --name "Scalir" --domain scalir.org --modules none`. Do not run `git init`.
-- [ ] **Step 2:** Remove the service-only parts listed above, and the `reviews` and `tiktok` modules from `site.config.ts`.
-- [ ] **Step 3: Verify:** `pnpm install`, `pnpm lint`, `pnpm core:check`, `pnpm generate:types`, and a build with no database: `PAYLOAD_SECRET=build-time-placeholder SKIP_TYPECHECK=true pnpm build`. Expected: all pass. Then `node ~/projects/business/tools/shad-digital-boilerplates/scripts/core.mjs diff /home/shad/projects/personal/scalir/site` shows no differences.
-- [ ] **Step 4: Commit** `feat(site): Payload site from the service boilerplate`
+- [ ] **Step 2: Core switch for forms** (in the boilerplates repo): add `forms?: boolean` and gate the form-builder plugin on it, with a core test that a config with `forms: false` has no `forms` or `form-submissions` collection and one with the default still has both. Run `pnpm core:sync`, then in `service/` and `music/`: `pnpm lint`, `pnpm core:check`, a build with no database and their unit tests; all must pass unchanged (both keep forms on). Commit in the boilerplates repo `feat(core): sites without forms can switch the form builder off`. Then `node scripts/core.mjs sync /home/shad/projects/personal/scalir/site`.
+- [ ] **Step 3:** Remove everything in "What goes" from `site/`.
+- [ ] **Step 4: Verify:** `pnpm install`, `pnpm lint`, `pnpm core:check`, `pnpm generate:types` (then confirm `payload-types.ts` has exactly the kept collections and globals: `pages`, `media`, `users`, `faqs`, `faq-topics`, `redirects`, plus Payload's own `payload-*` collections; globals `site-settings`, `email-settings`, `coming-soon`, `header`, `footer`), and a build with no database: `PAYLOAD_SECRET=build-time-placeholder SKIP_TYPECHECK=true pnpm build`. Expected: all pass, and `grep -rn "services\|case-studies\|subscribers\|form-submissions" site/src --include=*.ts --include=*.tsx` finds nothing outside `site/src/core/`.
+- [ ] **Step 5: Commit** `feat(site): Payload site from the service boilerplate, Scalir's collections only`
 
 ---
 
