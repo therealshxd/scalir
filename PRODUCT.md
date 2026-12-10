@@ -46,6 +46,29 @@ server, account, limit or queue. "0 bytes uploaded" is literally true and is sho
   "Open full app" handover from a landing page (tab to tab with `postMessage`, still no upload).
 - Output leaves as single downloads, a ZIP, or straight to a folder (Chromium).
 
+## Site goals (Plan 2)
+
+Added 2026-12-10 by impeccable `shape` for the site's Persuade surfaces, run unattended inside
+Plan 2 Task 2 (no way to reach Shad). Shad's brief, 2026-12-09: "rebuild the site with a more
+web-app type landing page on each page so we can actually showcase the product higher up, think
+about animations and interactions that could help this".
+
+- **Job of every page:** the search visitor does the job on the page they landed on. On Home and
+  every convert and compress page the tool follows the intro directly and is usable in the first
+  viewport on desktop and within one scroll on a phone; the page's own copy explains and reassures
+  below it.
+- **What the visitor should believe:** it works (they can see it work, on their own files or the
+  samples, in seconds), it is private (0 bytes uploaded, shown where the work happens), it is free
+  and has no catch (no account, open source, self-hostable).
+- **Proof on hand:** the tool itself and its real output on the four sample photos (for example
+  lake-autumn.jpg 1.77 MB to 418 KB with Smallest; the four together 3.66 MB to 0.85 MB, 77%
+  smaller). Nothing else: no user counts, ratings or logos.
+- **Search:** each page keeps today's URL, title, description, h1 and copy (Plan 2 global
+  constraints), and Lighthouse 100 on mobile and desktop, so nothing above the fold may cost a
+  render-blocking font, a large image or a load animation.
+- **Success:** files dropped from the landing page (the tool's `images-added` event) per visit,
+  downloads, and hand-overs to the full app; not time on page.
+
 ## Capabilities and Constraints
 
 - Input: JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, TIFF, BMP. Output: Auto, JPG, PNG, WebP, AVIF.
@@ -124,3 +147,26 @@ These were inferred because Shad could not be asked during the task. Each is a q
 3. **Voice.** "Plain, calm, factual, a little warm" is inferred from existing copy.
 4. **Desktop app chrome.** The desktop updater banner is assumed to sit above the full app's top
    bar, as today; it is not redesigned here.
+5. **Site structure (Plan 2 Task 2).** The site direction was set without Shad: the page reads as
+   a statement (h2 in a left label column, content right, hairline entries), the tool directly
+   under the intro, and one authored motion (the drop bar that brings an off-screen drop back to
+   the tool). The two other structures the roll dealt are in the Task 2 report.
+6. **Home shows the sample run.** The Home comp shows the tool one tap after "Try with sample
+   photos"; on first load it is idle, as on the landing comp. The samples are fetched only on that
+   tap (3.8 MB), never on load.
+7. **No display face.** Atkinson Hyperlegible Next 800 carries the site's headlines; the open
+   question in Decisions is answered "no second face" unless Shad wants one.
+8. **Old illustrations dropped.** The gradient illustrations in `apps/image-optimiser/public/img/`
+   are not carried to the new site. Home's proof image becomes a real before and after of
+   lake-autumn.jpg; text pages may show a real screenshot of the shipped app (the self-hosting comp
+   uses the full-app comp in its place).
+9. **Hero calls to action go.** Home's "Compress images now" and "See features" buttons and the
+   landing pages' "Try it now" button scrolled to the tool; with the tool directly under the intro
+   the hero buttons are dropped (the FAQ's buttons stay). Home's h2 over the tool, "Compress &
+   resize your images", and its stale sub line are dropped too.
+10. **PDF compressor in the header** links to the roadmap (where it is "Next") until it exists.
+11. **The drop bar's words** ("Drop to start", "They start shrinking the moment they land.") are
+   the tool's own; on the site they need a home in the admin (an App section field or a site
+   global) to keep every visible word editable.
+12. **Footer base row** keeps "Built by Shad · MIT licensed"; Privacy moves into its own Legal
+   column, so it leaves the byline.

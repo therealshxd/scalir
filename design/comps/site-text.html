@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: scalir.org/self-hosting</title>
+<link rel="stylesheet" href="../../apps/image-optimiser/src/tool/ui/tokens.css">
+<link rel="stylesheet" href="comps.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="scalir-tool">
+<!-- Copy is today's, word for word (src/lib/SelfHosting.svelte, seo.ts SELF_HOSTING_FAQ, Footer.svelte).
+     The image is the approved full-app comp, standing in for a real screenshot of the shipped app. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="m8 10-2 2 2 2"/><path d="m16 10 2 2-2 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+  <symbol id="i-lr" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5"/><path d="m15 7 5 5-5 5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+</svg>
+
+<a class="sc-vh" href="#main">Skip to content</a>
+<header class="st-header">
+  <div class="st-wrap">
+    <a class="st-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+    <nav class="st-nav" aria-label="Main">
+      <a href="#">Image optimiser</a>
+      <a href="#">PDF compressor <span class="sc-badge sc-badge--soon">Soon</span></a>
+      <a href="#">Features</a>
+      <a href="#">Roadmap</a>
+      <a href="#">Download</a>
+    </nav>
+    <div class="st-header-actions">
+      <a class="sc-btn sc-btn--secondary" href="#">Open full app<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+      <button class="sc-btn sc-btn--secondary sc-btn--icon st-menu-btn" aria-expanded="false" aria-label="Menu"><svg class="sc-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="st-wrap">
+  <section class="st-intro">
+    <nav class="st-crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg><span aria-current="page">Self-hosting</span></nav>
+    <div class="st-intro-grid">
+      <h1>Self-hosted image compressor — run Scalir with Docker</h1>
+      <p class="st-lead">Run your own <strong>self-hosted image compressor</strong> with Docker — a private, <strong>self-hosted image optimiser</strong> behind your firewall, with no per-image limits and no data leaving your network. Pick the deployment method that suits your setup.</p>
+    </div>
+  </section>
+
+  <!-- Text section, image only: the product itself (what the tool-only image serves) -->
+  <section class="st-section st-section--flush">
+    <figure class="st-figure">
+      <img class="st-shot" src="png/full-app-1440.png" width="1440" height="900" alt="The Scalir full app, as the self-hosted image serves it: a queue of four photos, a before and after compare, and the settings">
+    </figure>
+    <div class="st-note">
+      <svg class="sc-icon" aria-hidden="true"><use href="#i-info"/></svg>
+      <p><strong>Two Dockerfiles:</strong> <code>Dockerfile</code> builds the <strong>tool only</strong> (what most self-hosters want), and <code>Dockerfile.landing</code> builds the <strong>full site</strong> (this landing page + the tool). When a deployment panel asks for a Dockerfile path, pick the one you want.</p>
+    </div>
+  </section>
+
+  <!-- Option A -->
+  <section class="st-section">
+    <div class="st-label"><h2>Option A — Docker Compose <span class="st-tag sc-badge sc-badge--pending">Recommended</span></h2></div>
+    <div class="st-body st-prose">
+      <p>The quickest way to run Scalir as a <strong>Docker image compressor</strong>: clone the repo and bring up the <code>scalir</code> service (the tool). Nginx serves it on port&nbsp;8080 — point your reverse proxy at that.</p>
+      <div class="st-code"><pre><code><span class="c"># 1. Clone</span>
+git clone https://github.com/therealshxd/scalir
+cd scalir
+
+<span class="c"># 2. Start the tool (builds the image on first run, ~60 s)</span>
+docker compose up -d scalir
+
+<span class="c"># Tool is now running at http://localhost:8080</span></code></pre><button class="sc-btn sc-btn--secondary st-copy"><svg class="sc-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div>
+      <p>The compose file also defines a <code>scalir-landing</code> service (port&nbsp;8081) that serves the full site. Run <code>docker compose up -d scalir-landing</code> for that, or omit the service name to start both.</p>
+      <p>To update to a newer version, pull the latest code and rebuild:</p>
+      <div class="st-code"><pre><code>git pull
+docker compose up -d --build</code></pre><button class="sc-btn sc-btn--secondary st-copy" aria-live="polite"><svg class="sc-icon" aria-hidden="true"><use href="#i-check"/></svg>Copied</button></div>
+      <p>To run on a different port, edit <code>docker-compose.yml</code> and change <code>"8080:80"</code> to your preferred port before starting.</p>
+      <div class="st-actions"><a class="sc-btn sc-btn--secondary" href="#">View on GitHub<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a></div>
+    </div>
+  </section>
+
+  <!-- Option B -->
+  <section class="st-section">
+    <div class="st-label"><h2>Option B — Dokploy, Coolify &amp; similar panels</h2></div>
+    <div class="st-body st-prose">
+      <p>If you manage your server with a Docker-based deployment panel, Scalir works out of the box since it ships a <code>Dockerfile</code>. The steps below are for <a href="#">Dokploy</a> but are nearly identical for <a href="#">Coolify</a>, Caprover, and others — just look for "new app from Git".</p>
+      <h3>Steps (Dokploy)</h3>
+      <ol>
+        <li>In your Dokploy dashboard → <strong>Create Project</strong> → <strong>Create Service → Application</strong> (not Compose).</li>
+        <li>Under <strong>Provider</strong>, connect GitHub and select the repo (or paste the public repo URL), branch <code>main</code>.</li>
+        <li>Set <strong>Build Type</strong> to <em>Dockerfile</em>. Note this is a <strong>separate card below the Git source section</strong> — not inside the GitHub tab. Then set the <strong>Docker File</strong> path to <code>Dockerfile</code> for the tool (use <code>Dockerfile.landing</code> for the full site).</li>
+        <li>Set <strong>Container port</strong> to <code>80</code>.</li>
+        <li>Add a domain under the <strong>Domains</strong> tab and enable HTTPS.</li>
+        <li>Hit <strong>Deploy</strong>. Dokploy builds the image and starts the container.</li>
+      </ol>
+      <p><strong>Updating manually:</strong> after new commits land on <code>main</code>, hit <strong>Redeploy</strong> in the dashboard — Dokploy pulls the latest commit and rebuilds the image. Note that tracking is by <strong>branch</strong>, not git tags.</p>
+      <h3>Auto-deploy on push (optional)</h3>
+      <p>To rebuild automatically on every push to <code>main</code>, set up a webhook one of two ways:</p>
+      <ol>
+        <li><strong>GitHub App (cleanest):</strong> Dokploy → <strong>Settings → Git → GitHub</strong> → install the GitHub App and grant it access to your repo. Then open the app → <strong>Provider</strong>, confirm branch <code>main</code>, and toggle <strong>Auto Deploy → On</strong>. Dokploy creates and manages the webhook for you — nothing to do on the GitHub side.</li>
+        <li><strong>Manual webhook:</strong> on the app, toggle <strong>Auto Deploy → On</strong> and copy the <strong>Webhook URL</strong> it shows. In GitHub → repo <strong>Settings → Webhooks → Add webhook</strong>, paste it as the Payload URL, set Content type to <code>application/json</code>, choose <em>Just the push event</em>, and save.</li>
+      </ol>
+      <p>Verify with a test push: the GitHub webhook's <strong>Recent Deliveries</strong> should show a <code>200</code>, and a new build should appear under the app's <strong>Deployments</strong> tab.</p>
+      <p><strong>After any deploy:</strong> hard-refresh the site (Ctrl/Cmd-Shift-R). Scalir is a PWA, so the service worker can serve cached assets until it updates.</p>
+      <p><strong>Coolify:</strong> same flow — New Resource → Public Repository → paste the repo URL → Build Pack: <em>Dockerfile</em> → Dockerfile location <code>Dockerfile</code> (or <code>Dockerfile.landing</code>) → set port to <code>80</code> → Deploy.</p>
+    </div>
+  </section>
+
+  <!-- Option C -->
+  <section class="st-section">
+    <div class="st-label"><h2>Option C — Manual build</h2></div>
+    <div class="st-body st-prose">
+      <p>Build the static files yourself and serve them from any host — nginx, Caddy, Apache, Netlify, Cloudflare Pages, etc.</p>
+      <p><strong>Requirements:</strong> Node.js 20+</p>
+      <div class="st-code"><pre><code><span class="c"># 1. Clone and install</span>
+git clone https://github.com/therealshxd/scalir
+cd scalir
+npm install
+
+<span class="c"># 2. Build the standalone app</span>
+npm run build:app
+<span class="c"># Output: dist-app/</span>
+
+<span class="c"># 3. Serve with any static server, e.g.:</span>
+npx serve dist-app</code></pre><button class="sc-btn sc-btn--secondary st-copy"><svg class="sc-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div>
+      <p>Copy <code>dist-app/</code> to your web server's document root. No server-side logic needed — it's a fully static site.</p>
+      <p><strong>nginx example</strong> — minimal config to serve from <code>/opt/scalir</code>:</p>
+      <div class="st-code"><pre><code>server {
+    listen 80;
+    root /opt/scalir;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}</code></pre><button class="sc-btn sc-btn--secondary st-copy"><svg class="sc-icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="st-section">
+    <div class="st-label"><h2>Self-hosting FAQ</h2></div>
+    <div class="st-body">
+      <div class="st-faq">
+        <details><summary><h3>How do I run a self-hosted image compressor with Docker?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Clone the repo and run docker compose up -d, or build the image straight from the Dockerfile. In a couple of minutes you have a self-hosted image compressor served by Nginx on your own server, with no accounts and no per-image limits.</p></details>
+        <details><summary><h3>Is the self-hosted version unlimited?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Yes. Unlike the hosted site, the self-hosted image optimiser has no soft per-session limit — process as many images as you like, as often as you like, entirely behind your own firewall.</p></details>
+        <details><summary><h3>Can I use it as a docker image compressor in my own pipeline?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Absolutely. Because it ships as a Docker image compressor you can run it on your own infrastructure behind a reverse proxy, or as an internal service your team points at — private, unlimited and with no external dependencies.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="st-close">
+    <p>If Scalir is useful to you, a short mention anywhere you like is all I ask.</p>
+    <a class="sc-btn sc-btn--primary" href="#">← Back to the tool</a>
+  </div>
+</main>
+
+<footer class="st-footer">
+  <div class="st-wrap">
+    <div class="st-footer-grid">
+      <div class="st-footer-about">
+        <a class="st-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+        <p>Scalir · private &amp; free · open source · no uploads</p>
+      </div>
+      <nav aria-label="Product pages"><p>Product</p><ul><li><a href="#">Features</a></li><li><a href="#">Roadmap</a></li><li><a href="#">Self-hosting</a></li><li><a href="#">Download</a></li><li><a href="#">About</a></li></ul></nav>
+      <nav aria-label="Convert pages"><p>Convert</p><ul><li><a href="#">HEIC to JPG</a></li><li><a href="#">WebP to JPG</a></li><li><a href="#">WebP to PNG</a></li><li><a href="#">PNG to WebP</a></li><li><a href="#">JPG to WebP</a></li></ul></nav>
+      <nav aria-label="Compress pages"><p>Compress</p><ul><li><a href="#">Compress JPEG</a></li><li><a href="#">Compress PNG</a></li><li><a href="#">Compress to 100KB</a></li></ul></nav>
+      <nav aria-label="Legal pages"><p>Legal</p><ul><li><a href="#">Privacy</a></li></ul></nav>
+    </div>
+    <div class="st-footer-base">
+      <span>Built by Shad · MIT licensed</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

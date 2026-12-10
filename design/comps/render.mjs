@@ -1,6 +1,7 @@
 // Renders the comps to PNG at 375, 768 and 1440 px wide (full page).
 // Run from apps/image-optimiser so `playwright` resolves:
 //   cd apps/image-optimiser && node ../../design/comps/render.mjs
+// Pass page names to render only those, e.g. `node ../../design/comps/render.mjs site-home site-landing`.
 // Set CHROMIUM_PATH if the Playwright-pinned browser build is not installed.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -9,7 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(DIR, 'png');
-const PAGES = ['embed-idle', 'embed-results', 'full-app'];
+const ALL = ['embed-idle', 'embed-results', 'full-app', 'site-home', 'site-landing', 'site-text', 'site-sections', 'site-motion'];
+const PAGES = process.argv.length > 2 ? process.argv.slice(2) : ALL;
 const WIDTHS = [375, 768, 1440];
 mkdirSync(OUT, { recursive: true });
 // Resolve playwright from the working directory (apps/image-optimiser), not from this file.

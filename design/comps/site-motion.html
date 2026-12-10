@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: site motion, the drop lands</title>
+<link rel="stylesheet" href="../../apps/image-optimiser/src/tool/ui/tokens.css">
+<link rel="stylesheet" href="comps.css">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* Annotated frame sequence for review only. Each frame is a schematic of the viewport. */
+  .mo { padding: var(--sc-space-2xl) 0; }
+  .mo h1 { margin: 0 0 var(--sc-space-xs); font-size: var(--sc-font-size-display); line-height: var(--sc-font-leading-tight); font-weight: var(--sc-font-weight-heavy); letter-spacing: var(--sc-font-tracking-display); }
+  .mo > .st-wrap > p { margin: 0 0 var(--sc-space-xl); color: var(--sc-text-muted); max-width: 70ch; }
+  .frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sc-space-xl); }
+  .frame figure { margin: 0; }
+  .vp { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--sc-border-control); border-radius: var(--sc-radius-lg); background: var(--sc-surface-ground); }
+  .vp .bar { position: absolute; inset: 0 0 auto; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--sc-site-header-bg); border-bottom: 1px solid var(--sc-site-header-border); font-weight: var(--sc-font-weight-bold); font-size: var(--sc-font-size-small); }
+  .vp .bar img { width: 18px; height: 18px; border-radius: 4px; }
+  .vp .bar .sp { margin-left: auto; color: var(--sc-text-muted); font-weight: var(--sc-font-weight-semibold); }
+  .ln { height: 8px; border-radius: 4px; background: var(--sc-surface-raised); margin: 0 0 10px; }
+  .ln.h { height: 14px; width: 38%; background: var(--sc-border-control); margin-bottom: 14px; }
+  .rule { border-top: 1px solid var(--sc-border-subtle); margin: 14px 0; }
+  .page { position: absolute; left: 16px; right: 16px; top: 52px; }
+  .panel { border: 1px solid var(--sc-border-subtle); background: var(--sc-panel-bg); border-radius: 12px; padding: 12px 14px; box-shadow: var(--sc-shadow-raised); }
+  .panel .q { font-size: var(--sc-font-size-small); font-weight: var(--sc-font-weight-semibold); margin-bottom: 8px; }
+  .pills { display: flex; gap: 6px; margin-bottom: 10px; }
+  .pills i { display: block; height: 18px; width: 54px; border-radius: 99px; border: 1px solid var(--sc-border-control); }
+  .pills i.on { background: var(--sc-action-primary); border-color: var(--sc-action-primary); }
+  .drop { border: 1px dashed var(--sc-border-control); border-radius: 10px; height: 92px; display: grid; place-items: center; font-weight: var(--sc-font-weight-bold); font-size: var(--sc-font-size-small); background: var(--sc-surface-sunken); }
+  .drop.on { border: 2px solid var(--sc-action-primary); background: var(--sc-surface-selected); }
+  .row { display: grid; grid-template-columns: 34px 1fr 56px 56px; gap: 8px; align-items: center; font-size: 12px; padding: 6px 0; border-top: 1px solid var(--sc-border-subtle); font-variant-numeric: tabular-nums; font-weight: var(--sc-font-weight-semibold); }
+  .row img { width: 34px; height: 24px; object-fit: cover; border-radius: 4px; }
+  .row .a { color: var(--sc-text-ok); text-align: right; } .row .b { color: var(--sc-text-muted); text-align: right; }
+  .row.ghost { opacity: .35; transform: translateY(6px); }
+  .tot { font-size: var(--sc-font-size-heading); font-weight: var(--sc-font-weight-bold); font-variant-numeric: tabular-nums; margin: 2px 0 8px; }
+  .tot span { color: var(--sc-text-ok); }
+  .mini-drop { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 72%; display: flex; gap: 12px; align-items: center; background: var(--sc-drop-bar-bg); border: 2px solid var(--sc-drop-bar-border); border-radius: 12px; padding: 10px 14px; box-shadow: var(--sc-shadow-overlay); font-size: var(--sc-font-size-small); }
+  .mini-drop b { font-size: var(--sc-font-size-body); }
+  .mini-drop .sc-icon { color: var(--sc-action-primary); }
+  .mini-drop.rising { transform: translate(-50%, 40%); opacity: .55; }
+  .arrow { position: absolute; right: 22px; top: 60px; bottom: 70px; width: 2px; background: var(--sc-action-primary); }
+  .arrow::before { content: ''; position: absolute; top: -2px; left: -6px; border: 7px solid transparent; border-bottom-color: var(--sc-action-primary); border-top: 0; }
+  .file { position: absolute; width: 46px; height: 34px; border-radius: 6px; box-shadow: var(--sc-shadow-overlay); border: 2px solid var(--sc-text-primary); }
+  .frame figcaption { margin-top: var(--sc-space-md); }
+  .frame figcaption b { display: block; font-size: var(--sc-font-size-lead); margin-bottom: var(--sc-space-2xs); }
+  .frame figcaption p { margin: 0 0 var(--sc-space-xs); color: var(--sc-text-muted); }
+  .frame figcaption code { font-family: var(--sc-code-font); font-size: 0.9em; color: var(--sc-text-primary); background: var(--sc-chip-bg); padding: 0 4px; border-radius: 4px; }
+  .rm { border-top: 1px solid var(--sc-border-subtle); padding-top: var(--sc-space-xs); }
+  @media (max-width: 767px) { .frames { grid-template-columns: minmax(0, 1fr); } .mo h1 { font-size: var(--sc-font-size-total); } }
+</style>
+</head>
+<body class="scalir-tool">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+</svg>
+<main class="mo">
+  <div class="st-wrap">
+    <h1>Site motion: the drop lands</h1>
+    <p>The one authored sequence on the site. A visitor deep in a page drags images in from their desktop; the page says where they will go, takes them back to the tool, and the tool's own statement plays. Everything else on the site moves only to report state. Durations are tokens; under reduced motion every one of them is 0 ms, and the scroll jumps.</p>
+    <div class="frames">
+      <div class="frame"><figure>
+        <div class="vp">
+          <div class="bar"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir<span class="sp">Open full app</span></div>
+          <div class="page"><div class="ln h"></div><div class="ln" style="width:92%"></div><div class="ln" style="width:84%"></div><div class="rule"></div><div class="ln h" style="width:30%"></div><div class="ln" style="width:88%"></div><div class="ln" style="width:70%"></div><div class="rule"></div><div class="ln" style="width:60%"></div></div>
+          <img class="file" src="../../apps/image-optimiser/samples/lake-autumn.jpg" alt="" style="right:-18px; top:120px; object-fit:cover">
+        </div>
+        <figcaption><b>1. Reading, tool out of view</b>
+          <p>The visitor is in the FAQ of a landing page. The App section is above, off screen. The header has gained its hairline (<code>border.subtle</code>, faded in over <code>duration.fast</code> once the page scrolls). Files are dragged in from the desktop.</p>
+          <p class="rm">Reduced motion: the hairline appears without a fade.</p></figcaption>
+      </figure></div>
+
+      <div class="frame"><figure>
+        <div class="vp">
+          <div class="bar"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir<span class="sp">Open full app</span></div>
+          <div class="page" style="opacity:.6"><div class="ln h"></div><div class="ln" style="width:92%"></div><div class="ln" style="width:84%"></div><div class="rule"></div><div class="ln h" style="width:30%"></div><div class="ln" style="width:88%"></div></div>
+          <div class="mini-drop"><svg class="sc-icon" aria-hidden="true"><use href="#i-upload"/></svg><span><b>Drop to start</b><br>They start shrinking the moment they land.</span></div>
+          <img class="file" src="../../apps/image-optimiser/samples/lake-autumn.jpg" alt="" style="left:46%; top:150px; object-fit:cover">
+        </div>
+        <figcaption><b>2. Drag enters the window: the drop bar rises</b>
+          <p>On the first <code>dragenter</code> carrying files, and only while the App section is out of view, a bar rises from the bottom edge: <code>translateY(100%)</code> to 0 and opacity 0 to 1 over <code>duration.base</code> with <code>easing.out</code>. It uses the tool's own words and the tool's drag-over colours (<code>drop-bar.*</code>: selected wash, 2 px cyan edge, <code>shadow.overlay</code>). The page itself does not dim or move. Leaving the window lowers it over <code>duration.fast</code>.</p>
+          <p class="rm">Reduced motion: the bar appears and disappears in place, no travel.</p></figcaption>
+      </figure></div>
+
+      <div class="frame"><figure>
+        <div class="vp">
+          <div class="bar"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir<span class="sp">Open full app</span></div>
+          <div class="page"><div class="panel"><div class="q">What are these images for?</div><div class="pills"><i class="on"></i><i></i><i></i><i></i><i></i></div><div class="drop on">Drop to start</div></div></div>
+          <div class="arrow"></div>
+          <div class="mini-drop rising"><span><b>Drop to start</b></span></div>
+        </div>
+        <figcaption><b>3. The drop: back to the tool</b>
+          <p>The tool takes the files (it listens for drops anywhere on the page). When its <code>track('images-added')</code> callback fires and the App section is out of view, the site scrolls it into view: <code>scrollIntoView({ block: 'start' })</code>, smooth, landing under the header thanks to <code>scroll-padding-top</code> (<code>size.site-header</code> + <code>space.md</code>). The bar lowers over <code>duration.fast</code> as the scroll starts. Focus is not moved: the tool's status line is already a polite live region, so screen reader users hear the run without losing their place.</p>
+          <p class="rm">Reduced motion: the scroll is instant (<code>behavior: 'auto'</code>).</p></figcaption>
+      </figure></div>
+
+      <div class="frame"><figure>
+        <div class="vp">
+          <div class="bar"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir<span class="sp">Open full app</span></div>
+          <div class="page"><div class="panel">
+            <div class="q" style="color:var(--sc-text-muted); font-weight:400">Working on 4 of 4, on your device</div>
+            <div class="tot">3.66 MB <small style="font-size:14px; color:var(--sc-text-muted); font-weight:400">to</small> <span>1.42 MB</span></div>
+            <div class="row"><img src="../../apps/image-optimiser/samples/lake-autumn.jpg" alt=""><span>scaled_lake-autumn.webp</span><span class="b">1.77 MB</span><span class="a">418 KB</span></div>
+            <div class="row"><img src="../../apps/image-optimiser/samples/konigssee.jpg" alt=""><span>scaled_konigssee.webp</span><span class="b">741 KB</span><span class="a">179 KB</span></div>
+            <div class="row ghost"><img src="../../apps/image-optimiser/samples/product-cutout.png" alt="" style="object-fit:contain"><span>scaled_product-cutout.webp</span><span class="b">292 KB</span><span class="a"></span></div>
+          </div></div>
+        </div>
+        <figcaption><b>4. The statement plays (the tool's own motion)</b>
+          <p>Rows arrive as each file lands (6 px rise and fade, <code>duration.base</code>), bars fill and settle to green (<code>duration.slow</code>), and the total counts down to its new value (<code>duration.count</code>, <code>easing.out</code>). The site adds nothing here: it got the visitor to the statement.</p>
+          <p class="rm">Reduced motion: rows appear, bars jump, the total shows its final value. The status line still announces the final total.</p></figcaption>
+      </figure></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

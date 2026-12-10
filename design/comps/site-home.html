@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: scalir.org home</title>
+<link rel="stylesheet" href="../../apps/image-optimiser/src/tool/ui/tokens.css">
+<link rel="stylesheet" href="comps.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="scalir-tool">
+<!-- Copy is today's, word for word (apps/image-optimiser/src/lib/Home.svelte, seo.ts HOME_FAQ,
+     Footer.svelte). The tool is shown one tap after "Try with sample photos": the figures are the
+     engine's real output on the four bundled samples with the Smallest goal, run 2026-12-10. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="m8 10-2 2 2 2"/><path d="m16 10 2 2-2 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+  <symbol id="i-lr" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5"/><path d="m15 7 5 5-5 5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+</svg>
+
+<a class="sc-vh" href="#main">Skip to content</a>
+<header class="st-header">
+  <div class="st-wrap">
+    <a class="st-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+    <nav class="st-nav" aria-label="Main">
+      <a href="#" aria-current="page">Image optimiser</a>
+      <a href="#">PDF compressor <span class="sc-badge sc-badge--soon">Soon</span></a>
+      <a href="#">Features</a>
+      <a href="#">Roadmap</a>
+      <a href="#">Download</a>
+    </nav>
+    <div class="st-header-actions">
+      <a class="sc-btn sc-btn--secondary" href="#">Open full app<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+      <button class="sc-btn sc-btn--secondary sc-btn--icon st-menu-btn" aria-expanded="false" aria-label="Menu"><svg class="sc-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="st-wrap">
+  <section class="st-intro st-intro--home">
+    <div class="st-intro-grid">
+      <h1>Free Bulk Image Compressor — Scalir</h1>
+      <p class="st-lead">
+        Scalir is a free <strong>bulk image compressor</strong> and <strong>image optimiser</strong> —
+        compress images online, resize and convert in bulk without uploading a thing. JPG, PNG, WebP,
+        AVIF and more, no sign-up and completely private. It's a free image optimizer that runs entirely
+        in your browser, so every image is processed on your own device.
+      </p>
+    </div>
+  </section>
+
+  <!-- App section: the tool, results state after one tap on "Try with sample photos" -->
+  <div class="st-app">
+    <div class="sc-embed" id="tool">
+      <section class="sc-panel" aria-label="Scalir image optimiser">
+        <div class="sc-band">
+          <p class="sc-question" id="q">What are these images for?</p>
+          <div class="sc-pills" role="group" aria-labelledby="q">
+            <button class="sc-pill" aria-pressed="false">Website</button>
+            <button class="sc-pill" aria-pressed="false">Email</button>
+            <button class="sc-pill" aria-pressed="false">Social</button>
+            <button class="sc-pill" aria-pressed="true">Smallest</button>
+            <button class="sc-pill" aria-pressed="false">Best quality</button>
+          </div>
+          <p class="sc-recipe"><strong>Smallest.</strong> Up to 1000 px, under 0.5 MB each, saved as WebP.</p>
+        </div>
+
+        <div class="sc-band">
+          <div class="sc-results-head">
+            <div aria-live="polite">
+              <p class="sc-status">4 images done, 77% smaller in total</p>
+              <p class="sc-total">3.66 MB <span class="sc-to">to</span> <span class="sc-ok">0.85 MB</span></p>
+            </div>
+            <div class="sc-head-actions">
+              <button class="sc-btn sc-btn--secondary"><svg class="sc-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add more</button>
+              <button class="sc-btn sc-btn--primary"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg>Download all (ZIP)</button>
+            </div>
+          </div>
+
+          <div class="sc-ledger" role="table" aria-label="Results">
+            <div class="sc-lrow sc-lrow--head" role="row">
+              <span role="columnheader">File</span>
+              <span role="columnheader" class="sc-num">Before</span>
+              <span role="columnheader" class="sc-num">After</span>
+              <span role="columnheader" class="sc-num sc-saved">Saved</span>
+              <span role="columnheader" class="sc-vh">Actions</span>
+            </div>
+
+            <div class="sc-lrow" role="row">
+              <div class="sc-file" role="cell"><img class="sc-thumb" src="../../apps/image-optimiser/samples/lake-autumn.jpg" alt=""><div class="sc-name"><b>scaled_lake-autumn.webp</b><span class="sc-small sc-muted">lake-autumn.jpg, <span class="sc-fig">3600 × 2400</span> to <span class="sc-fig">1000 × 667</span></span></div></div>
+              <span role="cell" class="sc-num sc-fig sc-before">1.77 MB</span>
+              <span role="cell" class="sc-num sc-after"><span class="sc-fig">418 KB</span><span class="sc-after-pct sc-fig">77% smaller</span></span>
+              <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">77% smaller</span></span>
+              <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_lake-autumn.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_lake-autumn.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+              <p class="sc-compact-figs sc-fig"><span class="sc-before">1.77 MB</span> to <span class="sc-after">418 KB</span>, 77% smaller</p>
+            </div>
+
+            <div class="sc-lrow" role="row">
+              <div class="sc-file" role="cell"><img class="sc-thumb" src="../../apps/image-optimiser/samples/konigssee.jpg" alt=""><div class="sc-name"><b>scaled_konigssee.webp</b><span class="sc-small sc-muted">konigssee.jpg, <span class="sc-fig">3000 × 1462</span> to <span class="sc-fig">1000 × 487</span></span></div></div>
+              <span role="cell" class="sc-num sc-fig sc-before">741 KB</span>
+              <span role="cell" class="sc-num sc-after"><span class="sc-fig">179 KB</span><span class="sc-after-pct sc-fig">76% smaller</span></span>
+              <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">76% smaller</span></span>
+              <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_konigssee.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_konigssee.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+              <p class="sc-compact-figs sc-fig"><span class="sc-before">741 KB</span> to <span class="sc-after">179 KB</span>, 76% smaller</p>
+            </div>
+
+            <div class="sc-lrow" role="row">
+              <div class="sc-file" role="cell"><img class="sc-thumb sc-thumb--alpha" src="../../apps/image-optimiser/samples/product-cutout.png" alt=""><div class="sc-name"><b>scaled_product-cutout.webp</b><span class="sc-small sc-muted">product-cutout.png, <span class="sc-fig">700 × 760</span>, transparency kept</span></div></div>
+              <span role="cell" class="sc-num sc-fig sc-before">292 KB</span>
+              <span role="cell" class="sc-num sc-after"><span class="sc-fig">34 KB</span><span class="sc-after-pct sc-fig">88% smaller</span></span>
+              <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">88% smaller</span></span>
+              <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_product-cutout.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_product-cutout.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+              <p class="sc-compact-figs sc-fig"><span class="sc-before">292 KB</span> to <span class="sc-after">34 KB</span>, 88% smaller</p>
+            </div>
+
+            <div class="sc-lrow" role="row">
+              <div class="sc-file" role="cell"><img class="sc-thumb" src="img/portrait-preview.jpg" alt="" style="object-position: 50% 30%"><div class="sc-name"><b>scaled_portrait.webp</b><span class="sc-small sc-muted">portrait.heic, <span class="sc-fig">1400 × 2100</span> to <span class="sc-fig">667 × 1000</span></span></div></div>
+              <span role="cell" class="sc-num sc-fig sc-before">903 KB</span>
+              <span role="cell" class="sc-num sc-after"><span class="sc-fig">235 KB</span><span class="sc-after-pct sc-fig">74% smaller</span></span>
+              <span role="cell" class="sc-num sc-saved"><span class="sc-badge sc-badge--ok">74% smaller</span></span>
+              <div role="cell" class="sc-row-actions"><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Compare scaled_portrait.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-compare"/></svg><span class="sc-btn-label">Compare</span></button><button class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Download scaled_portrait.webp"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg><span class="sc-btn-label">Download</span></button></div>
+              <p class="sc-compact-figs sc-fig"><span class="sc-before">903 KB</span> to <span class="sc-after">235 KB</span>, 74% smaller</p>
+            </div>
+
+            <div class="sc-lrow sc-lrow--total" role="row">
+              <span role="cell">Total, 4 images</span>
+              <span role="cell" class="sc-num sc-fig sc-before">3.66 MB</span>
+              <span role="cell" class="sc-num sc-after"><span class="sc-fig">0.85 MB</span><span class="sc-after-pct sc-fig">77% smaller</span></span>
+              <span role="cell" class="sc-num sc-saved sc-fig sc-ok">77% smaller</span>
+              <span role="cell"></span>
+              <p class="sc-compact-figs sc-fig"><span class="sc-before">3.66 MB</span> to <span class="sc-after">0.85 MB</span>, 77% smaller</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sc-band sc-band--sunken sc-footer">
+          <div class="sc-footer-group">
+            <span class="sc-label" id="save-as">Save as</span>
+            <div class="sc-seg-scroll">
+              <div class="sc-seg" role="group" aria-labelledby="save-as">
+                <button aria-pressed="false">Auto</button>
+                <button aria-pressed="false">JPG</button>
+                <button aria-pressed="false">PNG</button>
+                <button aria-pressed="true">WebP</button>
+                <button aria-pressed="false">AVIF</button>
+              </div>
+            </div>
+            <button class="sc-quiet" aria-expanded="false">Fine-tune<svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          </div>
+          <div class="sc-footer-group">
+            <span class="sc-private sc-small"><span class="sc-dot"></span>0 bytes uploaded</span>
+            <a class="sc-quiet" href="#">Open full app<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Steps (today they sit in the hero, without a heading of their own) -->
+  <section class="st-section st-section--flush" aria-label="How it works">
+    <ol class="st-steps">
+      <li><span class="st-step-n">1</span><h2>Add your images</h2><p>Drop in the images you want to compress, or choose a whole folder — JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF or BMP.</p></li>
+      <li><span class="st-step-n">2</span><h2>Pick a preset or tweak</h2><p>Start from a preset like Tiny or Web optimized, then fine-tune size, quality and output format if you need to.</p></li>
+      <li><span class="st-step-n">3</span><h2>Compress</h2><p>Hit Optimise — everything runs locally on your device across all your CPU cores. Nothing is uploaded.</p></li>
+      <li><span class="st-step-n">4</span><h2>Save your files</h2><p>Download them all as a .zip, or save straight to a folder on your computer.</p></li>
+    </ol>
+  </section>
+
+  <!-- Text with image: the proof -->
+  <section class="st-section">
+    <div class="st-label">
+      <h2>Why Scalir is a private, in-browser image compressor</h2>
+      <p>Compress images in your browser — nothing uploaded, nothing to install</p>
+    </div>
+    <div class="st-body">
+      <figure class="st-figure">
+        <div class="st-proof">
+          <img src="../../apps/image-optimiser/samples/lake-autumn.jpg" alt="Before and after bulk image compression showing a smaller file size at the same quality">
+          <img class="st-after" src="../../apps/image-optimiser/samples/lake-autumn.jpg" alt="">
+          <span class="sc-divider" aria-hidden="true"></span>
+          <span class="sc-handle" aria-hidden="true"><svg class="sc-icon" aria-hidden="true"><use href="#i-lr"/></svg></span>
+          <span class="sc-tag sc-tag--before">Original, <span class="sc-fig">1.77 MB</span></span>
+          <span class="sc-tag sc-tag--after">WebP, <span class="sc-fig">418 KB</span></span>
+        </div>
+        <figcaption>Same photo, a fraction of the size — compressed on your own device, nothing uploaded.</figcaption>
+      </figure>
+      <div class="st-prose">
+        <p>
+          Most image tools upload your files to a server to process them. Scalir doesn't. It's a
+          <strong>private image compressor</strong> that runs entirely in your browser — an image
+          compressor with no upload step at all. You compress images in your browser, and your
+          originals never leave your device.
+        </p>
+        <p>
+          That local-first approach is also fast: with no upload or download round-trip, you can
+          reduce image file size and shrink image size online the instant you drop files in — and it
+          keeps working offline once loaded.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature cards -->
+  <section class="st-section">
+    <div class="st-label">
+      <h2>A free image optimiser that respects your privacy</h2>
+      <p>An online image optimiser for bulk compression, resizing and conversion — 100% in your browser</p>
+    </div>
+    <div class="st-body st-features">
+      <div class="st-feature"><h3>Bulk image compression</h3><p>Compress hundreds of images at once. Scalir uses all your CPU cores in parallel, so large batches finish fast — with no per-image limits when you self-host.</p></div>
+      <div class="st-feature"><h3>Smart resizing</h3><p>Cap the longest side with high-quality Lanczos3 resampling, or <a href="#">resize images online</a> by exact width, height or percentage. Aspect ratio is always kept and images are never cropped or upscaled.</p></div>
+      <div class="st-feature"><h3>Modern formats — WebP &amp; AVIF</h3><p>Convert JPG and PNG to WebP or AVIF for the smallest possible web-ready files, or keep your original format. Bring in iPhone photos too and <a href="#">convert HEIC to JPG</a> or WebP — mix any inputs in one batch.</p></div>
+      <div class="st-feature"><h3>Private — nothing uploaded</h3><p>Every image is decoded, resized and compressed on your own device. Nothing is ever uploaded, and EXIF/GPS metadata is stripped on export.</p></div>
+      <div class="st-feature"><h3>Free &amp; open source</h3><p>No accounts, no watermarks, no paywall. Scalir is MIT-licensed and you can <a href="#">self-host it with Docker</a> for unlimited use behind your firewall.</p></div>
+      <div class="st-feature"><h3>Works offline</h3><p>Install Scalir as a PWA or run the <a href="#">desktop image compressor</a> for Windows and Linux. Once loaded it works fully offline — fast image compression with no browser tab required.</p></div>
+    </div>
+  </section>
+
+  <!-- Formats -->
+  <section class="st-section">
+    <div class="st-label">
+      <h2>Supported formats</h2>
+      <p>Bring almost anything in; export a clean, web-ready format</p>
+    </div>
+    <div class="st-body">
+      <div class="st-formats">
+        <div class="st-format-row"><b>Input</b><ul class="st-chips"><li>JPG / JPEG</li><li>PNG</li><li>WebP</li><li>AVIF</li><li>HEIC / HEIF</li><li>GIF</li><li>TIFF</li><li>BMP</li></ul></div>
+        <div class="st-format-row"><b>Output</b><ul class="st-chips"><li>JPEG</li><li>PNG</li><li>WebP</li><li>AVIF</li><li class="is-quiet">Auto or forced</li></ul></div>
+      </div>
+      <p class="st-fine">Animated GIFs use the first frame. <a href="#">See all features &amp; tech →</a></p>
+    </div>
+  </section>
+
+  <!-- Text, with a button -->
+  <section class="st-section">
+    <div class="st-label">
+      <h2>Host it yourself</h2>
+      <p>Private, self-hosted bulk image optimisation</p>
+    </div>
+    <div class="st-body st-prose">
+      <p>
+        Scalir is completely free with no image limits. Self-host it with Docker in minutes to run bulk
+        image compression internally, behind your firewall, or as part of your own pipeline — no external
+        dependencies and no data ever leaving your network.
+      </p>
+      <div class="st-actions"><a class="sc-btn sc-btn--secondary" href="#">Deploy with Docker</a></div>
+    </div>
+  </section>
+
+  <section class="st-section">
+    <div class="st-label">
+      <h2>Local installation</h2>
+      <p>Fast, offline image optimisation on your machine</p>
+    </div>
+    <div class="st-body st-prose">
+      <p>
+        Prefer to keep everything local? Install the desktop app for Windows or Linux, or run it with
+        Docker on your own machine. Scalir was built as a local-first tool for speed — optimise images
+        offline, with no browser tab required.
+      </p>
+      <div class="st-actions"><a class="sc-btn sc-btn--secondary" href="#">Setup locally</a></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="st-section">
+    <div class="st-label">
+      <h2>Frequently asked questions</h2>
+      <p>Quick answers about compressing images with Scalir</p>
+    </div>
+    <div class="st-body">
+      <div class="st-faq">
+        <details open><summary><h3>Is Scalir free?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Yes — Scalir is completely free and open source under the MIT license. There are no accounts, no watermarks and no paid tier. Self-host it for unlimited use.</p></details>
+        <details><summary><h3>How do I compress images online for free?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Drop your images onto Scalir, pick a preset and hit Optimise. It's a free image compressor that runs in your browser, so there's nothing to install, no sign-up and nothing to pay for.</p></details>
+        <details><summary><h3>Are my images uploaded to a server?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>No. Every image is compressed, resized and converted entirely in your browser, on your own device. Nothing is ever uploaded, so your images stay completely private.</p></details>
+        <details><summary><h3>Can I compress images without uploading them?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Yes. Scalir is a private image compressor — every file is processed on your own device and nothing is ever uploaded, so you can compress images without uploading them anywhere.</p></details>
+        <details><summary><h3>What image formats can I compress?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>You can bring in JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, TIFF and BMP, and export to JPEG, PNG, WebP or AVIF — automatically or forced to a format you choose.</p></details>
+        <details><summary><h3>Can I compress images in bulk?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Yes. Scalir is built for bulk image compression — drop in a whole folder and it processes everything in parallel across your CPU cores, then hands back a ZIP or saves to a folder.</p></details>
+        <details><summary><h3>How much can I reduce image file size?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Presets range from around 40% to 85% smaller. You can also shrink image size to a specific target file size — for example under 1 MB — while keeping quality high.</p></details>
+        <details><summary><h3>Does it work offline?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Yes. Scalir is an installable PWA and has a desktop app for Windows and Linux. After the first load it works fully offline.</p></details>
+        <details><summary><h3>Is there a file-size or image limit?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>The hosted app has a small soft per-session limit as a gentle nudge. The self-hosted and desktop builds are completely unlimited.</p></details>
+      </div>
+      <div class="st-actions">
+        <a class="sc-btn sc-btn--primary" href="#tool">Compress images now</a>
+        <a class="sc-btn sc-btn--secondary" href="#">Explore all features</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="st-footer">
+  <div class="st-wrap">
+    <div class="st-footer-grid">
+      <div class="st-footer-about">
+        <a class="st-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+        <p>Scalir · private &amp; free · open source · no uploads</p>
+      </div>
+      <nav aria-label="Product pages"><p>Product</p><ul><li><a href="#">Features</a></li><li><a href="#">Roadmap</a></li><li><a href="#">Self-hosting</a></li><li><a href="#">Download</a></li><li><a href="#">About</a></li></ul></nav>
+      <nav aria-label="Convert pages"><p>Convert</p><ul><li><a href="#">HEIC to JPG</a></li><li><a href="#">WebP to JPG</a></li><li><a href="#">WebP to PNG</a></li><li><a href="#">PNG to WebP</a></li><li><a href="#">JPG to WebP</a></li></ul></nav>
+      <nav aria-label="Compress pages"><p>Compress</p><ul><li><a href="#">Compress JPEG</a></li><li><a href="#">Compress PNG</a></li><li><a href="#">Compress to 100KB</a></li></ul></nav>
+      <nav aria-label="Legal pages"><p>Legal</p><ul><li><a href="#">Privacy</a></li></ul></nav>
+    </div>
+    <div class="st-footer-base">
+      <span>Built by Shad · MIT licensed</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: scalir.org/convert/heic-to-jpg</title>
+<link rel="stylesheet" href="../../apps/image-optimiser/src/tool/ui/tokens.css">
+<link rel="stylesheet" href="comps.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="scalir-tool">
+<!-- Copy is today's, word for word (src/lib/landing/content.ts 'convert-heic-to-jpg', routes.data.js,
+     Footer.svelte). The tool is idle, mounted with goal Best quality and format JPG. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="m8 10-2 2 2 2"/><path d="m16 10 2 2-2 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+  <symbol id="i-lr" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5"/><path d="m15 7 5 5-5 5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+</svg>
+
+<a class="sc-vh" href="#main">Skip to content</a>
+<header class="st-header">
+  <div class="st-wrap">
+    <a class="st-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+    <nav class="st-nav" aria-label="Main">
+      <a href="#" aria-current="true">Image optimiser</a>
+      <a href="#">PDF compressor <span class="sc-badge sc-badge--soon">Soon</span></a>
+      <a href="#">Features</a>
+      <a href="#">Roadmap</a>
+      <a href="#">Download</a>
+    </nav>
+    <div class="st-header-actions">
+      <a class="sc-btn sc-btn--secondary" href="#">Open full app<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+      <button class="sc-btn sc-btn--secondary sc-btn--icon st-menu-btn" aria-expanded="false" aria-label="Menu"><svg class="sc-icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="st-wrap">
+  <section class="st-intro st-intro--landing">
+    <nav class="st-crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg><span aria-current="page">HEIC to JPG</span></nav>
+    <div class="st-intro-grid">
+      <h1>Convert HEIC to JPG — iPhone photos, opened everywhere</h1>
+      <p class="st-lead">Your iPhone shoots HEIC to save space, and then Windows, an older editor or a web form shrugs at the file. Scalir turns HEIC into JPG on your own device: drag in a single photo or an entire camera roll and universally compatible JPGs come back in seconds. Nothing installs, nothing uploads — family photos and private pictures never leave your computer.</p>
+    </div>
+  </section>
+
+  <!-- App section: goal Best quality, format JPG, with the page's tool note -->
+  <div class="st-app">
+    <p class="st-app-note">Preconfigured for HEIC → JPG at full size — tweak anything below.</p>
+    <div class="sc-embed" id="tool">
+      <section class="sc-panel" aria-label="Scalir image optimiser">
+        <div class="sc-band">
+          <p class="sc-question" id="q">What are these images for?</p>
+          <div class="sc-pills" role="group" aria-labelledby="q">
+            <button class="sc-pill" aria-pressed="false">Website</button>
+            <button class="sc-pill" aria-pressed="false">Email</button>
+            <button class="sc-pill" aria-pressed="false">Social</button>
+            <button class="sc-pill" aria-pressed="false">Smallest</button>
+            <button class="sc-pill" aria-pressed="true">Best quality</button>
+          </div>
+          <p class="sc-recipe"><strong>Best quality.</strong> Up to 3000 px, under 3 MB each, saved as JPG.</p>
+        </div>
+        <div class="sc-band">
+          <div class="sc-drop">
+            <svg class="sc-icon" aria-hidden="true"><use href="#i-upload"/></svg>
+            <h2>Drop images anywhere on this page</h2>
+            <p class="sc-muted">They start shrinking the moment they land.</p>
+            <div class="sc-drop-actions">
+              <label class="sc-btn sc-btn--primary sc-btn--lg">Choose files<input type="file" multiple hidden></label>
+              <button class="sc-btn sc-btn--secondary sc-btn--lg"><svg class="sc-icon" aria-hidden="true"><use href="#i-folder"/></svg>Choose folder…</button>
+              <button class="sc-btn sc-btn--secondary sc-btn--lg">Try with sample photos</button>
+            </div>
+            <p class="sc-small sc-muted">JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP</p>
+          </div>
+        </div>
+        <div class="sc-band sc-band--sunken sc-footer">
+          <div class="sc-footer-group">
+            <span class="sc-label" id="save-as">Save as</span>
+            <div class="sc-seg-scroll">
+              <div class="sc-seg" role="group" aria-labelledby="save-as">
+                <button aria-pressed="false">Auto</button>
+                <button aria-pressed="true">JPG</button>
+                <button aria-pressed="false">PNG</button>
+                <button aria-pressed="false">WebP</button>
+                <button aria-pressed="false">AVIF</button>
+              </div>
+            </div>
+            <button class="sc-quiet" aria-expanded="false">Fine-tune<svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          </div>
+          <div class="sc-footer-group">
+            <span class="sc-private sc-small"><span class="sc-dot"></span>0 bytes uploaded</span>
+            <a class="sc-quiet" href="#">Open full app<svg class="sc-icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Steps -->
+  <section class="st-section">
+    <div class="st-label"><h2>From camera roll to JPG in three steps</h2></div>
+    <div class="st-body">
+      <ol class="st-steps">
+        <li><span class="st-step-n">1</span><h3>Add your iPhone photos</h3><p>AirDrop, cable or cloud folder — get the HEICs onto your computer, then drag them in. Bursts, screenshots and Live Photo stills all decode.</p></li>
+        <li><span class="st-step-n">2</span><h3>Convert the lot</h3><p>JPEG output at the original resolution is already selected. One click converts the whole batch in parallel, on your own CPU.</p></li>
+        <li><span class="st-step-n">3</span><h3>Save or share</h3><p>Download photos one by one, as a single ZIP, or straight into a folder — ready for Windows, old editors and every upload form.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Fact table -->
+  <section class="st-section">
+    <div class="st-label"><h2>HEIC vs JPG at a glance</h2></div>
+    <div class="st-body st-table-wrap">
+      <table class="st-table">
+        <thead><tr><th><span class="sc-vh">Property</span></th><th scope="col">HEIC</th><th scope="col">JPG</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Made by</th><td>Apple (default since iOS 11)</td><td>Everyone — the universal standard</td></tr>
+          <tr><th scope="row">Opens on</th><td>Apple devices; Windows only with extensions</td><td>Every device, browser and app</td></tr>
+          <tr><th scope="row">File size</th><td>Smaller at the same quality</td><td>Larger, but compatible everywhere</td></tr>
+          <tr><th scope="row">Best for</th><td>Storing photos on your phone</td><td>Sharing, uploading and editing</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Text -->
+  <section class="st-section">
+    <div class="st-label"><h2>Why iPhones shoot HEIC — and when JPG wins</h2></div>
+    <div class="st-body st-prose">
+      <p>HEIC packs the same photo into roughly half the space of JPEG, which is exactly what a phone with a full camera roll wants. The trouble starts off-device: Windows often demands paid codecs, older versions of Photoshop and Lightroom refuse the format, and countless job portals, printing services and CMS uploaders only accept JPG or PNG.</p>
+      <p>Most "HEIC converter" sites work by uploading your photos to their server first. Scalir never does — the HEIC decoder is WebAssembly running in your browser, so the conversion is private by construction, and EXIF metadata (including GPS location) is stripped from the JPGs it produces.</p>
+    </div>
+  </section>
+
+  <section class="st-section">
+    <div class="st-label"><h2>Prefer JPG straight from the camera?</h2></div>
+    <div class="st-body st-prose">
+      <p>If you would rather not convert at all, your iPhone can shoot JPG natively: Settings → Camera → Formats → "Most Compatible". The trade-off is photos that take roughly twice the storage — which is why many people keep HEIC on the phone and convert on demand instead.</p>
+    </div>
+  </section>
+
+  <!-- Cross links -->
+  <section class="st-section">
+    <div class="st-label"><h2>Related tools</h2></div>
+    <div class="st-body">
+      <ul class="st-xlinks">
+        <li><a href="#"><b>Compress JPEG</b><span>Get the converted photos under a size limit.</span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+        <li><a href="#"><b>Compress to 100KB</b><span>iPhone photo → form-ready upload.</span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+        <li><a href="#"><b>Desktop app</b><span>Convert HEIC offline on Windows and Linux.</span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+        <li><a href="#"><b>All features</b><span>Resize, target-size compression and more.</span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ, with today's call to action above it -->
+  <section class="st-section">
+    <div class="st-label">
+      <h2>Frequently asked questions</h2>
+      <div class="st-actions"><a class="sc-btn sc-btn--primary" href="#tool">Try it now — free &amp; private</a></div>
+    </div>
+    <div class="st-body">
+      <div class="st-faq">
+        <details open><summary><h3>Why are my iPhone photos HEIC?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Since iOS 11, iPhones default to HEIC (High Efficiency Image Container) because it stores the same photo in roughly half the space of JPEG. You can change the default under Settings → Camera → Formats, but converting only when you need JPG keeps the storage benefit.</p></details>
+        <details><summary><h3>Does converting HEIC to JPG lose quality?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>JPEG is a lossy format, but Scalir converts at quality 95 and full resolution by default, so the difference is invisible in normal use. You can check any photo in the before/after preview and adjust quality per image.</p></details>
+        <details><summary><h3>Can I convert a whole folder of HEIC files at once?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Yes. Scalir is a bulk converter: drop in hundreds of HEIC photos or pick a folder, and they are converted in parallel across your CPU cores, then downloaded as a ZIP or saved straight to a folder.</p></details>
+        <details><summary><h3>Do my HEIC photos get uploaded anywhere?</h3><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>No. The HEIC decoder runs in your browser via WebAssembly, so photos are converted on your own device and nothing is ever uploaded. The site even works offline once it has loaded.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="st-footer">
+  <div class="st-wrap">
+    <div class="st-footer-grid">
+      <div class="st-footer-about">
+        <a class="st-brand" href="#"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+        <p>Scalir · private &amp; free · open source · no uploads</p>
+      </div>
+      <nav aria-label="Product pages"><p>Product</p><ul><li><a href="#">Features</a></li><li><a href="#">Roadmap</a></li><li><a href="#">Self-hosting</a></li><li><a href="#">Download</a></li><li><a href="#">About</a></li></ul></nav>
+      <nav aria-label="Convert pages"><p>Convert</p><ul><li><a href="#">HEIC to JPG</a></li><li><a href="#">WebP to JPG</a></li><li><a href="#">WebP to PNG</a></li><li><a href="#">PNG to WebP</a></li><li><a href="#">JPG to WebP</a></li></ul></nav>
+      <nav aria-label="Compress pages"><p>Compress</p><ul><li><a href="#">Compress JPEG</a></li><li><a href="#">Compress PNG</a></li><li><a href="#">Compress to 100KB</a></li></ul></nav>
+      <nav aria-label="Legal pages"><p>Legal</p><ul><li><a href="#">Privacy</a></li></ul></nav>
+    </div>
+    <div class="st-footer-base">
+      <span>Built by Shad · MIT licensed</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

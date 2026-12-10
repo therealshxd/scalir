@@ -66,6 +66,17 @@ typography:
     fontSize: "2rem"
     fontWeight: 700
     lineHeight: 1.25
+  hero:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "3.5rem"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  code:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
 rounded:
   sm: "6px"
   md: "10px"
@@ -82,6 +93,7 @@ spacing:
   xl: "32px"
   2xl: "48px"
   3xl: "64px"
+  4xl: "96px"
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
@@ -228,7 +240,23 @@ Checked by `apps/image-optimiser/test/tokens.test.ts`, which reads the table bet
 below and computes each ratio from `design/tokens.json`.
 
 **Format** (keep it parseable): one Markdown table between `<!-- contrast-pairs:start -->` and
-`<!-- contrast-pairs:end -->`; columns Foreground, Background, Kind, Use; the first two cells are
+`| `site-header.text` | `site-header.bg` | text | Site nav links |
+| `site-header.text-current` | `site-header.bg` | text | The current nav link |
+| `site-header.current-bar` | `site-header.bg` | boundary | The 2 px bar under the current nav link |
+| `site-footer.title` | `site-footer.bg` | text | Footer column titles |
+| `site-footer.link` | `site-footer.bg` | text | Footer links |
+| `text.link-hover` | `surface.sunken` | text | Hovered footer link |
+| `text.link-hover` | `surface.ground` | text | Hovered link on the page |
+| `code.text` | `code.bg` | text | Code blocks |
+| `code.comment` | `code.bg` | text | Comments in code blocks |
+| `chip.text` | `chip.bg` | text | Format chips, inline code |
+| `note.text` | `note.bg` | text | Note section |
+| `note.icon` | `note.bg` | boundary | The note's info icon |
+| `badge.progress.text` | `badge.progress.bg` | text | Roadmap "In progress" badge |
+| `drop-bar.text` | `drop-bar.bg` | text | The drop bar |
+| `drop-bar.border` | `surface.ground` | boundary | The drop bar's edge |
+| `text.muted` | `card.bg` | text | Download card metadata |
+<!-- contrast-pairs:end -->`; columns Foreground, Background, Kind, Use; the first two cells are
 tier-less token paths in backticks (semantic, else component; both must be opaque colours); Kind is
 `text` (4.5:1), `large text` (3:1, 24 px and up, or 18.66 px bold and up) or `boundary` (3:1, control
 edges, focus rings and state graphics). Every semantic `text.*` colour except `text.disabled` must
@@ -328,14 +356,16 @@ One 34 KB file is the whole type budget.
 
 | Role | Token | Size | Weight | Line height | Use |
 |---|---|---|---|---|---|
-| Display | `font.size.display` | 44 px (2.75rem), 32 px under 600 px | 800 | 1.1, tracking -0.02em | Landing h1 only (Plan 2). Never inside the tool. |
+| Hero | `font.size.hero` | 56 px (3.5rem) from 1024 px; 44 px, then 32 px under 600 px | 800 | 1.1, tracking -0.02em | The h1 on Home and landing pages (site only). Never inside the tool. |
+| Display | `font.size.display` | 44 px (2.75rem), 32 px under 600 px | 800 | 1.1, tracking -0.02em | The h1 on text pages (site only). Never inside the tool. |
 | Heading | `font.size.heading` | 24 px (1.5rem) | 700 | 1.25 | Drop zone heading, landing h2 |
 | Title | `font.size.title` | 20 px (1.25rem) | 700 | 1.25 | The two dialog titles: the embed's compare dialog (`ui/Compare.svelte`) and "Clear the queue?" (`full/QueuePane.svelte`) |
 | Lead | `font.size.lead` | 18 px (1.125rem) | 600 | 1.5 | "What are these images for?", landing lead (400) |
 | Body | `font.size.body` | 16 px (1rem) | 400; 600 for names and labels | 1.5 | Everything read, every control |
 | Small | `font.size.small` | 14 px (0.875rem) | 400 to 600 | 1.45, tracking 0.01em | Metadata, badges, the format list, summaries. Never prose. |
 | Figures | `font.family.text` with `tabular-nums` | 16 or 14 px | 600 | 1.25 | Sizes, dimensions, percentages, numeric inputs |
-| Total | `font.size.total` | 32 px (2rem) | 700, `tabular-nums` | 1.25 | The running total |
+| Total | `font.size.total` | 32 px (2rem) | 700, `tabular-nums` | 1.25 | The running total; step numbers on the site |
+| Code | `font.family.code` at `font.size.body` | 16 px | 400 | 1.5 | Site code blocks and inline code only |
 
 **Documented exception: pane titles.** The full app's pane titles (Queue, Settings, the selected
 file's name) are Body at 700 (16 px), not Title. Rank comes from the 48 px header band
@@ -343,6 +373,13 @@ file's name) are Body at 700 (16 px), not Title. Rank comes from the 48 px heade
 
 Ratio about 1.125 to 1.25 between steps, fixed rem sizes inside the tool (no fluid type). Prose on
 the landing page sits at 16 to 18 px, 50 to 75 characters a line (`max-width: 65ch`).
+
+**No display face for the site** (Plan 2 decision, to confirm with Shad). Atkinson Hyperlegible
+Next at 800 and 56 px carries the site's headlines; a second family would cost a second font file
+on the first viewport (the Lighthouse 100 budget) and add a voice the statement does not need.
+**Code** is the one place a monospace is functional: commands and config must keep their spacing
+and copy exactly. It is the platform's own monospace (`ui-monospace` and fallbacks), so nothing is
+downloaded, and it never sets figures.
 `font-variant-numeric: tabular-nums` on any figure set in Next. `text-wrap: balance` on headings,
 `pretty` on prose.
 
@@ -406,7 +443,9 @@ Depth is mostly tonal: ground, sunken, panel, raised, each a step lighter. Hairl
 
 ### Named Rules
 
-**The One Shadow Rule.** One resting shadow per page, on the embed panel. Rows, pills, panes and
+**The One Shadow Rule.** One resting shadow per page, on the embed panel (on the site, the App
+section; download cards, notes and code blocks are flat; the drop bar's `shadow.overlay` is
+transient). Rows, pills, panes and
 cards are flat; hairlines and tone do the separating. No glow, no coloured shadow, no glass.
 
 ## Shapes
@@ -625,6 +664,177 @@ variable. Under `@media (prefers-reduced-motion: reduce)` the generated `tokens.
 `--sc-duration-*` to `0ms`, so the whole tool goes still at once: rows appear, bars jump, the total
 shows its final value. No component may hard-code a duration.
 
+## The site (Plan 2)
+
+The Payload site at scalir.org around the tool: Home, the eight convert and compress landing
+pages, and the text pages (Features, Self-hosting, Download, About, Roadmap, Privacy). A
+Persuade surface; the tool inside it stays the Operate instrument above. Comps:
+`design/comps/site-{home,landing,text,sections,motion}.html`, rendered to
+`design/comps/png/site-*-{375,768,1440}.png` (`site-text` is `/self-hosting`; `site-sections`
+holds the download cards, roadmap groups and note with today's Download and Roadmap copy).
+Direction contract: `.impeccable/surfaces/site-src-app-frontend-slug-page-tsx.md`.
+
+**Thesis: the page is the statement, the tool is its first entry.** Every page opens with its
+intro and then, on Home and every landing page, the working tool at full content width: the
+visitor can do the job inside the first viewport at 1440 x 900 (the goal band and the top of the
+drop zone, or of the ledger, are above the fold) and within one scroll on a phone. Below the tool
+the page reads like the ledger it just produced: each section is an entry under a hairline, its
+heading in a left label column, its content in the right. No hero illustration, no screenshot of
+the product standing in for the product, no grid of icon cards. The world is the approved one,
+unchanged: the dark ground, cyan for act and select, green for saved, amber for soon, hairlines,
+Atkinson Hyperlegible Next, one resting shadow (the tool's panel).
+
+### Layout and rhythm
+
+- **Width:** content `size.content` (1080 px) centred with `space.lg` gutters (`space.md` under
+  600 px). The embed already uses the same width, so the tool's edges line up with every rule on
+  the page.
+- **Breakpoints (viewport):** wide 1024 px and up, medium 600 to 1023, compact under 600. The
+  tool keeps its own container queries.
+- **Page intro:** breadcrumb (sub-pages only), then on wide viewports a two-column row: h1 in the
+  left 5/12, lead in the right 7/12, tops aligned. It reads as a statement's heading and
+  particulars, and saves the 90 px a stacked lead would cost, which is what keeps the tool in
+  the first viewport. Medium and compact stack them. Padding `space.2xl` above, `space.xl` below
+  (`space.xl` and `space.lg` on compact).
+- **App section:** full content width, never inside a prose column or a label grid. An optional
+  tool note sits above the panel in `text.muted` body. `section.gap` below it.
+- **Entries (every other section):** a grid of the label column (28%) and the content column,
+  gap `space.2xl`, a 1 px `section.rule` across the full width on top, `space.xl` of padding under
+  the rule. The label column holds the h2 and its optional sub line (`text.muted`) and is sticky
+  below the header (`top: size.site-header + space.lg`) while a long entry scrolls. Medium and
+  compact viewports put the label above the content. A section with no heading (Home's steps, the
+  text page's image and note) spans both columns.
+- **Rhythm:** `section.gap` (96 px, `space.4xl`) between entries on wide and medium,
+  `section.gap-compact` (64 px) on compact. More space above a rule than below it, always.
+- **Prose measure:** 65ch, body 16 px at 1.5. Tables, code, cross links and feature cards may use
+  the whole content column.
+- **Close:** a text page may end on a closing row under a `section.rule-strong` double rule (the
+  ledger's total line at page scale): one sentence left, one action right.
+
+### Site header
+
+Sticky, `site-header.height` 64 px, `site-header.bg` (solid ground, never glass). Left: the mark
+(28 px) and "Scalir" (title size, 800) as one link home. Then the nav, right-aligned: Image
+optimiser, PDF compressor with the `badge.soon` "Soon" tag (links to the roadmap until the tool
+exists), Features, Roadmap, Download; links are body 600 in `site-header.text`, the current one in
+`site-header.text-current` with a 2 px `site-header.current-bar` along the header's bottom edge
+(`aria-current="page"`, or `"true"` for the section a landing page belongs to). Then "Open full
+app" (secondary button with the external icon, opens app.scalir.org). At the top of the page the
+bottom edge is transparent; once the page scrolls it shows a `site-header.border` hairline.
+Under 1024 px the nav folds into a 44 px Menu icon button (`aria-expanded`, accessible name
+"Menu") beside Open full app; the menu opens as a full-width panel under the header with the same
+links at 48 px rows, closes on Escape and on a link, and returns focus to the button.
+`html { scroll-padding-top: calc(size.site-header + space.md) }` so no focused element or anchor
+target is ever hidden under the header (WCAG 2.4.11).
+
+### Site footer
+
+`site-footer.bg` (sunken), a `site-footer.border` hairline on top, `space.2xl` padding. Wide: a
+brand block (mark, Scalir, "Scalir · private & free · open source · no uploads" in muted) and four
+columns, as today's footer groups them: Product (Features, Roadmap, Self-hosting, Download,
+About), Convert (the five convert pages), Compress (the three compress pages), Legal (Privacy).
+Column titles small 600 in `site-footer.title`, sentence case, no tracking or capitals; links body
+in `site-footer.link` at 32 px rows (24 px targets with spacing), `text.link-hover` underlined on
+hover. Medium and compact: the brand block across the top, then two columns. A base row under a
+hairline: "Built by Shad · MIT licensed". Columns render from the Pages collection's footer
+group, so a new landing page joins its column without a code change.
+
+### Section types
+
+Every section type in Task 5, in the entry grid unless noted. Copy and images come from the CMS.
+
+- **Page intro:** breadcrumb (small, muted, the chevron icon turned right, current page as text
+  with `aria-current`), h1, lead (lead size, 400, `text.muted`, `<strong>` in primary 600). h1 at
+  `font.size.hero` (56 px) on Home and landing pages, `font.size.display` (44 px) on text pages,
+  44 px on medium and 32 px on compact everywhere. One h1 per page.
+- **App:** the tool, as approved. See the embed above.
+- **Text:** h2 and sub in the label column; rich text in a 65ch column; an optional image above
+  the text at the content column's width, radius `radius.lg`, 1 px `border.subtle`, caption small
+  muted. A proof image may use the compare frame's look (divider, handle, "Original, 1.77 MB" and
+  "WebP, 418 KB" chips) when it is a real before and after of a sample photo; it is still an image,
+  not a control. Optional buttons under the text (`space.lg` above).
+- **Steps:** an ordered list of 3 or 4 columns (auto-fit, 200 px minimum), each under a
+  `section.rule-strong` rule: the number in `font.size.total`, 700, tabular, `text.muted` (the
+  order carries information, so numbering is allowed here and only here), title body 700, text
+  muted. One column on compact.
+- **Fact table and comparison:** a real `<table>`. Column headers body 700 over a
+  `section.rule-strong` rule, rows separated by `section.rule` hairlines, no zebra, no boxes.
+  Row headers (`th scope="row"`) 600, cells primary 400. Comparison is the same table with
+  Scalir's column second and the verdict as body text under it; no colour marks the winner.
+  Overflow scrolls inside its own wrapper.
+- **Cross links:** a two-column list (one on compact) of 72 px rows under hairlines: label in
+  `text.link` 700, blurb muted, a chevron at the right. The whole row is the link; hover underlines
+  the label in `text.link-hover`.
+- **Feature cards:** not cards: two columns (one on compact) of hairline-topped entries, h3 at
+  title size, text muted with inline links. No icons, no boxes, no shadows.
+- **Note:** `note.bg`, 1 px `note.border`, `note.radius`, a 20 px info icon in `note.icon`,
+  text primary, 72ch at most. Neutral information only; warnings use the tool's notices.
+- **Formats:** two rows, Input and Output (body 700 in an 88 px column), each a wrap of chips
+  (`chip.bg`, `chip.text`, `chip.radius`, 600); "Auto or forced" as a quiet chip in muted text.
+  An optional fine-print line under it.
+- **Code:** `code.bg`, 1 px `code.border`, `code.radius`, `code.font` at body size (16 px, the
+  floor), 1.5 line height, comments in `code.comment`, horizontal scroll inside the block. A Copy
+  button (secondary, 36 px on fine pointers, 44 px on touch) sits top right; after a copy it reads
+  "Copied" with a check icon for 2 s, announced by a polite live region. No colour change. Inline
+  code uses the chip colours.
+- **Download cards:** one per platform, side by side (stacked on compact): `card.bg`, 1 px
+  `card.border`, `card.radius`, `space.lg` padding, flat. OS name at title size, caption body,
+  formats and versions small muted, then the primary Download button (full width on compact).
+- **Roadmap:** one entry per status, in this order: Shipped (`badge.ok`), In progress
+  (`badge.progress`: the selected wash with cyan text, cyan meaning "in progress"), Next
+  (`badge.soon`, amber "Soon"; the PDF compressor lives here) and Later (`badge.pending`). The
+  badge rides on the h2. Items are hairline rows: name 700, description muted, the version
+  ("Shipped in 1.3.6") right-aligned in small tabular muted.
+- **FAQ:** native `details` and `summary` rows under hairlines, the question an h3 at body 700
+  inside the summary (min 56 px), a chevron in `text.muted` that turns over `duration.fast`; the
+  answer muted, 65ch. The first item may start open. Answers are in the DOM when closed.
+- **Buttons in sections:** primary for the page's one main action (back to the tool), secondary
+  for everything else. Never two primaries in one row.
+
+### Site motion
+
+One authored sequence, "the drop lands", and otherwise only state. Nothing animates on load:
+the first viewport is static, so it paints fast and stays still while it is read.
+
+1. **The drop lands** (the focal sequence, frames in `design/comps/site-motion.html`). The tool
+   already takes files dropped anywhere on the page. When files are dragged into the window while
+   the App section is out of view, a drop bar rises from the bottom edge (`drop-bar.*`,
+   `shadow.overlay`, `radius.lg`, 640 px wide at most): `translateY(100%)` to 0 and opacity 0 to 1
+   over `duration.base`, `easing.out`, carrying the tool's own words, "Drop to start" and "They
+   start shrinking the moment they land." It has `pointer-events: none` and never handles the drop
+   itself. It lowers over `duration.fast` when the drag leaves or the files drop. On the tool's
+   `track('images-added')` callback (part of the `mount()` contract), if the App section is out of
+   view, the site scrolls it to the top of the viewport (`scrollIntoView`, smooth; the header
+   offset comes from `scroll-padding-top`). Focus is not moved; the tool's status line is already a
+   polite live region. Then the tool's own motion plays: rows arrive, bars settle, the total counts
+   down. Why: a visitor reading the FAQ can act without scrolling back to find the tool, and sees
+   the result of their own action.
+2. **Header hairline:** fades in over `duration.fast` once the page has scrolled.
+3. **Menu:** opens with an 8 px drop and fade over `duration.base` (`easing.out`), closes over
+   `duration.fast`.
+4. **FAQ:** the chevron turns over `duration.fast`; the answer opens over `duration.base` with
+   `interpolate-size: allow-keywords` on `::details-content` where supported (instant elsewhere).
+5. **Feedback:** link and button colours over `duration.instant`; Copy to Copied swaps with no
+   movement.
+6. **Anchors:** "Compress images now" and similar links to `#tool` scroll smoothly.
+
+Not used: scroll-triggered section reveals, staggered card entrances, hover lifts, parallax,
+autoplaying demos. Every duration is a `--sc-duration-*` token, so under
+`prefers-reduced-motion: reduce` all of them are 0 ms: the drop bar appears and goes in place, the
+scroll jumps (`behavior: 'auto'`), the menu and FAQ open at once, and the tool's rows appear with
+their final figures. Nothing that carries meaning is lost: the bar, the scroll and the live region
+still happen.
+
+### Site imagery
+
+Real material only: the bundled sample photos (`apps/image-optimiser/samples/`), real screenshots
+of the shipped tool, and before and after pairs made by the engine from those photos. The old
+site's illustrations in `apps/image-optimiser/public/img/` (gradient tiles, mock windows with a
+"Run" button) belong to the discarded look and are not carried over. Every image has alt text,
+width and height, `loading="lazy"` below the fold and never on the first viewport. A screenshot of the
+app gets a phone-width capture under 600 px (`<picture>`), since a desktop capture shrunk to
+343 px is unreadable.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -637,6 +847,8 @@ shows its final value. No component may hard-code a duration.
 - **Do** keep the core controls (goal, format, drop) first and everything else behind Fine-tune or
   in the full app.
 - **Do** write copy in British English, sentence case, no em dashes, in the visitor's words.
+- **Do** keep the tool high: on Home and every landing page the App section follows the intro
+  directly, inside the first viewport on desktop.
 - **Do** prefix every class `sc-`; the old site's global classes (`.section`, `.card`, `.wrap`,
   `.cta`, `.grid`) are off limits.
 
@@ -648,7 +860,13 @@ shows its final value. No component may hard-code a duration.
 - **Don't** use colour as decoration; each colour is a state.
 - **Don't** use Inter or another default face, or a monospace for figures; tabular numerals do
   that job.
-- **Don't** put an eyebrow label above a heading or number sections 01 / 02 / 03.
+- **Don't** put an eyebrow label above a heading or number sections 01 / 02 / 03 (the Steps
+  section's numbers are the one exception: the order is the content).
+- **Don't** put the App section inside a prose or rich-text column, or a label grid.
+- **Don't** animate sections into view on scroll or on load; the site's one authored motion is
+  the drop landing.
+- **Don't** use the old site's illustrations or a picture of the tool where the tool itself can
+  be on the page.
 - **Don't** open a modal for anything the tool does except the embed's compare dialog and the full
   app's "Clear the queue?" confirmation (added at Shad's request, 2026-12-10); notices and
   disclosures are inline.
