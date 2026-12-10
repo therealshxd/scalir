@@ -5,7 +5,7 @@
   // recipe (right). At 720 to 1119 px the settings drop below; under 720 px the panes stack. The
   // window is the drop target. The app owns the page, so it renders the one h1.
   import { tick, untrack, type Snippet } from 'svelte';
-  import type { QueueSnapshot, Session } from './session.svelte';
+  import type { Session } from './session.svelte';
   import type { Options, OptimiseResult } from '../core/types';
   import { loadSamples } from './samples';
   import { ACCEPT, canPickFolder, pickFolderImages, downloadResult, downloadZip, saveToFolder, outputs } from './files';
@@ -120,48 +120,12 @@
     }
   }
 
-  // "Clear the queue" can be undone until the next file arrives or the visitor dismisses the
-  // notice: Undo puts back the files, their results, any per-image quality and the selection.
-  let undo: { snap: QueueSnapshot; selected: number } | null = null;
-  let undoButton: HTMLButtonElement | undefined = $state();
-
-  async function clearQueue() {
-    const snap = session.snapshot();
-    undo = { snap, selected };
+  // "Clear the queue", once the visitor has confirmed it in the queue pane's dialog.
+  function clearQueue() {
     session.reset();
     selected = 0;
-    say({ text: 'Queue cleared.', kind: 'info', action: { text: 'Undo', run: undoClear } });
-    // The button that was pressed has gone with the queue: keep the keyboard where the way back is.
-    await tick();
-    undoButton?.focus();
-  }
-
-  async function undoClear() {
-    const u = undo;
-    undo = null;
     say(null);
-    if (!u || !session.restore(u.snap)) return;
-    selected = Math.min(u.selected, session.queue.length - 1);
-    await tick();
-    document.querySelector<HTMLElement>('.sc-app .sc-qitem[aria-current="true"]')?.focus();
   }
-
-  async function dismissNotice() {
-    undo = null;
-    say(null);
-    await tick();
-    compareHeading?.focus();
-  }
-
-  // Files from anywhere (a drop, the picker, a handover) end the chance to undo.
-  $effect(() => {
-    if (!queue.length) return;
-    untrack(() => {
-      if (!undo) return;
-      undo = null;
-      if (notices.current?.action?.run === undoClear) say(null);
-    });
-  });
 
   // ---- Queue and compare ----
   // compare-opened counts a visitor choosing another image (a click, Enter or Space), not each
@@ -213,7 +177,15 @@
   {@render banner?.()}
   <h1 class="sc-vh">Scalir image optimiser</h1>
 
-  <TopBar {assetBase} {host} {totals} canDownload={!session.processing && ready > 0} onDownloadAll={downloadAll} />
+  <TopBar
+    {assetBase}
+    {host}
+    {totals}
+    canDownload={!session.processing && ready > 0}
+    canSaveFolder={canPickFolder}
+    onSaveFolder={saveFolder}
+    onDownloadAll={downloadAll}
+  />
 
   <main class="sc-panes">
     <QueuePane
@@ -221,11 +193,8 @@
       {results}
       processing={session.processing}
       {selected}
-      canSaveFolder={canPickFolder}
-      canSave={ready > 0}
       onSelect={select}
       onAddFiles={chooseFiles}
-      onSaveFolder={saveFolder}
       onStop={() => session.cancel()}
       onClear={clearQueue}
     />
@@ -254,13 +223,6 @@
             <div class="sc-notice sc-notice--{n.kind}">
               {#if n.kind !== 'info'}<Icon name="alert" class="sc-notice-icon" />{/if}
               <p>{n.text}</p>
-              {#if n.action}
-                {@const act = n.action}
-                <span class="sc-notice-actions">
-                  <button type="button" class="sc-quiet" bind:this={undoButton} onclick={() => act.run()}>{act.text}</button>
-                  <button type="button" class="sc-quiet sc-notice-close" aria-label="Dismiss" onclick={dismissNotice}><Icon name="close" /></button>
-                </span>
-              {/if}
             </div>
           {/if}
         </div>
@@ -333,9 +295,6 @@
   .sc-notice--error { background: var(--sc-notice-error-bg); color: var(--sc-notice-error-text); }
   .sc-notice--info { background: var(--sc-surface-raised); color: var(--sc-text-primary); }
   .sc-notice :global(.sc-notice-icon) { margin-block-start: var(--sc-space-3xs); }
-  .sc-notice:has(.sc-notice-actions) { align-items: center; padding-block: 0; }
-  .sc-notice-actions { display: flex; align-items: center; gap: var(--sc-space-2xs); margin-inline-start: auto; }
-  .sc-notice-close { justify-content: center; min-width: var(--sc-size-control-md); }
   .sc-notice--warn :global(.sc-notice-icon) { color: var(--sc-notice-warn-icon); }
   .sc-notice--error :global(.sc-notice-icon) { color: var(--sc-notice-error-icon); }
 

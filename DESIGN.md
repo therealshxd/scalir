@@ -189,8 +189,10 @@ photos they drop read best on a dark neutral surround.
 
 - **Amber** (`state.warn`, #f6c343): the "Soon" tag and warning icons only. Warning notices sit on
   `surface.warn` (#2e2614) with primary text.
-- **Red** (`state.error`, #ef5350) for error icons and the invalid input border; error text is
-  `text.error` (#ff8a80) because the incumbent red is too dark for text on raised surfaces.
+- **Red** (`state.error`, #ef5350) for error icons, the invalid input border and the one
+  destructive button ("Clear the queue" in its confirmation dialog: `state.error` ground with
+  `text.on-warn`, hovered to `text.error`); error text is `text.error` (#ff8a80) because the
+  incumbent red is too dark for text on raised surfaces.
 
 ### Neutral
 
@@ -252,10 +254,11 @@ appear as a foreground at least once. Add a row whenever a new foreground and ba
 | `text.on-action` | `action.primary` | text | Primary button, selected pill and segment |
 | `text.on-action` | `action.primary-hover` | text | The same, hovered |
 | `text.on-warn` | `state.warn` | text | The Soon tag |
+| `text.on-warn` | `state.error` | text | Clear the queue, the destructive button in its dialog |
+| `text.on-warn` | `text.error` | text | The same, hovered |
 | `text.link` | `surface.ground` | text | Links on the page |
 | `text.link` | `surface.panel` | text | Fine-tune, Open full app |
 | `text.link` | `surface.sunken` | text | Add files, quiet actions in bands |
-| `text.link` | `surface.raised` | text | Undo and Dismiss in a notice |
 | `text.link-hover` | `surface.panel` | text | Hovered link |
 | `text.ok` | `surface.ground` | text | Saved figure in the compare pane |
 | `text.ok` | `surface.sunken` | text | Saved figure in the queue |
@@ -327,7 +330,7 @@ One 34 KB file is the whole type budget.
 |---|---|---|---|---|---|
 | Display | `font.size.display` | 44 px (2.75rem), 32 px under 600 px | 800 | 1.1, tracking -0.02em | Landing h1 only (Plan 2). Never inside the tool. |
 | Heading | `font.size.heading` | 24 px (1.5rem) | 700 | 1.25 | Drop zone heading, landing h2 |
-| Title | `font.size.title` | 20 px (1.25rem) | 700 | 1.25 | The compare dialog title (`ui/Compare.svelte`, its only user) |
+| Title | `font.size.title` | 20 px (1.25rem) | 700 | 1.25 | The two dialog titles: the embed's compare dialog (`ui/Compare.svelte`) and "Clear the queue?" (`full/QueuePane.svelte`) |
 | Lead | `font.size.lead` | 18 px (1.125rem) | 600 | 1.5 | "What are these images for?", landing lead (400) |
 | Body | `font.size.body` | 16 px (1rem) | 400; 600 for names and labels | 1.5 | Everything read, every control |
 | Small | `font.size.small` | 14 px (0.875rem) | 400 to 600 | 1.45, tracking 0.01em | Metadata, badges, the format list, summaries. Never prose. |
@@ -387,8 +390,10 @@ Viewport-based, the app owns the window.
   rules align. Panes scroll independently below the top bar.
 - **Two columns (720 to 1119 px):** queue 280 px left, compare right; settings drop below both,
   full width. The top bar drops the "app.scalir.org" label and wraps totals to a second line.
-- **Stacked (under 720 px):** top bar (mark, Donate, Download all), totals line, then queue, compare
-  and settings in that order, each full width. Donate stays directly left of Download all.
+- **Stacked (under 720 px):** top bar (mark, totals line, then Donate, Save all to folder and
+  Download all sharing the width), then queue, compare and settings in that order, each full width.
+  The actions keep their order; where all three do not fit on one line (375 px), Donate and Save
+  all to folder share the first line and Download all takes the full width under them.
 
 ## Elevation & Depth
 
@@ -396,7 +401,8 @@ Depth is mostly tonal: ground, sunken, panel, raised, each a step lighter. Hairl
 
 - `shadow.raised`: `0 24px 64px -16px rgba(0,0,0,.55)`. The embed panel lifting off the landing
   page. The only shadow at rest anywhere.
-- `shadow.overlay`: `0 8px 24px rgba(0,0,0,.45)`. The compare handle and the compare dialog.
+- `shadow.overlay`: `0 8px 24px rgba(0,0,0,.45)`. The compare handle, the compare dialog and the
+  "Clear the queue?" dialog.
 
 ### Named Rules
 
@@ -492,21 +498,41 @@ last valid value stays in use.
 "Back to scalir.org", then "app.scalir.org" in small muted, then the tool switch: a segmented control
 with Images (pressed) and "PDFs" with a `badge.soon` "Soon" tag (disabled, `aria-disabled`). Centre:
 totals, "4 images, 3.24 MB to 0.85 MB, 0 bytes uploaded", figures tabular, updating in place with no
-reflow (fixed-width figure slots). Right: **Donate** (secondary button with a 16 px heart icon in
-`text.primary`, opens PayPal in a new tab, `rel="noreferrer"`) directly left of **Download all
-(ZIP)** (primary). Not sticky over content: panes scroll beneath it, so focus is never covered.
+reflow (fixed-width figure slots). Right, in this order: **Donate** (secondary button with a 16 px
+heart icon in `text.primary`, opens PayPal in a new tab, `rel="noreferrer"`), **Save all to
+folder** (secondary button with the folder icon, only where the browser can write to a folder,
+`data-track="save-folder"`; off until there are finished files and nothing is running) and
+**Download all (ZIP)** (primary). Not sticky over content: panes scroll beneath it, so focus is
+never covered.
 
 ### Queue pane
 
-`pane.bg`, header "Queue" (pane title, body 700) with the count in muted figures and "Add files"
-(quiet). Rows are buttons in a roving-tabindex list (`aria-current` marks the selected one):
+`pane.bg`, header "Queue" (pane title, body 700) with the count in muted figures, then "Add files"
+and "Clear" side by side (both quiet; Clear's accessible name is "Clear the queue", and it is off,
+in `text.disabled`, while the queue is empty). Clear asks first in the "Clear the queue?" dialog
+(below); there is no undo afterwards. Rows are buttons in a roving-tabindex list (`aria-current` marks the selected one):
 48 x 36 thumbnail, name (body 600, ellipsis), then a two-cell line in small text: the figures
 ("1.77 MB to 418 KB", muted, tabular) left and the saving in a right-aligned tabular column, "45%" in
 `text.ok` with " smaller" visually hidden for screen readers. Word states ("Waiting", "Working" as a
 pending badge; "Already small, kept as is"; errors) take the full line under the figures. Hover `queue.item.bg-hover`;
 selected `queue.item.bg-selected` with a 1px `queue.item.border-selected` edge. A working row carries
 the 4 px progress bar along its bottom. The pane ends with "Drop more images anywhere" in a dashed
-`border.control` box.
+`border.control` box, and Stop under it while a run is going. Save all to folder lives in the top
+bar.
+
+### Clear the queue dialog (full app)
+
+Clear in the queue header opens a native `dialog` with `showModal()`, the second modal in the
+system (Shad's call, 2026-12-10): clearing drops every result, and a confirmation replaces the
+earlier inline "Queue cleared. Undo" notice. Panel ground, `panel.radius`, `shadow.overlay`,
+backdrop `surface.ground` at 85%, 448 px wide at most, `space.lg` padding (`space.md` under
+560 px). Title "Clear the queue?" (Title, 20 px, 700), then in `text.muted`: "This removes all N
+images and their results. Your original files aren't affected." (for one image: "This removes 1
+image and its result. Your original file isn't affected."). Actions, right-aligned (sharing the
+width under 560 px): **Cancel** (secondary, focused when the dialog opens) and **Clear the queue**
+(the destructive button: `state.error` ground, `text.on-warn` text, `text.error` on hover).
+Cancel, Escape and a press on the backdrop leave the queue as it is and put focus back on Clear;
+confirming empties the queue and puts focus on Add files, since Clear is then off.
 
 ### Before/after compare with divider
 
@@ -515,9 +541,16 @@ over a checkerboard of `media.checker-a` and `media.checker-b` (transparent PNGs
 12 px checkerboard sits behind transparent thumbnails). The checkerboard is the one repeating
 pattern allowed: it means "transparent", it is never decoration. The original on
 the left of the divider, the output on the right. Divider: 2px `compare.divider` line with a 40 px
-round handle (`compare.handle`, chevrons in `compare.handle-icon`, `shadow.overlay`), dragged by
-pointer and mirrored by an `input type=range` below the frame labelled "Move the before and after
-divider" (Before / After at its ends). Labels on the image: "Original, 1.77 MB" in
+round handle (`compare.handle`, chevrons in `compare.handle-icon`, `shadow.overlay`). The handle is
+the control, with nothing under the frame: `role="slider"`, "Before and after divider", values 0 to
+100 with `aria-valuetext` "Showing 50% original". It takes focus (the 2px `focus.ring` with its
+`focus.offset`), and Left and Right or Down and Up move it by 5, Page Down and Page Up by 10, Home
+and End to 0 and 100. Its target reaches 44 px (`size.control-md`) around the 40 px circle. At the
+far ends the handle stops short of the frame's edge so it and its ring are never clipped; the line
+still goes all the way. Dragging the handle grabs it where it is. A press anywhere else on the
+picture (or a tap, on touch) moves the divider there, so one pointer never has to drag (WCAG
+2.5.7). The frame keeps `touch-action: pan-y`: a sideways drag moves the divider, a vertical swipe
+scrolls the page. Labels on the image: "Original, 1.77 MB" in
 `compare.label-text` and "WebP, 418 KB" in `compare.label-after`, both on `compare.label-bg` chips,
 radius sm. Below: a facts row (Dimensions, File size, Quality used, This image only: Adjust quality)
 separated by hairlines, not boxed.
@@ -529,8 +562,9 @@ row is a quiet disclosure that opens the per-image quality controls and "Use thi
 ### Compare dialog (embed)
 
 In the embed, Compare on a ledger row opens a native `dialog` opened with `showModal()` (the page
-behind is inert, focus cannot leave it, Escape and the backdrop close it). It is the one modal in the
-system, because the embed has no pane to show a large before and after in. Panel ground, `radius.xl`
+behind is inert, focus cannot leave it, Escape and the backdrop close it). It is one of the two
+modals in the system (the other is the full app's "Clear the queue?" confirmation), because the
+embed has no pane to show a large before and after in. Panel ground, `radius.xl`
 (`panel.radius`), `shadow.overlay`, backdrop `surface.ground` at 85%. Head: "Compare" plus the output
 name as the Title (20 px, 700, ellipsis) and a 44 px close button. Then the compare frame, a three-cell
 facts row (Original, Optimised, Format) separated by hairlines, the quality control, and actions: Use
@@ -562,7 +596,8 @@ stay here. Add them again in the full app.").
   `size.control-md` 44 px or more. Dense controls may be `size.control-sm` 36 px on
   `(pointer: fine)` only: ledger Compare and Download, small buttons, notice links, the compact goal
   pills and resize-by pills, the quality segments in Fine-tune and settings, and the top bar's tool
-  switch (34 px plus its 1 px borders). Every one of them is 44 px on touch. Nothing is smaller than `size.target-min` 24 px, with spacing so 24 px
+  switch (34 px plus its 1 px borders). Every one of them is 44 px on touch. The compare handle is
+  drawn at 40 px with a 44 px target everywhere. Nothing is smaller than `size.target-min` 24 px, with spacing so 24 px
   circles do not overlap.
 - **Names:** every input has a label (the sentence or a visible label); every icon-only button and
   link has an accessible name.
@@ -614,5 +649,6 @@ shows its final value. No component may hard-code a duration.
 - **Don't** use Inter or another default face, or a monospace for figures; tabular numerals do
   that job.
 - **Don't** put an eyebrow label above a heading or number sections 01 / 02 / 03.
-- **Don't** open a modal for anything the tool does except the embed's compare dialog; notices and
+- **Don't** open a modal for anything the tool does except the embed's compare dialog and the full
+  app's "Clear the queue?" confirmation (added at Shad's request, 2026-12-10); notices and
   disclosures are inline.

@@ -69,17 +69,26 @@ describe('full app', () => {
     expect(await png.getAttribute('aria-pressed')).toBe('true');
   });
 
-  test('Donate sits next to Download all and opens PayPal', async () => {
+  test('Donate, Save all to folder and Download all sit together in the top bar', async () => {
     const page = await open();
     const donate = page.getByRole('link', { name: /^Donate/ });
     expect(await donate.getAttribute('href')).toBe(PAYPAL);
     expect(await donate.getAttribute('target')).toBe('_blank');
     expect(await donate.getAttribute('rel')).toContain('noreferrer');
-    const next = await donate.evaluate((el) => {
-      const n = el.nextElementSibling;
-      return n ? { tag: n.tagName, text: (n.textContent ?? '').trim() } : null;
-    });
-    expect(next).toEqual({ tag: 'BUTTON', text: 'Download all (ZIP)' });
+    // Chromium can write to a folder, so Save all to folder shows, directly left of Download all.
+    const actions = await page.locator('.sc-topbar-actions > *').evaluateAll((els) =>
+      els.map((e) => ({ tag: e.tagName, text: (e.textContent ?? '').trim(), track: e.getAttribute('data-track') })));
+    expect(actions).toEqual([
+      { tag: 'A', text: 'Donate (opens PayPal in a new tab)', track: null },
+      { tag: 'BUTTON', text: 'Save all to folder', track: 'save-folder' },
+      { tag: 'BUTTON', text: 'Download all (ZIP)', track: 'download-zip' },
+    ]);
+    const save = page.getByRole('button', { name: 'Save all to folder' });
+    expect(await save.isDisabled()).toBe(true);
+    // It has left the queue pane, and comes on once there are finished files.
+    await addFiles(page, [JPG]);
+    expect(await page.locator('.sc-pane--queue').getByRole('button', { name: 'Save all to folder' }).count()).toBe(0);
+    await expect.poll(() => save.isEnabled()).toBe(true);
   });
 
   test('settings groups open and close with the keyboard', async () => {
@@ -147,8 +156,9 @@ describe('full app', () => {
     const focusedIndex = () => page.evaluate(() => [...document.querySelectorAll('.sc-qitem')].indexOf(document.activeElement as Element));
     expect(await tabIndexes()).toEqual(['0', '-1', '-1']);
 
-    // Tab from Add files lands on the current row, and the next Tab leaves the list.
-    await page.getByRole('button', { name: 'Add files' }).focus();
+    // Tab from Clear (the last control in the queue header) lands on the current row, and the
+    // next Tab leaves the list.
+    await page.getByRole('button', { name: 'Clear the queue' }).focus();
     await page.keyboard.press('Tab');
     expect(await focusedIndex()).toBe(0);
     await page.keyboard.press('ArrowDown');
@@ -166,42 +176,44 @@ describe('full app', () => {
     expect(await page.evaluate(() => document.activeElement?.closest('.sc-qitem'))).toBeNull();
   });
 
-  test('Clear the queue can be undone until the next files arrive', async () => {
+  test('Clear asks first: Cancel and Escape keep the queue, confirming empties it', async () => {
     const page = await open();
-    await addFiles(page, [JPG, PNG]);
+    const clear = page.locator('.sc-pane--queue .sc-pane-head').getByRole('button', { name: 'Clear the queue' });
+    const dialog = page.getByRole('dialog', { name: 'Clear the queue?' });
     const items = page.locator('.sc-qitem');
-    await items.nth(1).click();
-    const sizesBefore = await items.locator('.sc-qsizes').allInnerTexts();
+    // Nothing to clear yet.
+    expect(await clear.isDisabled()).toBe(true);
 
-    await page.getByRole('button', { name: 'Clear the queue' }).click();
-    expect(await items.count()).toBe(0);
-    const notice = page.locator('.sc-app .sc-notice');
-    expect(await notice.innerText()).toContain('Queue cleared.');
-    // The pressed button went with the queue: the keyboard is left on Undo.
-    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Undo');
+    await addFiles(page, [JPG, PNG]);
+    expect(await clear.isEnabled()).toBe(true);
 
+    // Cancel: the default button keeps the queue, and focus goes back to Clear.
+    await clear.click();
+    await dialog.waitFor();
+    expect(await dialog.innerText()).toContain("This removes all 2 images and their results. Your original files aren't affected.");
+    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Cancel');
     await page.keyboard.press('Enter');
+    await expect.poll(() => dialog.isVisible()).toBe(false);
     expect(await items.count()).toBe(2);
-    // Results and the selection come back as they were, with nothing run again.
-    expect(await items.locator('.sc-qsizes').allInnerTexts()).toEqual(sizesBefore);
-    expect(await page.locator(DONE).count()).toBe(2);
-    expect(await items.nth(1).getAttribute('aria-current')).toBe('true');
-    expect(await page.evaluate(() => document.activeElement?.classList.contains('sc-qitem'))).toBe(true);
-    expect(await notice.count()).toBe(0);
+    expect(await clear.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // Dismissed: the notice goes and Undo with it.
-    await page.getByRole('button', { name: 'Clear the queue' }).click();
-    await page.getByRole('button', { name: 'Dismiss' }).click();
-    expect(await notice.count()).toBe(0);
-    expect(await items.count()).toBe(0);
+    // Escape cancels too.
+    await clear.click();
+    await dialog.waitFor();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => dialog.isVisible()).toBe(false);
+    expect(await items.count()).toBe(2);
+    expect(await clear.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // The next files end the chance to undo.
-    await addFiles(page, [JPG]);
-    await page.getByRole('button', { name: 'Clear the queue' }).click();
-    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(1);
-    await addFiles(page, [PNG]);
+    // Confirming empties the queue, with no notice to undo; Clear is then off and focus is on Add files.
+    await clear.click();
+    await dialog.getByRole('button', { name: 'Clear the queue' }).click();
+    await expect.poll(() => items.count()).toBe(0);
+    expect(await dialog.isVisible()).toBe(false);
+    expect(await page.locator('.sc-app .sc-notice').count()).toBe(0);
     expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0);
-    expect(await items.count()).toBe(1);
+    expect(await clear.isDisabled()).toBe(true);
+    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Add files');
   });
 
   test('analytics: data-track buttons fire, and compare-opened only on a chosen image', async () => {
@@ -236,29 +248,64 @@ describe('full app', () => {
     expect(await count('preset')).toBe(1);
   });
 
-  test('the divider moves with the range input', async () => {
+  test('the divider handle is a slider that moves with the keyboard and the pointer', async () => {
     const page = await open();
     await addFiles(page, [JPG]);
-    const range = page.getByLabel('Move the before and after divider');
-    const after = page.locator('.sc-pane--compare .sc-cmp-after');
-    const line = page.locator('.sc-pane--compare .sc-cmp-divider');
+    const pane = page.locator('.sc-pane--compare');
+    const handle = pane.getByRole('slider', { name: 'Before and after divider' });
+    const after = pane.locator('.sc-cmp-after');
+    const line = pane.locator('.sc-cmp-divider');
     await after.waitFor();
-    expect(await range.inputValue()).toBe('50');
+    // The range input and its caption are gone; the handle is the one control.
+    // (The pane's only range is this image's quality, folded away under Adjust quality.)
+    expect(await pane.locator('input[type="range"]:visible').count()).toBe(0);
+    expect(await pane.getByText('Move the before and after divider').count()).toBe(0);
+    expect(await handle.getAttribute('tabindex')).toBe('0');
+    expect(await handle.getAttribute('aria-valuemin')).toBe('0');
+    expect(await handle.getAttribute('aria-valuemax')).toBe('100');
+    expect(await handle.getAttribute('aria-valuenow')).toBe('50');
+    expect(await handle.getAttribute('aria-valuetext')).toBe('Showing 50% original');
 
-    await range.focus();
-    await page.keyboard.press('Home');
-    // The after image is clipped from the left edge to the divider.
+    const now = () => handle.getAttribute('aria-valuenow');
     const clip = /inset\(0(?:px)? 0(?:px)? 0(?:px)? (\d+)%\)/;
-    expect(clip.exec((await after.getAttribute('style')) ?? '')?.[1]).toBe('0');
-    for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight');
-    expect(await range.inputValue()).toBe('20');
+    await handle.focus();
+    // A visible ring from the focus tokens.
+    expect(await handle.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+    await page.keyboard.press('ArrowRight');
+    expect(await now()).toBe('55');
+    await page.keyboard.press('ArrowUp');
+    expect(await now()).toBe('60');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowDown');
+    expect(await now()).toBe('50');
+    await page.keyboard.press('PageUp');
+    expect(await now()).toBe('60');
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('PageDown');
+    expect(await now()).toBe('40');
+    await page.keyboard.press('End');
+    expect(await now()).toBe('100');
+    await page.keyboard.press('ArrowRight'); // already at the end: stays
+    expect(await now()).toBe('100');
+    await page.keyboard.press('Home');
+    expect(await now()).toBe('0');
+    expect(await handle.getAttribute('aria-valuetext')).toBe('Showing 0% original');
+    // The after image is clipped from the left edge to the divider.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    expect(await now()).toBe('20');
     expect(clip.exec((await after.getAttribute('style')) ?? '')?.[1]).toBe('20');
     expect(await line.getAttribute('style')).toContain('left: 20%');
 
-    // And by pointer: a press on the frame's right quarter moves the divider there.
-    const box = (await page.locator('.sc-pane--compare .sc-cmp-frame').boundingBox())!;
-    await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
-    expect(await range.inputValue()).toBe('75');
+    // The handle's target is at least 44 px, and it stays whole inside the frame at the ends.
+    const frameBox = (await pane.locator('.sc-cmp-frame').boundingBox())!;
+    const reach = await handle.evaluate((el) => { const s = getComputedStyle(el, '::before'); return [parseFloat(s.width), parseFloat(s.height)]; });
+    expect(Math.min(...reach)).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Home');
+    expect((await handle.boundingBox())!.x).toBeGreaterThanOrEqual(frameBox.x);
+
+    // And by pointer: a press anywhere on the frame moves the divider there.
+    await page.mouse.click(frameBox.x + frameBox.width * 0.75, frameBox.y + frameBox.height / 4);
+    expect(await now()).toBe('75');
   });
 
   test('on a phone, a swipe on the picture scrolls the page and a tap moves the divider', async () => {
@@ -267,7 +314,7 @@ describe('full app', () => {
     const page = await open('', context);
     await addFiles(page, [JPG]);
     const frame = page.locator('.sc-pane--compare .sc-cmp-frame');
-    const range = page.getByLabel('Move the before and after divider');
+    const handle = page.getByRole('slider', { name: 'Before and after divider' });
     await frame.scrollIntoViewIfNeeded();
     const box = (await frame.boundingBox())!;
     const startY = await page.evaluate(() => scrollY);
@@ -282,12 +329,14 @@ describe('full app', () => {
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY + 100);
-    expect(await range.inputValue()).toBe('50');
+    expect(await handle.getAttribute('aria-valuenow')).toBe('50');
+    // The frame and the handle still leave vertical swipes to the page.
+    expect(await frame.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y');
 
     // A tap at three quarters moves the divider there.
     const now = (await frame.boundingBox())!;
     await page.touchscreen.tap(now.x + now.width * 0.75, now.y + now.height / 2);
-    await expect.poll(() => range.inputValue()).toBe('75');
+    await expect.poll(() => handle.getAttribute('aria-valuenow')).toBe('75');
   });
 
   test('saved presets survive a reload', async () => {

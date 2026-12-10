@@ -47,14 +47,6 @@ export interface Totals { before: number; after: number; savedPct: number; done:
 
 type Queued = { name: string; bytes: Uint8Array; size: number };
 
-/** The queue as it stood, for "Clear the queue" then Undo. Opaque outside the session. */
-export interface QueueSnapshot {
-  readonly queue: readonly Queued[];
-  readonly raw: readonly (RowResult | undefined)[];
-  readonly edited: readonly number[];
-  readonly run: string;                        // the settings its results were made with
-}
-
 export interface Session {
   readonly opts: UiOpts; readonly queue: Queued[];
   readonly results: (RowResult | undefined)[]; readonly processing: boolean;
@@ -65,8 +57,6 @@ export interface Session {
   setFormat(f: OutputFormat): void;            // re-runs now
   update(patch: Partial<UiOpts>): void;        // validates, clears goal if a goal field changed, re-runs after rerunDelayMs
   run(): Promise<void>; cancel(): void; reset(): void;
-  snapshot(): QueueSnapshot;                   // taken before reset(), for Undo
-  restore(s: QueueSnapshot): boolean;          // into an empty queue only; false if it has files
   commitOne(i: number, r: OptimiseResult): void;   // per-image quality from compare
   applyPreset(p: Preset): void; savePreset(name: string, blurb: string): void; deletePreset(id: string): void;
   importHandover(m: { files: File[]; settings: Partial<UiOpts>; presets: Preset[] }): Promise<void>;
@@ -431,37 +421,6 @@ export function createSession(deps: SessionDeps): Session {
     notice = '';
   }
 
-  // What a result depends on: a restored result is kept only if these still match.
-  function runKey(): string { return JSON.stringify({ o: runOpts(), chosen: formatChosen }); }
-
-  function snapshot(): QueueSnapshot {
-    // A fine-tune change still waiting to re-run means the results are already out of date.
-    const fresh = timer === null;
-    return {
-      queue: queue.slice(),
-      raw: fresh ? raw.slice() : new Array(queue.length),
-      edited: fresh ? [...edited] : [],
-      run: runKey(),
-    };
-  }
-
-  // Puts a cleared queue back: its files, results and per-image choices. If the settings changed
-  // since, everything runs again; otherwise only files that had no result yet run.
-  function restore(snap: QueueSnapshot): boolean {
-    if (destroyed || queue.length || !snap?.queue?.length) return false;
-    clearTimer();
-    stopActive();
-    notice = '';
-    queue = snap.queue.slice();
-    const same = snap.run === runKey();
-    const next = same ? snap.raw.slice() : [];
-    next.length = queue.length;
-    raw = next;
-    edited = new Set(same ? snap.edited : []);
-    void processPending();
-    return true;
-  }
-
   function commitOne(i: number, r: OptimiseResult) {
     if (!Number.isInteger(i) || i < 0 || i >= queue.length) return;
     put(i, r);
@@ -536,7 +495,7 @@ export function createSession(deps: SessionDeps): Session {
     get notice() { return notice; },
     get totals() { return totals; },
     get customPresets() { return customPresets; },
-    addFiles, setGoal, setFormat, update, run, cancel, reset, snapshot, restore, commitOne,
+    addFiles, setGoal, setFormat, update, run, cancel, reset, commitOne,
     applyPreset, savePreset, deletePreset, importHandover, destroy,
   };
 }

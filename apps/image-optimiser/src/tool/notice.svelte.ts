@@ -6,9 +6,7 @@ import type { Session } from './session.svelte';
 
 export type NoticeKind = 'info' | 'warn' | 'error';
 export interface NoticeLink { href: string; text: string }
-/** A button in the notice ("Undo"); a notice with one can also be dismissed. */
-export interface NoticeAction { text: string; run: () => void }
-export interface NoticeInput { text: string; kind: NoticeKind; link?: NoticeLink; action?: NoticeAction }
+export interface NoticeInput { text: string; kind: NoticeKind; link?: NoticeLink }
 export interface Notice extends NoticeInput { from: 'session' | 'ui' }
 
 export interface Notices {

@@ -18,9 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The full app at app.scalir.org**, which is also the desktop app and the self-host Docker
   image. It has three panes: the queue, before and after for the selected image, and the settings
   as a recipe whose folded groups each say their current value. It adds resize by width, height or
-  percent, file name options, your own presets, a quality for one image at a time, Save all to
-  folder and Donate. Clear the queue can be undone. The page is `noindex`, with a canonical link to
+  percent, file name options, your own presets, a quality for one image at a time, and Donate,
+  Save all to folder and Download all (ZIP) side by side in the top bar. Clear (in the queue's
+  header) asks before it empties the queue. The page is `noindex`, with a canonical link to
   scalir.org.
+- **The before and after divider is moved by its handle.** The round handle is a slider you can
+  drag, Tab to and move with the arrow keys, Page Up and Page Down, Home and End, and a press
+  anywhere on the picture still moves the divider there. The range input under the picture is
+  gone, in the embed's compare dialog and in the full app.
 - **"Open full app" takes your files with it.** The landing page hands the original files, the
   settings and your presets to the full app's new tab, tab to tab on your device. Nothing is
   uploaded. Only scalir.org and scalir.shad.digital can hand files over, and both addresses can be

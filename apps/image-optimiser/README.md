@@ -19,7 +19,7 @@ Design: `DESIGN.md` and `PRODUCT.md` at the repo root, tokens in `design/tokens.
 src/core/              the engine: resize, compress, convert, naming, EXIF (framework-free, unchanged)
   goals.ts             the five goals (Website, Email, Social, Smallest, Best quality) and quality levels
 src/tool/              the new tool (embed and full app)
-  session.svelte.ts    the session: queue, settings, runs, cancel, notices, presets, undo of a clear
+  session.svelte.ts    the session: queue, settings, runs, cancel, notices, presets
   EmbedTool.svelte     the embed's UI
   FullApp.svelte       the full app's UI: top bar, queue, compare and settings panes
   ui/                  parts shared by both (goal pills, format control, drop zone, ledger rows,
@@ -79,7 +79,7 @@ builds keep the defaults below.
 - **Per-image quality.** Compare an image, choose its own quality and use it; the others stay as
   they are. The full app's compare facts show the exact quality only when it is known; after a
   size search they show the lowest quality allowed.
-- **Clear the queue** in the full app can be undone until the next files arrive.
+- **Clear the queue** in the full app asks first, in a small dialog (Cancel is the default).
 - Settings and presets are saved in `localStorage` (`scalir:settings:v1`, `scalir:presets:v1`) on
   the home page and in the full app; a landing page embed (`persist: false`) never writes them.
 

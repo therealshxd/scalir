@@ -59,6 +59,26 @@ describe('embed bundle', () => {
     await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
   });
 
+  test('in the compare dialog the divider handle is the slider, and moves with the keyboard', async () => {
+    const page = await open();
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+    await page.getByRole('button', { name: /^Compare/ }).first().click();
+    const dialog = page.locator('dialog.sc-cmp');
+    const handle = dialog.getByRole('slider', { name: 'Before and after divider' });
+    await handle.waitFor();
+    // No range input under the picture any more.
+    expect(await dialog.getByText('Move the before and after divider').count()).toBe(0);
+    expect(await handle.getAttribute('aria-valuenow')).toBe('50');
+    await handle.focus();
+    await page.keyboard.press('ArrowLeft');
+    expect(await handle.getAttribute('aria-valuenow')).toBe('45');
+    expect(await handle.getAttribute('aria-valuetext')).toBe('Showing 45% original');
+    // Escape still closes the dialog, from the handle too.
+    await page.keyboard.press('Escape');
+    await expect.poll(() => dialog.count()).toBe(0);
+  });
+
   test('a ZIP that cannot be made says what went wrong and what to do', async () => {
     const page = await open();
     await page.setInputFiles('.scalir-tool input[type="file"]', JPG);

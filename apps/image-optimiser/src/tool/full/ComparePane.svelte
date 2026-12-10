@@ -47,9 +47,9 @@
   // makes a new view; a name change does not.
   let viewKey = $derived(`${index}:${resultKey(result)}`);
 
-  // Three panes: the frame fits under the bar, the pane header, the range and the facts.
+  // Three panes: the frame fits under the bar, the pane header and the facts.
   // Narrower: the page scrolls, so the frame may take most of the window.
-  const maxHeight = 'max(calc(var(--sc-space-3xl) * 4), calc(100dvh - var(--sc-space-3xl) * 6))';
+  const maxHeight = 'max(calc(var(--sc-space-3xl) * 4), calc(100dvh - var(--sc-space-3xl) * 5))';
 </script>
 
 <section class="sc-pane sc-pane--compare" aria-labelledby="{uid}-h">
