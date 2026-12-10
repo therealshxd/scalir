@@ -1,0 +1,535 @@
+/*
+ * BOILERPLATE COMPONENTS: keep in every project.
+ *
+ * Styles for parts a Lovable design usually doesn't have: logos, team
+ * photos, the reviews empty state, rich text, pagination, careers, the
+ * application form, the core's forms and cookie banner, footer contact cards and
+ * FAQ sections. They use the same tokens as design.css, so they follow the
+ * new design's colours automatically; adjust spacing and type to match.
+ */
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+main {
+  flex: 1;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 12px;
+  z-index: 50;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 13px;
+}
+.skip-link:focus {
+  left: 16px;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+[id] {
+  scroll-margin-top: 25px;
+}
+
+/* Standards and accreditations with a logo instead of an icon */
+.standard-logo {
+  height: 34px;
+  width: auto;
+  max-width: 120px;
+  object-fit: contain;
+}
+.assurance-item .standard-logo {
+  height: 28px;
+}
+.standard-link {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.standard-link:hover {
+  text-decoration: underline;
+}
+
+/* Team photos (the design's .director-photo is the no-photo placeholder) */
+.team-photo {
+  width: 100%;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary);
+  margin-bottom: 14px;
+  background: var(--paper, #fff);
+}
+
+/* Reviews empty state (never sample or invented reviews) */
+.reviews-empty {
+  margin-top: 38px;
+  border: 1px dashed var(--primary);
+  border-radius: 4px;
+  padding: 34px 26px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.reviews-empty svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.reviews-empty p {
+  font-size: 14px;
+  line-height: 1.8;
+  max-width: 620px;
+}
+
+/* Rich text: posts and legal pages */
+.rich-text {
+  font-size: 16px;
+  line-height: 1.75;
+}
+.rich-text > * + * {
+  margin-top: 1.1em;
+}
+.rich-text h2 {
+  font-size: 24px;
+  line-height: 1.35;
+  color: var(--primary);
+  margin-top: 32px;
+}
+.rich-text h2 + *,
+.rich-text h3 + * {
+  margin-top: 12px;
+}
+.rich-text h3 {
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--primary);
+  margin-top: 1.5em;
+}
+.rich-text h4 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 1.3em;
+}
+.rich-text h2:first-child,
+.rich-text h3:first-child {
+  margin-top: 0;
+}
+.rich-text ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.rich-text ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.rich-text li + li {
+  margin-top: 0.4em;
+}
+.rich-text li::marker {
+  color: var(--primary);
+}
+.rich-text a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rich-text strong {
+  font-weight: 700;
+}
+.rich-text hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin-block: 2em;
+}
+.rich-text figure img,
+.rich-text picture img,
+.rich-text-image {
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+}
+.rich-text-image {
+  height: auto;
+  max-width: 100%;
+}
+/* The editor's quotes and inline code (src/core/editor.ts) */
+.rich-text blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 1em;
+  font-style: italic;
+}
+.rich-text code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875em;
+}
+.rich-text li > ul,
+.rich-text li > ol {
+  margin-top: 0.4em;
+}
+.content-section {
+  padding-block: 64px 80px;
+}
+.placeholder-banner {
+  border: 1px dashed var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 32px;
+}
+.placeholder-banner strong {
+  color: var(--primary);
+}
+
+/* Blog pagination */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 40px;
+}
+.pagination a,
+.pagination span {
+  min-width: 42px;
+  height: 42px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.pagination a:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pagination [aria-current='page'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Careers (the core's careers module: src/core/careers), on its job-* class hooks */
+.job-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  align-items: end;
+  margin-top: 36px;
+}
+.job-filters-clear {
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-block: 12px;
+  cursor: pointer;
+}
+.job-title a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.job-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  margin-bottom: 10px;
+}
+.job-kicker {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+.job-section-heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--primary);
+  margin-bottom: 14px;
+}
+.form-input.job-cv {
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.form-input.job-cv::file-selector-button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border: 0;
+  border-radius: 3px;
+  padding: 6px 12px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+.form-input[readonly] {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+.job-facts dt {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+.job-requirements {
+  font-size: 16px;
+  gap: 12px;
+}
+.job-requirements svg {
+  margin-top: 5px;
+}
+
+/* Cards, badges and filter buttons from the core (src/core.ui.ts): job and gallery cards and
+   filters. Like .detail-card, without its padding, so a gallery card's photo reaches its edges */
+.core-card {
+  display: block;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--foreground);
+}
+.core-card h2,
+.core-card h3 {
+  color: var(--primary);
+}
+.core-badge {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--primary);
+  border-radius: 3px;
+  padding: 5px 9px;
+}
+.core-filter {
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.core-filter:hover {
+  color: var(--primary);
+}
+.core-filter-active,
+.core-filter-active:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Forms from the core (src/core.ui.ts): enquiry forms, sign-ups, the application form */
+.form-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.form-required {
+  color: var(--primary);
+}
+.form-input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  padding: 12px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+textarea.form-input {
+  resize: vertical;
+  min-height: 125px;
+}
+.form-input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.form-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.form-error {
+  color: var(--primary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.form-success {
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.form-success h2,
+.form-success h3 {
+  font-size: 24px;
+  color: var(--primary);
+}
+/* The cookie banner's and privacy popup's box */
+.form-banner {
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.7;
+}
+/* reCAPTCHA: Google's floating badge is hidden; forms show the notice Google requires instead */
+.grecaptcha-badge {
+  visibility: hidden;
+}
+
+/* Footer contact cards (Site settings → Contact cards): label, phone, email */
+.footer-contacts {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+.footer-contacts li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.footer-contacts .footer-phone {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.footer-email {
+  font-size: 12px;
+  color: var(--foreground);
+  text-decoration: none;
+  border-bottom: 1px solid var(--primary);
+  padding-bottom: 1px;
+  overflow-wrap: anywhere;
+}
+.footer-email:hover {
+  color: var(--primary);
+}
+.dept-card p + .dept-phone {
+  margin-top: 14px;
+}
+
+/* FAQ section (src/blocks/FAQ): native <details> disclosures */
+.faq-list {
+  display: grid;
+  gap: 14px;
+  max-width: 860px;
+}
+.faq-item {
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+}
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  cursor: pointer;
+  list-style: none;
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.faq-question {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--primary);
+}
+.faq-icon {
+  flex-shrink: 0;
+  color: var(--primary);
+  transition: transform 0.2s;
+}
+.faq-item[open] .faq-icon {
+  transform: rotate(180deg);
+}
+.faq-item summary svg {
+  color: var(--primary);
+}
+.faq-answer {
+  padding: 0 24px 22px;
+  font-size: 15px;
+  line-height: 1.75;
+}
+@media (max-width: 600px) {
+  .faq-item summary {
+    padding: 16px 18px;
+  }
+  .faq-answer {
+    padding: 0 18px 18px;
+  }
+}
+
+/* Tables in rich text (the core's tableConverters, src/core/richText.tsx): full width, scrolling
+   sideways on a narrow screen rather than squeezing */
+.rich-text-table {
+  overflow-x: auto;
+}
+.rich-text-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+.rich-text-table th,
+.rich-text-table td {
+  border: 1px solid var(--border);
+  padding: 0.5em 0.75em;
+  text-align: left;
+  vertical-align: top;
+}
+.rich-text-table th {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* A post's sections (the core's src/core/post-sections): its variables from this design's tokens.
+   A client site restyles them in its own design */
+.ps-article {
+  --ps-ink: var(--brand-foreground);
+  --ps-muted: var(--muted-foreground);
+  --ps-line: var(--brand-border);
+  --ps-surface: var(--brand-secondary);
+  --ps-accent: var(--brand-primary);
+  --ps-on-accent: var(--brand-primary-foreground);
+  --ps-dark: var(--brand-secondary);
+  --ps-on-dark: var(--brand-foreground);
+  --ps-radius: 0.5rem;
+  --ps-font-display: var(--font-display);
+}

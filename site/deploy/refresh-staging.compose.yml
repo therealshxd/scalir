@@ -1,0 +1,109 @@
+# Refresh staging from live: copies live's database and media over staging's, so new work is
+# built and tested on current content (docs/deployment.md → "Staging: a copy of live").
+#
+# Run by Dokploy as a compose service in the project's staging environment, auto deploy off: stop
+# the staging app, deploy this, check its logs, then start the app, which applies staging's newer
+# migrations on boot.
+#
+# Live is only ever read: the database through LIVE_DB_USER (a read-only login with
+# pg_read_all_data) and the media volume mounted read-only. Staging loses everything typed into it
+# since the last refresh. The database step refuses to run while the app is connected.
+#
+# Environment (set on the compose service, never here):
+#   LIVE_DB_HOST, LIVE_DB_NAME, LIVE_DB_USER, LIVE_DB_PASSWORD       live's Postgres (internal host)
+#   STAGING_DB_HOST, STAGING_DB_NAME, STAGING_DB_USER, STAGING_DB_PASSWORD
+#   LIVE_MEDIA_VOLUME, STAGING_MEDIA_VOLUME                           the apps' media volumes
+
+services:
+  database:
+    image: postgres:17-alpine
+    restart: 'no'
+    environment:
+      # Passwords go in PGPASSWORD per command, never in a URL, so any characters work
+      LIVE_HOST: ${LIVE_DB_HOST}
+      LIVE_NAME: ${LIVE_DB_NAME}
+      LIVE_USER: ${LIVE_DB_USER}
+      LIVE_PASSWORD: ${LIVE_DB_PASSWORD}
+      STAGING_HOST: ${STAGING_DB_HOST}
+      STAGING_NAME: ${STAGING_DB_NAME}
+      STAGING_USER: ${STAGING_DB_USER}
+      STAGING_PASSWORD: ${STAGING_DB_PASSWORD}
+      LIVE_MEDIA: ${LIVE_MEDIA_VOLUME}
+      STAGING_MEDIA: ${STAGING_MEDIA_VOLUME}
+    command:
+      - sh
+      - -euc
+      - |
+        # The media step empties staging's volume: never let it be live's
+        if [ -z "$$STAGING_MEDIA" ] || [ "$$LIVE_MEDIA" = "$$STAGING_MEDIA" ]; then echo "refusing: STAGING_MEDIA_VOLUME must be staging's own media volume, not live's"; exit 1; fi
+        if [ "$$LIVE_HOST/$$LIVE_NAME" = "$$STAGING_HOST/$$STAGING_NAME" ]; then echo "refusing: the staging database is live's"; exit 1; fi
+        live() { PGPASSWORD="$$LIVE_PASSWORD" "$$@" -h "$$LIVE_HOST" -U "$$LIVE_USER" -d "$$LIVE_NAME"; }
+        # Warnings only: dropping the old schema otherwise lists every table it removes
+        staging() { PGPASSWORD="$$STAGING_PASSWORD" PGOPTIONS='-c client_min_messages=warning' "$$@" -h "$$STAGING_HOST" -U "$$STAGING_USER" -d "$$STAGING_NAME"; }
+        # The app must be stopped: otherwise it holds the old tables open, or boots and migrates
+        # halfway through. Stop rather than wait.
+        busy=$$(staging psql -At -c "SELECT count(*) FROM pg_stat_activity WHERE datname = '$$STAGING_NAME' AND pid <> pg_backend_pid()")
+        if [ "$$busy" != 0 ]; then echo "refusing: $$busy other connection(s) to staging's database; stop the staging app first"; exit 1; fi
+        # The dump holds live's subscribers: never leave it in the stopped container
+        # Also when the job is stopped partway
+        trap 'rm -f /tmp/live.sql' EXIT
+        trap 'rm -f /tmp/live.sql; exit 1' INT TERM
+        live pg_dump --format=plain --no-owner --no-acl -f /tmp/live.sql
+        # Two steps. One transaction that drops every old table and makes every new one needs a
+        # lock on each of both, and a full site runs out ("out of shared memory", raise
+        # max_locks_per_transaction: Shad Digital, 2026-11-21, the first refresh into a database
+        # that wasn't empty). So staging is emptied first. If the restore then fails, staging is
+        # left empty with its app stopped: run the refresh again before starting the app.
+        staging psql -q -X -o /dev/null -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+        # One transaction: restore everything, then scrub. If any statement fails nothing is
+        # restored, so staging never ends up half restored or holding real people's details.
+        # Schema-qualified names: the restored SQL empties search_path. Each table only where the
+        # site has it:
+        #  - form submissions, subscribers, job applications and CVs (their files stay on live),
+        #    orders, customers and customer log-ins are real people's details staging doesn't
+        #    need; admin accounts stay, so live's logins work here too
+        #  - admins' two-factor records and log-in sessions: sealed with live's PAYLOAD_SECRET,
+        #    which staging doesn't have, so admins log in and set two-factor up again here
+        #  - live's analytics IDs come across: keep staging's visits out of them
+        #  - live's coming soon switch comes across too: staging is for looking at the site, so
+        #    it is switched off here (the staging app's own COMING_SOON can still force it on)
+        staging psql -q -X -o /dev/null -v ON_ERROR_STOP=1 --single-transaction \
+          -f /tmp/live.sql \
+          -c "DO \$$$$ DECLARE t text; BEGIN FOREACH t IN ARRAY ARRAY['form_submissions', 'subscribers', 'applications', 'cvs', 'orders', 'customers', 'customer_logins', 'customer_verifications', 'two_factor', 'users_sessions'] LOOP IF to_regclass('public.' || t) IS NOT NULL THEN EXECUTE format('DELETE FROM public.%I', t); END IF; END LOOP; END \$$$$;" \
+          -c 'UPDATE public.site_settings SET analytics_staging_run_on_staging = false;' \
+          -c "DO \$$$$ BEGIN IF to_regclass('public.coming_soon') IS NOT NULL THEN UPDATE public.coming_soon SET show = false; END IF; END \$$$$;"
+        staging psql -At -c "SELECT 'database copied: ' || (SELECT count(*) FROM pages) || ' pages, ' || (SELECT count(*) FROM users) || ' users, latest migration ' || (SELECT name FROM payload_migrations ORDER BY id DESC LIMIT 1)"
+    networks:
+      - dokploy-network
+
+  media:
+    image: alpine:3.20
+    restart: 'no'
+    # Only once the database is copied, so a refused or failed refresh changes nothing
+    depends_on:
+      database:
+        condition: service_completed_successfully
+    volumes:
+      - live-media:/from:ro
+      - staging-media:/to
+    command:
+      - sh
+      - -euc
+      - |
+        find /to -mindepth 1 -delete
+        cp -a /from/. /to/
+        chown "$$(stat -c %u:%g /from)" /to
+        chmod "$$(stat -c %a /from)" /to
+        echo "media copied: $$(find /to -type f | wc -l) files"
+
+volumes:
+  live-media:
+    external: true
+    name: ${LIVE_MEDIA_VOLUME}
+  # Staging's own, mounted by the staging app at /app/public/media. Never live's
+  staging-media:
+    name: ${STAGING_MEDIA_VOLUME}
+
+networks:
+  dokploy-network:
+    external: true

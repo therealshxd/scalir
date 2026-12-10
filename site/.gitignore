@@ -1,0 +1,31 @@
+build
+dist / media
+node_modules
+.DS_Store
+.env
+.next
+next-env.d.ts
+.vercel
+
+# Payload default media upload directory
+public/media/
+# CVs uploaded with job applications (personal data)
+private/
+
+public/robots.txt
+public/sitemap*.xml
+
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Local tooling
+tsconfig.tsbuildinfo
+.claude/settings.local.json
+
+# Lighthouse runs can leave a Chrome profile here (Windows path written by WSL)
+C:*

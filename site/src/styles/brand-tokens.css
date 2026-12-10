@@ -1,0 +1,27 @@
+/*
+ * Brand tokens: the single source for brand colours, shared by the site and
+ * the coming soon page. Replace these with the project design's colours in
+ * Phase 0 (coming soon) and Phase 2 (design port).
+ *
+ * The boilerplate ships a neutral dark slate-and-blue theme: the reference
+ * design puts light text on dark backgrounds and over the hero photo.
+ */
+:root {
+  --brand-background: oklch(0.18 0.015 250);
+  --brand-foreground: oklch(0.97 0.005 250);
+  --brand-primary: oklch(0.72 0.13 235);
+  --brand-primary-foreground: oklch(0.16 0.02 250);
+  --brand-secondary: oklch(0.25 0.02 250);
+  --brand-border: oklch(0.34 0.02 250);
+  --brand-hero-shade: linear-gradient(
+    90deg,
+    oklch(0.14 0.02 250 / 94%) 0%,
+    oklch(0.14 0.02 250 / 75%) 43%,
+    oklch(0.14 0.02 250 / 5%) 100%
+  );
+  --brand-hero-shade-mobile: linear-gradient(
+    90deg,
+    oklch(0.14 0.02 250 / 93%),
+    oklch(0.14 0.02 250 / 55%)
+  );
+}

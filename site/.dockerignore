@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+# The Lovable export is reference material, never built
+design
+docs
+tests
+README.md
+# Local uploads must never be baked into an image
+public/media
+private
+tsconfig.tsbuildinfo

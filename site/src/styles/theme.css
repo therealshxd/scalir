@@ -1,0 +1,47 @@
+@import './brand-tokens.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Theme: Tailwind tokens mapped onto the brand tokens (./brand-tokens.css).
+ * Shared by the site and the coming soon page, which both use the core's
+ * Tailwind-drawn parts (forms, the cookie banner, the privacy popup). The
+ * design's own rules are in ./design.css (replaced per project); the
+ * boilerplate's extra components in ./components.css.
+ */
+@theme inline {
+  --font-sans: var(--font-manrope), sans-serif;
+  --font-display: var(--font-sora), sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--background);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+}
+
+:root {
+  --background: var(--brand-background);
+  --foreground: var(--brand-foreground);
+  --card: var(--background); /* one dark colour everywhere, no grey tint bands */
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-foreground);
+  --secondary: var(--brand-secondary);
+  --muted-foreground: var(--foreground);
+  --border: var(--brand-border);
+  --hero-shade: var(--brand-hero-shade);
+}

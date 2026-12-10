@@ -1,0 +1,21 @@
+# LOCAL DEVELOPMENT ONLY. Staging and live run Postgres as separate Dokploy
+# databases (docs/deployment.md). The credentials below are throwaway local
+# values. Give each project its own port (DB_PORT) and compose project name
+# so several can run side by side:
+#
+#   docker compose -p <project-slug> up -d
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app_content
+    ports:
+      - '${DB_PORT:-5440}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

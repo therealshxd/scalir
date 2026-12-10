@@ -1,0 +1,244 @@
+/* Scan only src/ for class names, whatever git ignores (core/docs/LESSONS.md → Shared code) */
+@import 'tailwindcss' source('../../');
+/* The theme and the boilerplate components: the core's sign-up form, cookie banner and privacy
+   popup draw with them (src/core.ui.ts) */
+@import '../../styles/theme.css';
+@import '../../styles/components.css';
+
+@source not '../../../design';
+
+/* Mirrors the Lovable homepage hero (design/lovable/src/styles.css: .hero) */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--brand-background);
+  color: var(--brand-foreground);
+  font-family: var(--font-manrope), sans-serif;
+}
+
+::selection {
+  background: var(--brand-primary);
+  color: var(--brand-primary-foreground);
+}
+
+.cs {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.cs-photo {
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.cs::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--brand-hero-shade);
+}
+
+.cs-content,
+.cs-footer {
+  position: relative;
+  z-index: 1;
+  width: min(1200px, calc(100% - 96px));
+  margin-inline: auto;
+}
+
+.cs-content {
+  padding-block: 64px 40px;
+}
+
+.cs-logo {
+  width: 120px;
+  height: auto;
+}
+
+.cs-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 36px 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.cs-eyebrow::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+}
+
+.cs-title,
+.cs-tagline {
+  font-family: var(--font-sora), sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.cs-title {
+  margin: 24px 0 15px;
+  font-size: 66px;
+  line-height: 1.12;
+  font-weight: 800;
+  color: var(--brand-primary);
+}
+
+.cs-tagline {
+  margin: 0;
+  max-width: 580px;
+  font-size: 38px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.cs-description {
+  max-width: 440px;
+  margin: 24px 0 36px;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.cs-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 44px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-contact li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cs-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.cs-contact a {
+  font-family: var(--font-sora), sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--brand-foreground);
+  text-decoration: none;
+  border-bottom: 1px solid var(--brand-primary);
+  padding-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+
+.cs-contact a:hover,
+.cs-contact a:focus-visible {
+  color: var(--brand-primary);
+}
+
+.cs-contact a:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 4px;
+}
+
+.cs-footer {
+  padding-block: 24px;
+  border-top: 1px solid var(--brand-border);
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .cs-content,
+  .cs-footer {
+    width: calc(100% - 48px);
+  }
+  .cs-title {
+    font-size: 56px;
+  }
+  .cs-tagline {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 600px) {
+  .cs-content,
+  .cs-footer {
+    width: calc(100% - 40px);
+  }
+  .cs-content {
+    padding-block: 48px 32px;
+  }
+  .cs-photo {
+    object-position: 65% center;
+  }
+  .cs::after {
+    background: var(--brand-hero-shade-mobile);
+  }
+  .cs-logo {
+    width: 88px;
+  }
+  .cs-title {
+    font-size: 42px;
+  }
+  .cs-tagline {
+    font-size: 30px;
+  }
+  .cs-description {
+    font-size: 14px;
+  }
+  .cs-contact a {
+    font-size: 18px;
+  }
+}
+
+/* The optional sign-up form (Coming soon → Sign-up form) and the footer's links */
+.cs-signup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  margin-top: 40px;
+}
+
+.cs-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.cs-links {
+  display: flex;
+  gap: 20px;
+}
+
+.cs-links a,
+.cs-links button {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cs-links a:hover,
+.cs-links button:hover {
+  color: var(--brand-primary);
+}

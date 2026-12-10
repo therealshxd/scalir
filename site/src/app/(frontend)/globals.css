@@ -1,0 +1,11 @@
+/* Scan only src/ for class names, whatever git ignores (core/docs/LESSONS.md → Shared code) */
+@import 'tailwindcss' source('../../');
+@import 'tw-animate-css';
+@import '../../styles/theme.css';
+/* The core's post sections, under the design's own styles */
+@import '../../core/post-sections/sections.css';
+@import '../../styles/design.css';
+@import '../../styles/components.css';
+
+/* The Lovable export is reference only: never scan it for classes */
+@source not '../../../design';
