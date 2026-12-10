@@ -16,6 +16,7 @@ import { plugins } from './plugins'
 import { SiteSettings } from './SiteSettings/config'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { isAdmin } from '@/core/access'
+import { Subscribers } from '@/core/mailing-list/Subscribers'
 import { siteEmailAdapter } from '@/core/email/adapter'
 import { EmailSettings } from '@/core/email/EmailSettings'
 import { getServerSideURL } from '@/core/url'
@@ -74,7 +75,9 @@ export default buildConfig({
     // `pnpm migrate:create <name>` and commit the result.
     prodMigrations: process.env.DISABLE_AUTO_MIGRATE === 'true' ? undefined : migrations,
   }),
-  collections: [Pages, FAQs, FAQTopics, Media, Users],
+  // Subscribers stay (empty, unused): the core's mailing-list and newsletter code needs the
+  // collection to type-check. The mailing list itself is off (no sign-up form anywhere)
+  collections: [Pages, FAQs, FAQTopics, Media, Subscribers, Users],
   cors: [getServerSideURL()].filter(Boolean),
   // Nothing uses GraphQL (the admin and the site use REST and the Local API): off, so there's one
   // API to secure (a GraphQL request can run several operations on one request: LESSONS)

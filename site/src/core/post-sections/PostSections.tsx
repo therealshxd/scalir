@@ -27,6 +27,9 @@ import type * as T from './types'
 // or h3 inside a chapter. With three chapters or more the post opens with its contents.
 
 type Level = 'h2' | 'h3'
+type InnerLevel = Level | 'h4'
+/** The level of a heading inside a section that has its own: one below it */
+const below = (level: Level): InnerLevel => (level === 'h2' ? 'h3' : 'h4')
 type Context = { level: Level; signUpSource?: string; words: Words }
 
 export type PostSectionWords = {
@@ -34,12 +37,24 @@ export type PostSectionWords = {
   contents: string
   /** Read out for the before and after slider */
   compare: string
+  /** A callout box with no heading of its own shows its kind's name */
+  tip: string
+  note: string
+  warning: string
+  important: string
+  /** Read out on a gallery's picture: {n} and {total} become its place, e.g. 3 and 8 */
+  openPicture: string
 }
 type Words = PostSectionWords
 
 const DEFAULT_WORDS: Words = {
   contents: 'In this article',
   compare: 'Slide to compare before and after',
+  tip: 'Tip',
+  note: 'Note',
+  warning: 'Warning',
+  important: 'Important',
+  openPicture: 'Open picture {n} of {total} full screen',
 }
 
 /** A site's own drawing of a section kind, in place of the core's */
@@ -63,15 +78,17 @@ export async function PostSections({
   /** A site's own drawing for some section kinds (by slug), e.g. its own call to action */
   overrides?: Partial<Record<T.PostSectionType | string, SectionOverride>>
   /** Site settings' `postSectionWords` (./field.ts); empty words fall back to the defaults */
-  words?: { contents?: string | null; compare?: string | null } | null
+  words?: Partial<Record<keyof Words, string | null>> | null
   className?: string
 }) {
   const list = (sections ?? []) as (T.PostSection & { blockType: string })[]
   if (!list.length) return null
-  const words: Words = {
-    contents: given?.contents?.trim() || DEFAULT_WORDS.contents,
-    compare: given?.compare?.trim() || DEFAULT_WORDS.compare,
-  }
+  const words = Object.fromEntries(
+    (Object.keys(DEFAULT_WORDS) as (keyof Words)[]).map((key) => [
+      key,
+      given?.[key]?.trim() || DEFAULT_WORDS[key],
+    ]),
+  ) as Words
   const chapters = chaptersOf(list)
   // Each chapter's number and anchor, found by the section itself
   const byId = new Map<unknown, (typeof chapters)[number] & { number: number }>(
@@ -183,7 +200,7 @@ function Heading({
   className,
 }: {
   text?: string | null
-  level: Level
+  level: InnerLevel
   className?: string
 }) {
   if (!text?.trim()) return null
@@ -221,19 +238,18 @@ function KeyLine({ text, note }: T.PostKeyLineSection) {
 }
 
 const CALLOUTS = {
-  tip: { Icon: Lightbulb, name: 'Tip' },
-  note: { Icon: Info, name: 'Note' },
-  warning: { Icon: TriangleAlert, name: 'Warning' },
-  important: { Icon: CircleAlert, name: 'Important' },
+  tip: Lightbulb,
+  note: Info,
+  warning: TriangleAlert,
+  important: CircleAlert,
 } as const
 
 function Callout({ kind, heading, text, context }: T.PostCalloutSection & { context: Context }) {
-  const { Icon, name } = CALLOUTS[kind ?? 'tip'] ?? CALLOUTS.tip
+  const which = kind && kind in CALLOUTS ? kind : 'tip'
+  const Icon = CALLOUTS[which]
+  const name = context.words[which]
   return (
-    <aside
-      aria-label={heading || name}
-      className={cn('ps-callout', `ps-callout--${kind ?? 'tip'}`)}
-    >
+    <aside aria-label={heading || name} className={cn('ps-callout', `ps-callout--${which}`)}>
       <span aria-hidden="true" className="ps-callout__icon">
         <Icon size={20} strokeWidth={2.25} />
       </span>
@@ -252,7 +268,7 @@ function Callout({ kind, heading, text, context }: T.PostCalloutSection & { cont
 function Columns({ heading, columns, context }: T.PostColumnsSection & { context: Context }) {
   const shown = (columns ?? []).filter((c) => c.heading || c.text || media(c.image))
   if (!shown.length) return null
-  const inner: Level = heading ? 'h3' : context.level
+  const inner: InnerLevel = heading ? below(context.level) : context.level
   return (
     <>
       <Heading level={context.level} text={heading} />
@@ -278,7 +294,7 @@ function Columns({ heading, columns, context }: T.PostColumnsSection & { context
 function Checklist({ heading, lists, context }: T.PostChecklistSection & { context: Context }) {
   const shown = (lists ?? []).filter((l) => l.items?.length)
   if (!shown.length) return null
-  const inner: Level = heading ? 'h3' : context.level
+  const inner: InnerLevel = heading ? below(context.level) : context.level
   return (
     <>
       <Heading level={context.level} text={heading} />
@@ -351,12 +367,12 @@ function Quote({ quote, name, role, photo }: T.PostQuoteSection) {
       <blockquote className="ps-quote__words">
         <p>“{quote.trim()}”</p>
       </blockquote>
-      {who && (
+      {(who || media(photo)) && (
         <figcaption className="ps-quote__who">
           {media(photo) && (
             <MediaImage alt="" className="ps-quote__photo" resource={media(photo)} sizes="4rem" />
           )}
-          <span>{who}</span>
+          {who && <span>{who}</span>}
         </figcaption>
       )}
     </figure>
@@ -422,6 +438,7 @@ function Gallery({
       <Heading level={context.level} text={heading} />
       <GalleryGrid
         captions={pairs.map((p) => p.caption)}
+        openLabel={context.words.openPicture}
         columns={columns ?? '3'}
         items={pairs.map((p) => p.photo)}
       />
@@ -543,28 +560,40 @@ function Table({
           role="region"
           tabIndex={0}
         >
-          <table>
+          {/* The roles keep it a table for screen readers when a phone stacks it (Safari drops a
+              table's own meaning once its rows are display: block) */}
+          <table role={head ? 'table' : undefined}>
             {head && (
-              <thead>
-                <tr>
+              <thead role="rowgroup">
+                <tr role="row">
                   {head.map((cell, c) => (
-                    <th className={lit(c)} key={c} scope="col">
+                    <th className={lit(c)} key={c} role="columnheader" scope="col">
                       {lines(cell)}
                     </th>
                   ))}
                 </tr>
               </thead>
             )}
-            <tbody>
+            <tbody role={head ? 'rowgroup' : undefined}>
               {body.map((row, r) => (
-                <tr key={r}>
+                <tr key={r} role={head ? 'row' : undefined}>
                   {row.map((cell, c) =>
                     headerColumn && c === 0 ? (
-                      <th className={lit(c)} key={c} scope="row">
+                      <th
+                        className={lit(c)}
+                        key={c}
+                        role={head ? 'rowheader' : undefined}
+                        scope="row"
+                      >
                         {lines(cell)}
                       </th>
                     ) : (
-                      <td className={lit(c)} data-label={head?.[c] || undefined} key={c}>
+                      <td
+                        className={lit(c)}
+                        data-label={head?.[c] || undefined}
+                        key={c}
+                        role={head ? 'cell' : undefined}
+                      >
                         {lines(cell)}
                       </td>
                     ),
@@ -684,7 +713,7 @@ function Cards({ heading, items, context }: T.PostCardsSection & { context: Cont
       : []
   })
   if (!cards.length) return null
-  const inner: Level = heading ? 'h3' : context.level
+  const inner: InnerLevel = heading ? below(context.level) : context.level
   const Title = inner
   return (
     <>
@@ -725,7 +754,7 @@ async function Faqs({ heading, questions, context }: T.PostFaqsSection & { conte
   return (
     <div className="ps-faqs">
       <Heading level={context.level} text={heading} />
-      <FAQList headingLevel={heading ? 'h3' : context.level} items={items} />
+      <FAQList headingLevel={heading ? below(context.level) : context.level} items={items} />
     </div>
   )
 }

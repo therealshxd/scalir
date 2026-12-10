@@ -14,7 +14,7 @@ import {
   isPostcodeField,
   isTownField,
 } from '../addresses/rules'
-import { track, type TrackEvent } from '../analytics/track'
+import { contactFrom, track, type TrackEvent } from '../analytics/track'
 import { AttributionField } from '../attribution/AttributionField'
 import { cn } from '../cn'
 import { useCaptcha } from '../spam/Captcha'
@@ -132,7 +132,7 @@ export function FormView({
       const result = await (submit ?? submitForm.bind(null, formId))(previous, data)
       captcha.reset()
       if (result.status === 'success') {
-        if (event) track(event, { form: formTitle })
+        if (event) track(event, { form: formTitle }, contactFrom(data))
         onSent?.(data)
       }
       return result

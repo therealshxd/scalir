@@ -150,6 +150,16 @@ export type SiteConfig = {
   /** Key actions sent to analytics, by event name ("form_submit" and "sign_up" are used by the core) */
   analytics: {
     events: Record<string, AnalyticsEvent>
+    /**
+     * Pages whose visit counts as viewing content (Meta's and TikTok's ViewContent), as the start of
+     * their path: `['/services/', '/case-studies/']`. Leave it out for none
+     */
+    viewContent?: string[]
+    /**
+     * Links whose click counts as `cta_click` (TikTok's ClickButton, when the site lists the event):
+     * a page (`'/contact'`, whatever follows its #) or a part of any page (`'#book'`)
+     */
+    ctaLinks?: string[]
   }
 
   /** The optional core modules this site has (see ModuleName) */

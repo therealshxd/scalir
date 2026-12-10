@@ -12,7 +12,7 @@ import type { SectionLink } from './types'
 // the Payload config.
 
 /** Addresses a typed link may use: a path on this site, a web address, email or phone */
-const SAFE = /^(\/(?!\/)|#|https?:\/\/|mailto:|tel:)/i
+const SAFE = /^(\/(?![\/\\])|#|https?:\/\/|mailto:|tel:)/i
 
 export const checkAddress = (value: unknown) => {
   const url = String(value ?? '').trim()

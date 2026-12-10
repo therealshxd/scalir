@@ -148,6 +148,29 @@ describe('analytics', () => {
     })
   })
 
+  it('asks everyone again when TikTok matching is switched on', () => {
+    vi.stubEnv('NOINDEX', 'false')
+    const withTikTok = (matchContacts: boolean) =>
+      getAnalyticsConfig(
+        settings({
+          analytics: { tiktok: { enabled: true, matchContacts, pixelId: 'CABC123456' } },
+        } as never),
+      )!
+    expect(withTikTok(false).tiktok).toEqual({ matchContacts: false, pixelId: 'CABC123456' })
+    expect(withTikTok(false).consent?.version).toBe('tiktok')
+    expect(withTikTok(true).tiktok?.matchContacts).toBe(true)
+    expect(withTikTok(true).consent?.version).toBe('tiktok-match')
+  })
+
+  it('offers both kinds of cookie for Tag Manager, whose tags can be either', () => {
+    vi.stubEnv('NOINDEX', 'false')
+    const config = getAnalyticsConfig(
+      settings({ analytics: { gtm: { containerId: ' gtm-abc1234 ', enabled: true } } } as never),
+    )!
+    expect(config.gtm).toEqual({ containerId: 'GTM-ABC1234' })
+    expect(config.consent).toMatchObject({ marketing: true, statistics: true, version: 'gtm' })
+  })
+
   it('needs no banner for Umami alone', () => {
     vi.stubEnv('NOINDEX', 'false')
     const config = getAnalyticsConfig(

@@ -9,7 +9,10 @@ export type AnalyticsConfig = {
   /** Conversion labels by event name (src/site.config.ts → analytics.events) */
   googleAds?: { conversionId: string; conversions: Record<string, string> }
   meta?: { pixelId: string }
-  tiktok?: { pixelId: string }
+  /** Google Tag Manager: loads once a visitor accepts either kind of cookie, with Consent Mode */
+  gtm?: { containerId: string }
+  /** `matchContacts`: hashed email and phone sent with form events (ttq.identify) */
+  tiktok?: { pixelId: string; matchContacts: boolean }
   /** Set when a tracker needs consent: the banner's wording and which trackers it covers */
   consent?: {
     /** Changes when the trackers change, so everyone is asked again */
@@ -64,16 +67,20 @@ export function getAnalyticsConfig(settings: SiteSetting): AnalyticsConfig | nul
         ),
       }
     }
+    if (a?.gtm?.enabled && id(a.gtm.containerId)) {
+      config.gtm = { containerId: id(a.gtm.containerId)!.toUpperCase() }
+    }
     if (a?.metaPixel?.enabled && id(a.metaPixel.pixelId)) {
       config.meta = { pixelId: id(a.metaPixel.pixelId)! }
     }
     if (a?.tiktok?.enabled && id(a.tiktok.pixelId)) {
-      config.tiktok = { pixelId: id(a.tiktok.pixelId)! }
+      config.tiktok = { matchContacts: !!a.tiktok.matchContacts, pixelId: id(a.tiktok.pixelId)! }
     }
   }
 
-  const statistics = !!config.ga4
-  const marketing = !!(config.googleAds || config.meta || config.tiktok)
+  // Tag Manager's tags can be of either kind, so it offers both
+  const statistics = !!(config.ga4 || config.gtm)
+  const marketing = !!(config.googleAds || config.meta || config.tiktok || config.gtm)
   if (statistics || marketing) {
     const c = settings.cookieConsent?.categories
     const policy = banner?.policyPage as Page | number | null | undefined
@@ -81,7 +88,11 @@ export function getAnalyticsConfig(settings: SiteSetting): AnalyticsConfig | nul
       marketing,
       policyHref: typeof policy === 'object' && policy?.slug ? `/${policy.slug}` : '/privacy',
       statistics,
-      version: (['ga4', 'googleAds', 'meta', 'tiktok'] as const).filter((k) => config[k]).join(','),
+      // Matching contacts is a new use of what a visitor agreed to, so it asks everyone again
+      version: (['ga4', 'googleAds', 'gtm', 'meta', 'tiktok'] as const)
+        .filter((k) => config[k])
+        .map((k) => (k === 'tiktok' && config.tiktok?.matchContacts ? 'tiktok-match' : k))
+        .join(','),
       wording: {
         accept: banner?.acceptLabel || 'Accept all',
         choose: banner?.chooseLabel || 'Choose',

@@ -13,6 +13,7 @@ import {
   newRecoveryCodes,
   normaliseRecoveryCode,
 } from '@/core/two-factor/codes'
+import { ADMIN_LOGIN_SECONDS, withTwoFactor } from '@/core/two-factor/plugin'
 import { fromThisSite, readLoginToken, sidOf } from '@/core/two-factor/token'
 
 // Two-factor log-in (src/core/two-factor): the codes, and reading the admin's log-in cookie.
@@ -129,5 +130,20 @@ describe('the admin log-in cookie', () => {
     expect(fromThisSite(new Headers({ 'content-type': 'text/plain', host: 'site.test' }))).toBe(
       false,
     )
+  })
+})
+
+describe('how long an admin stays logged in', () => {
+  const users = (auth: unknown) => ({ slug: 'users', auth, fields: [] }) as never
+  const authOf = (users: unknown) => (withTwoFactor(users as never).auth ?? {}) as object
+
+  it('lasts 7 days, with sessions on', () => {
+    expect(ADMIN_LOGIN_SECONDS).toBe(604_800)
+    expect(authOf(users(true))).toMatchObject({ tokenExpiration: 604_800, useSessions: true })
+  })
+
+  it('keeps a site’s own length and its other log-in settings', () => {
+    const forgotPassword = { generateEmailSubject: () => 'Reset' }
+    expect(authOf(users({ forgotPassword, tokenExpiration: 3600 }))).toMatchObject({ forgotPassword, tokenExpiration: 3600, useSessions: true })
   })
 })

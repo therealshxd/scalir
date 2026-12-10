@@ -31,11 +31,7 @@ main {
 .skip-link:focus {
   left: 16px;
 }
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
@@ -44,59 +40,10 @@ textarea:focus-visible {
 }
 
 /* Standards and accreditations with a logo instead of an icon */
-.standard-logo {
-  height: 34px;
-  width: auto;
-  max-width: 120px;
-  object-fit: contain;
-}
-.assurance-item .standard-logo {
-  height: 28px;
-}
-.standard-link {
-  margin-top: auto;
-  padding-top: 14px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.standard-link:hover {
-  text-decoration: underline;
-}
 
 /* Team photos (the design's .director-photo is the no-photo placeholder) */
-.team-photo {
-  width: 100%;
-  aspect-ratio: 4/5;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--primary);
-  margin-bottom: 14px;
-  background: var(--paper, #fff);
-}
 
 /* Reviews empty state (never sample or invented reviews) */
-.reviews-empty {
-  margin-top: 38px;
-  border: 1px dashed var(--primary);
-  border-radius: 4px;
-  padding: 34px 26px;
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-.reviews-empty svg {
-  color: var(--primary);
-  flex-shrink: 0;
-}
-.reviews-empty p {
-  font-size: 14px;
-  line-height: 1.8;
-  max-width: 620px;
-}
 
 /* Rich text: posts and legal pages */
 .rich-text {
@@ -112,8 +59,7 @@ textarea:focus-visible {
   color: var(--primary);
   margin-top: 32px;
 }
-.rich-text h2 + *,
-.rich-text h3 + * {
+.rich-text h2 + *, .rich-text h3 + * {
   margin-top: 12px;
 }
 .rich-text h3 {
@@ -127,8 +73,7 @@ textarea:focus-visible {
   font-weight: 700;
   margin-top: 1.3em;
 }
-.rich-text h2:first-child,
-.rich-text h3:first-child {
+.rich-text h2:first-child, .rich-text h3:first-child {
   margin-top: 0;
 }
 .rich-text ul {
@@ -158,9 +103,7 @@ textarea:focus-visible {
   border-top: 1px solid var(--border);
   margin-block: 2em;
 }
-.rich-text figure img,
-.rich-text picture img,
-.rich-text-image {
+.rich-text figure img, .rich-text picture img, .rich-text-image {
   border: 1px solid var(--primary);
   border-radius: var(--radius-sm);
 }
@@ -178,23 +121,8 @@ textarea:focus-visible {
   font-family: ui-monospace, monospace;
   font-size: 0.875em;
 }
-.rich-text li > ul,
-.rich-text li > ol {
+.rich-text li > ul, .rich-text li > ol {
   margin-top: 0.4em;
-}
-.content-section {
-  padding-block: 64px 80px;
-}
-.placeholder-banner {
-  border: 1px dashed var(--primary);
-  border-radius: var(--radius-sm);
-  padding: 14px 18px;
-  font-size: 13px;
-  line-height: 1.7;
-  margin-bottom: 32px;
-}
-.placeholder-banner strong {
-  color: var(--primary);
 }
 
 /* Blog pagination */
@@ -204,8 +132,7 @@ textarea:focus-visible {
   gap: 10px;
   margin-top: 40px;
 }
-.pagination a,
-.pagination span {
+.pagination a, .pagination span {
   min-width: 42px;
   height: 42px;
   padding: 0 12px;
@@ -308,8 +235,7 @@ textarea:focus-visible {
   background: var(--background);
   color: var(--foreground);
 }
-.core-card h2,
-.core-card h3 {
+.core-card h2, .core-card h3 {
   color: var(--primary);
 }
 .core-badge {
@@ -333,8 +259,7 @@ textarea:focus-visible {
 .core-filter:hover {
   color: var(--primary);
 }
-.core-filter-active,
-.core-filter-active:hover {
+.core-filter-active, .core-filter-active:hover {
   background: var(--primary);
   color: var(--primary-foreground);
 }
@@ -386,8 +311,7 @@ textarea.form-input {
   color: var(--muted-foreground);
   font-size: 14px;
 }
-.form-success h2,
-.form-success h3 {
+.form-success h2, .form-success h3 {
   font-size: 24px;
   color: var(--primary);
 }
@@ -401,9 +325,6 @@ textarea.form-input {
   line-height: 1.7;
 }
 /* reCAPTCHA: Google's floating badge is hidden; forms show the notice Google requires instead */
-.grecaptcha-badge {
-  visibility: hidden;
-}
 
 /* Footer contact cards (Site settings → Contact cards): label, phone, email */
 .footer-contacts {
@@ -433,9 +354,6 @@ textarea.form-input {
 }
 .footer-email:hover {
   color: var(--primary);
-}
-.dept-card p + .dept-phone {
-  margin-top: 14px;
 }
 
 /* FAQ section (src/blocks/FAQ): native <details> disclosures */
@@ -472,14 +390,7 @@ textarea.form-input {
   line-height: 1.4;
   color: var(--primary);
 }
-.faq-icon {
-  flex-shrink: 0;
-  color: var(--primary);
-  transition: transform 0.2s;
-}
-.faq-item[open] .faq-icon {
-  transform: rotate(180deg);
-}
+
 .faq-item summary svg {
   color: var(--primary);
 }
@@ -507,8 +418,7 @@ textarea.form-input {
   border-collapse: collapse;
   font-size: 0.9em;
 }
-.rich-text-table th,
-.rich-text-table td {
+.rich-text-table th, .rich-text-table td {
   border: 1px solid var(--border);
   padding: 0.5em 0.75em;
   text-align: left;
@@ -532,4 +442,9 @@ textarea.form-input {
   --ps-on-dark: var(--brand-foreground);
   --ps-radius: 0.5rem;
   --ps-font-display: var(--font-display);
+}
+
+/* reCAPTCHA: Google's floating badge is hidden; forms show the notice Google requires instead */
+.grecaptcha-badge {
+  visibility: hidden;
 }

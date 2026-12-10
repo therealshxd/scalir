@@ -85,6 +85,9 @@ export const site = defineSite({
     },
   },
 
-  // No mailing list: no Subscribers collection and no sign-up form anywhere (payload.config.ts)
-  mailingList: { sources: [] },
+  // The mailing list is off: no sign-up form anywhere. One source stays because the core's code
+  // reads the first (and the Subscribers collection stays, empty: payload.config.ts)
+  mailingList: {
+    sources: [{ label: 'Coming soon page', value: 'coming-soon' }],
+  },
 })

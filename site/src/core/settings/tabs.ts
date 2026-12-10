@@ -707,6 +707,24 @@ const analyticsTab: Tab = {
       ],
     }),
     card({
+      name: 'gtm',
+      label: 'Google Tag Manager',
+      description: `Loads your Tag Manager container once a visitor accepts cookies, with Google's Consent Mode set from their choice, and sends it the site's events (${eventList}) as dataLayer events. A Google Analytics or Google Ads tag set up above as well as in the container counts twice: use one or the other. Tags that load from services the site doesn't already use may be blocked by its security policy until we allow them.`,
+      toggle: { label: 'Connected' },
+      fields: [
+        {
+          name: 'containerId',
+          type: 'text',
+          admin: { placeholder: 'GTM-ABC1234' },
+          label: 'Container ID',
+          validate: pattern(
+            /^GTM-[A-Z0-9]{4,12}$/i,
+            'The container ID from Tag Manager, such as GTM-ABC1234',
+          ),
+        },
+      ],
+    }),
+    card({
       name: 'metaPixel',
       label: 'Meta Pixel (Facebook and Instagram)',
       description: `Measures Facebook and Instagram ads (${eventList}). Loads only after a visitor accepts marketing cookies.`,
@@ -736,6 +754,15 @@ const analyticsTab: Tab = {
             /^[A-Z0-9]{10,30}$/,
             'The Pixel ID from TikTok Events Manager, letters and numbers',
           ),
+        },
+        {
+          name: 'matchContacts',
+          type: 'checkbox',
+          admin: {
+            description:
+              'When someone who accepted marketing cookies sends a form, their email address and phone number are hashed in their browser and sent to TikTok, so it can match the enquiry to their TikTok account. Say so in the privacy policy and the cookie banner first. Switching it on or off asks every visitor about cookies again.',
+          },
+          label: 'Match enquiries to TikTok accounts',
         },
       ],
     }),

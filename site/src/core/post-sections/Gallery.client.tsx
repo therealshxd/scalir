@@ -15,8 +15,11 @@ export function GalleryGrid({
   items,
   captions,
   columns,
+  openLabel,
 }: {
   items: PhotoItem[]
+  /** Read out on each picture: {n} and {total} become its place */
+  openLabel: string
   captions: (string | null)[]
   columns: '2' | '3' | '4'
 }) {
@@ -29,7 +32,7 @@ export function GalleryGrid({
           <li key={item.id}>
             <figure>
               <button
-                aria-label={`Open picture ${i + 1} of ${items.length} full screen${item.alt ? `: ${item.alt}` : ''}`}
+                aria-label={`${openLabel.replace('{n}', String(i + 1)).replace('{total}', String(items.length))}${item.alt ? `: ${item.alt}` : ''}`}
                 className="ps-gallery__tile"
                 onClick={() => setOpen(i)}
                 type="button"

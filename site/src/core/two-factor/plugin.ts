@@ -6,6 +6,16 @@ import { dropHeldLogins, holdLogin, TWO_FACTOR } from './logins'
 import { sidOf } from './token'
 
 /**
+ * How long an admin stays logged in: 7 days (Shad, 3 December 2026: Payload's own 2 hours kept
+ * logging admins out while they worked in other tabs). The log-in token, its cookie and its
+ * session all last this long. A log-in waiting for its two-factor code still lapses after 15 minutes (./logins.ts),
+ * and logging out ends it at once. A site can set its own `auth.tokenExpiration` instead.
+ */
+export const ADMIN_LOGIN_SECONDS = 7 * 24 * 60 * 60
+
+const authOf = (users: CollectionConfig) => (typeof users.auth === 'object' ? users.auth : {})
+
+/**
  * Each admin's two-factor record: their app secret (encrypted), whether email codes are on, the
  * recovery codes and emailed code (as keyed hashes), log-ins held for their code, and the
  * wrong-code count. Hidden, and closed to the API and the admin: only the two-factor endpoints
@@ -41,10 +51,17 @@ const twoFactorCollection = (adminSlug: CollectionSlug): CollectionConfig => ({
   labels: { plural: 'Two-factor records', singular: 'Two-factor record' },
 })
 
-/** The admins' collection with two-factor: sessions on, log-ins held, endpoints, account panel. */
-const withTwoFactor = (users: CollectionConfig): CollectionConfig => ({
+/**
+ * The admins' collection with two-factor: sessions on, log-ins lasting ADMIN_LOGIN_SECONDS, held
+ * until their code, endpoints, account panel.
+ */
+export const withTwoFactor = (users: CollectionConfig): CollectionConfig => ({
   ...users,
-  auth: { ...(typeof users.auth === 'object' ? users.auth : {}), useSessions: true },
+  auth: {
+    ...authOf(users),
+    tokenExpiration: authOf(users).tokenExpiration ?? ADMIN_LOGIN_SECONDS,
+    useSessions: true,
+  },
   endpoints: [...(Array.isArray(users.endpoints) ? users.endpoints : []), ...twoFactorEndpoints],
   fields: [
     ...users.fields,

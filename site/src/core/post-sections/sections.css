@@ -51,6 +51,9 @@
 h3.ps-heading {
   font-size: 1.25rem;
 }
+h4.ps-heading {
+  font-size: 1.125rem;
+}
 .ps-caption {
   margin-top: 0.625rem;
   color: var(--ps-muted, inherit);

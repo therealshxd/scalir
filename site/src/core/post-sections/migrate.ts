@@ -83,3 +83,57 @@ export async function sectionsToContent({ db, table = 'posts', column = 'content
     `)
   }
 }
+
+type Node = { type?: string; fields?: Record<string, unknown> | null; children?: Node[] } & Record<
+  string,
+  unknown
+>
+
+/** A Media block (the template's photo block: one upload) as the editor's own upload node */
+const asUpload = (node: Node, blockType: string, field: string): Node => {
+  if (node.type === 'block' && node.fields?.blockType === blockType) {
+    const media = node.fields?.[field]
+    const id = media && typeof media === 'object' ? (media as { id?: unknown }).id : media
+    if (id !== undefined && id !== null)
+      return {
+        type: 'upload',
+        version: 3,
+        format: '',
+        id: String(node.fields?.id ?? Math.random().toString(16).slice(2, 26)),
+        fields: null,
+        relationTo: 'media',
+        value: id,
+      }
+  }
+  return node.children
+    ? { ...node, children: node.children.map((c) => asUpload(c, blockType, field)) }
+    : node
+}
+
+/**
+ * Text sections can't hold the old field's Media blocks (the default editor has no blocks, and a
+ * node the editor lacks breaks it in the admin: Lexical error #17). Each becomes the editor's own
+ * picture (an upload node, with the same upload), in the documents and every version. Call it
+ * after contentToSections. Reads and writes only the rows that hold one.
+ */
+export async function mediaBlocksToUploads({
+  db,
+  table = 'posts',
+  blockType = 'mediaBlock',
+  field = 'media',
+}: Args & { blockType?: string; field?: string }) {
+  for (const name of [`${table}_blocks_post_text`, `_${table}_v_blocks_post_text`]) {
+    const blocks = ident(name)
+    const { rows } = (await db.execute(sql`
+      SELECT "id", "content" FROM ${blocks}
+      WHERE "content"::text LIKE ${`%"blockType":"${blockType}"%`}
+         OR "content"::text LIKE ${`%"blockType": "${blockType}"%`}
+    `)) as unknown as { rows: { id: string | number; content: { root: Node } }[] }
+    for (const row of rows) {
+      const content = { ...row.content, root: asUpload(row.content.root, blockType, field) }
+      await db.execute(
+        sql`UPDATE ${blocks} SET "content" = ${JSON.stringify(content)}::jsonb WHERE "id" = ${row.id}`,
+      )
+    }
+  }
+}

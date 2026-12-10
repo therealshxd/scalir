@@ -7,7 +7,7 @@ import { coreUi } from '@/core.ui'
 import type { SiteSetting } from '@/payload-types'
 import { site } from '@/site.config'
 
-import { track } from '../analytics/track'
+import { contactFrom, track } from '../analytics/track'
 import { AttributionField } from '../attribution/AttributionField'
 import { cn } from '../cn'
 import { usePrivacyDialog } from '../coming-soon/PrivacyDialog'
@@ -53,7 +53,7 @@ export const SignUpForm: React.FC<Props> = ({
       if (token) data.set(CAPTCHA_FIELD, token)
       const result = await subscribe({ attachTo, source }, previous, data)
       captcha.reset()
-      if (result.status === 'success') track('sign_up', { source })
+      if (result.status === 'success') track('sign_up', { source }, contactFrom(data))
       return result
     },
     { status: 'idle' },

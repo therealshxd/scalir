@@ -107,7 +107,7 @@ export async function FAQList({
   items?: FAQItem[] | null
   openFirst?: boolean | null
   /** h2 when the section has no heading of its own, so heading levels never skip */
-  headingLevel?: 'h2' | 'h3'
+  headingLevel?: 'h2' | 'h3' | 'h4'
 }) {
   const items: FAQItem[] = given
     ? given.filter((item) => item.question && item.answer)

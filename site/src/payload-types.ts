@@ -71,6 +71,7 @@ export interface Config {
     faqs: Faq;
     'faq-topics': FaqTopic;
     media: Media;
+    subscribers: Subscriber;
     users: User;
     redirects: Redirect;
     forms: Form;
@@ -93,6 +94,7 @@ export interface Config {
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     'faq-topics': FaqTopicsSelect<false> | FaqTopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
@@ -690,6 +692,46 @@ export interface FaqTopic {
   createdAt: string;
 }
 /**
+ * Everyone on the mailing list. Import people from a spreadsheet (saved as CSV), or export a CSV to import into a sending tool; it carries each person’s unsubscribe link.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  /**
+   * Saved with the country code (+44…); type it the usual way.
+   */
+  mobile?: string | null;
+  source: 'coming-soon' | 'import';
+  /**
+   * The campaign tags (UTMs) and ad click IDs of the link they arrived by. Kept for the visit only when they accepted cookies; otherwise only from the page they sent this on.
+   */
+  attribution?: {
+    utm_source?: string | null;
+    utm_medium?: string | null;
+    utm_campaign?: string | null;
+    utm_term?: string | null;
+    utm_content?: string | null;
+    gclid?: string | null;
+    fbclid?: string | null;
+    ttclid?: string | null;
+    landingPage?: string | null;
+  };
+  /**
+   * The consent wording the subscriber agreed to, or for an import, the file and who confirmed everyone agreed.
+   */
+  consentText?: string | null;
+  consentedAt?: string | null;
+  unsubscribed?: boolean | null;
+  unsubscribedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
@@ -952,6 +994,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: number | Subscriber;
       } | null)
     | ({
         relationTo: 'users';
@@ -1237,6 +1283,36 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  firstName?: T;
+  lastName?: T;
+  mobile?: T;
+  source?: T;
+  attribution?:
+    | T
+    | {
+        utm_source?: T;
+        utm_medium?: T;
+        utm_campaign?: T;
+        utm_term?: T;
+        utm_content?: T;
+        gclid?: T;
+        fbclid?: T;
+        ttclid?: T;
+        landingPage?: T;
+      };
+  consentText?: T;
+  consentedAt?: T;
+  unsubscribed?: T;
+  unsubscribedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1638,51 +1714,6 @@ export interface SiteSetting {
    */
   logo?: (number | null) | Media;
   /**
-   * Untick to hide every case study section on the site at once (cards and service page features).
-   */
-  showCaseStudies?: boolean | null;
-  blog?: {
-    eyebrow?: string | null;
-    title?: string | null;
-    lead?: string | null;
-    postSectionWords?: {
-      /**
-       * Above the contents list (a post with three chapters or more).
-       */
-      contents?: string | null;
-      /**
-       * Read out by screen readers on a before and after slider.
-       */
-      compare?: string | null;
-    };
-  };
-  postCta: {
-    heading?: string | null;
-    text?: string | null;
-    link: {
-      type?: ('reference' | 'custom' | 'phone') | null;
-      newTab?: boolean | null;
-      reference?: {
-        relationTo: 'pages';
-        value: number | Page;
-      } | null;
-      /**
-       * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
-       */
-      url?: string | null;
-      /**
-       * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
-       */
-      contact?: string | null;
-      label: string;
-      appearance?: ('brand' | 'heroOutline') | null;
-      /**
-       * Phone (tel:) links show a phone icon instead.
-       */
-      arrow?: boolean | null;
-    };
-  };
-  /**
    * Wording shared by every mailing list sign-up form.
    */
   mailingList: {
@@ -1885,6 +1916,13 @@ export interface SiteSetting {
         | null;
     };
     /**
+     * Loads your Tag Manager container once a visitor accepts cookies, with Google's Consent Mode set from their choice, and sends it the site's events (enquiries) as dataLayer events. A Google Analytics or Google Ads tag set up above as well as in the container counts twice: use one or the other. Tags that load from services the site doesn't already use may be blocked by its security policy until we allow them.
+     */
+    gtm?: {
+      enabled?: boolean | null;
+      containerId?: string | null;
+    };
+    /**
      * Measures Facebook and Instagram ads (enquiries). Loads only after a visitor accepts marketing cookies.
      */
     metaPixel?: {
@@ -1897,6 +1935,10 @@ export interface SiteSetting {
     tiktok?: {
       enabled?: boolean | null;
       pixelId?: string | null;
+      /**
+       * When someone who accepted marketing cookies sends a form, their email address and phone number are hashed in their browser and sent to TikTok, so it can match the enquiry to their TikTok account. Say so in the privacy policy and the cookie banner first. Switching it on or off asks every visitor about cookies again.
+       */
+      matchContacts?: boolean | null;
     };
   };
   cookieConsent: {
@@ -2205,38 +2247,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         url?: T;
       };
   logo?: T;
-  showCaseStudies?: T;
-  blog?:
-    | T
-    | {
-        eyebrow?: T;
-        title?: T;
-        lead?: T;
-        postSectionWords?:
-          | T
-          | {
-              contents?: T;
-              compare?: T;
-            };
-      };
-  postCta?:
-    | T
-    | {
-        heading?: T;
-        text?: T;
-        link?:
-          | T
-          | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              contact?: T;
-              label?: T;
-              appearance?: T;
-              arrow?: T;
-            };
-      };
   mailingList?:
     | T
     | {
@@ -2372,6 +2382,12 @@ export interface SiteSettingsSelect<T extends boolean = true> {
                     id?: T;
                   };
             };
+        gtm?:
+          | T
+          | {
+              enabled?: T;
+              containerId?: T;
+            };
         metaPixel?:
           | T
           | {
@@ -2383,6 +2399,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
           | {
               enabled?: T;
               pixelId?: T;
+              matchContacts?: T;
             };
       };
   cookieConsent?:

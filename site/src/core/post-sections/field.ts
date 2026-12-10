@@ -53,5 +53,34 @@ export const postSectionWordsField: GroupField = {
         },
       ],
     },
+    {
+      type: 'row',
+      fields: (
+        [
+          ['tip', 'Tip'],
+          ['note', 'Note'],
+          ['warning', 'Warning'],
+          ['important', 'Important'],
+        ] as const
+      ).map(([name, word]) => ({
+        name,
+        type: 'text' as const,
+        defaultValue: word,
+        label: `${word} box`,
+        admin: {
+          width: '25%',
+          description: 'Said by a callout box of this kind with no heading of its own.',
+        },
+      })),
+    },
+    {
+      name: 'openPicture',
+      type: 'text',
+      defaultValue: 'Open picture {n} of {total} full screen',
+      admin: {
+        description:
+          'Read out by screen readers on a gallery’s pictures: {n} and {total} become its place, e.g. 3 and 8.',
+      },
+    },
   ],
 }

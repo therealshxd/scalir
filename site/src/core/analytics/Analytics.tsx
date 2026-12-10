@@ -20,7 +20,7 @@ import { syncAttribution } from '../attribution/client'
 import { cn } from '../cn'
 import type { AnalyticsConfig } from './config'
 import { CONSENT_COOKIE, CONSENT_MAX_AGE } from './consent'
-import { track, trackPhoneTap, type TrackEvent } from './track'
+import { track, trackCtaClick, trackPhoneTap, trackView, type TrackEvent } from './track'
 
 /** Opens the cookie banner again (the footer's "Cookie settings" link). */
 export const COOKIE_SETTINGS_EVENT = 'site:cookie-settings'
@@ -110,29 +110,41 @@ const inline = (id: string, code: string) => {
 function loadGoogle(config: AnalyticsConfig, choice: Choice) {
   const ga4 = choice.statistics ? config.ga4?.measurementId : undefined
   const ads = choice.marketing ? config.googleAds?.conversionId : undefined
-  if (!ga4 && !ads) return
+  const gtm = choice.statistics || choice.marketing ? config.gtm?.containerId : undefined
+  if (!ga4 && !ads && !gtm) return
   inline(
     'site-gtag',
     `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;
 gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 gtag('js',new Date());`,
   )
+  // What the visitor chose, which Tag Manager's tags read too
   window.gtag?.('consent', 'update', {
-    ad_personalization: ads ? 'granted' : 'denied',
-    ad_storage: ads ? 'granted' : 'denied',
-    ad_user_data: ads ? 'granted' : 'denied',
-    analytics_storage: ga4 ? 'granted' : 'denied',
+    ad_personalization: choice.marketing ? 'granted' : 'denied',
+    ad_storage: choice.marketing ? 'granted' : 'denied',
+    ad_user_data: choice.marketing ? 'granted' : 'denied',
+    analytics_storage: choice.statistics ? 'granted' : 'denied',
   })
   if (ga4) window.gtag?.('config', ga4)
   if (ads) {
     window.gtag?.('config', ads)
     window.__siteAds = config.googleAds
   }
-  if (!document.getElementById('site-gtag-src')) {
+  if ((ga4 || ads) && !document.getElementById('site-gtag-src')) {
     const script = document.createElement('script')
     script.id = 'site-gtag-src'
     script.async = true
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4 ?? ads!)}`
+    document.head.appendChild(script)
+  }
+  // Tag Manager's own snippet, after the consent above so its tags start with the visitor's choice
+  if (gtm && !document.getElementById('site-gtm-src')) {
+    window.__siteGtm = true
+    window.dataLayer?.push({ 'gtm.start': Date.now(), event: 'gtm.js' })
+    const script = document.createElement('script')
+    script.id = 'site-gtm-src'
+    script.async = true
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtm)}`
     document.head.appendChild(script)
   }
 }
@@ -153,12 +165,14 @@ const loadTikTok = (pixelId: string) =>
 
 /**
  * Analytics from Site settings, plus the cookie banner (Cookie consent tab). Umami is cookieless
- * and loads straight away. Google Analytics, Google Ads, Meta and TikTok load only once the
+ * and loads straight away. Google Analytics, Google Ads, Tag Manager, Meta and TikTok load only once the
  * visitor has said yes to their kind of cookie (statistics or marketing), and taking that back
  * clears their cookies and reloads the page. With either kind accepted, the campaign tags the
  * visitor arrived with are kept for the visit (../attribution). Clicks on anything with
  * `data-track="event_name"` are sent as events (./track.ts), with any `data-track-*` attributes as
- * details, and so are taps on phone numbers on a site that lists `phone_click`.
+ * details, and so are taps on phone numbers on a site that lists `phone_click` and clicks on call
+ * and contact links on one that lists `cta_click`. Pages in `analytics.viewContent` send Meta's and
+ * TikTok's ViewContent.
  *
  * `stored`: the answer's cookie as the server saw it (`await storedConsent()`, null for none).
  * With it the banner is in the page as sent, so it doesn't wait for the scripts; without it the
@@ -187,7 +201,17 @@ export function Analytics({ config, stored }: { config: AnalyticsConfig; stored?
     loadGoogle(config, choice)
     if (choice.marketing && config.meta) loadMeta(config.meta.pixelId)
     if (choice.marketing && config.tiktok) loadTikTok(config.tiktok.pixelId)
+    window.__siteTikTokMatch = !!(choice.marketing && config.tiktok?.matchContacts)
   }, [choice, config])
+
+  // Meta's and TikTok's ViewContent on the pages the site lists, once per page, and on the page
+  // where marketing cookies were accepted
+  const viewed = useRef<string | null>(null)
+  useEffect(() => {
+    if (!choice?.marketing || viewed.current === pathname) return
+    viewed.current = pathname
+    trackView()
+  }, [choice?.marketing, pathname])
 
   // Campaign tags are kept for the visit only with consent (../attribution/client.ts), checked on
   // every page; with no valid answer (none yet, no, or asked again) any kept before are forgotten
@@ -221,6 +245,7 @@ export function Analytics({ config, stored }: { config: AnalyticsConfig; stored?
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       trackPhoneTap(e.target as Element | null)
+      trackCtaClick(e.target as Element | null)
       const el = (e.target as Element | null)?.closest<HTMLElement>('[data-track]')
       if (!el) return
       const { track: name, ...rest } = el.dataset
