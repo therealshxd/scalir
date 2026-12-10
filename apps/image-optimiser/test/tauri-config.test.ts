@@ -1,0 +1,24 @@
+// The desktop app's build settings: `tauri dev` runs the full app's dev server (app.html at `/`,
+// see vite.config.app.ts), and the release build ships dist-app.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+const read = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
+
+describe('tauri config', () => {
+  const build = read('src-tauri/tauri.conf.json').build;
+  const scripts = read('package.json').scripts as Record<string, string>;
+
+  it('runs the full app in dev, on the port devUrl points at', () => {
+    expect(build.beforeDevCommand).toBe('npm run dev:app');
+    expect(scripts['dev:app']).toContain('--config vite.config.app.ts');
+    expect(scripts['dev:app']).toContain('--strictPort');
+    const port = /--port (\d+)/.exec(scripts['dev:app'])?.[1];
+    expect(build.devUrl).toBe(`http://localhost:${port}`);
+  });
+
+  it('ships the full app build', () => {
+    expect(build.frontendDist).toBe('../dist-app');
+    expect(build.beforeBuildCommand).toBe('npm run build:app');
+  });
+});

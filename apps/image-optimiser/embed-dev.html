@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Embed dev page: Scalir image optimiser</title>
+    <!-- A stand-in for a scalir.org landing page (Plan 2), for `npm run dev` checks only. It is not
+         part of any build. The page owns the h1; the tool never renders one. -->
+    <style>
+      html, body { margin: 0; background: #0f1115; color: #e6e8ec; font: 16px/1.5 system-ui, sans-serif; }
+      .page { padding: 0 24px 64px; }
+      .hero { max-width: 760px; margin: 48px auto 32px; text-align: center; }
+      .hero h1 { margin: 0 0 12px; font-size: 2.75rem; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+      .hero p { margin: 0 auto; max-width: 56ch; color: #9aa3b2; font-size: 1.125rem; }
+      .slot { max-width: 1080px; margin: 0 auto; }
+      @media (max-width: 719px) { .page { padding: 0 16px 48px; } .hero h1 { font-size: 2rem; } }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="hero">
+        <h1>Make images smaller without uploading them</h1>
+        <p>Resize, compress and convert a whole folder in your browser. Free, open source, and nothing leaves your device.</p>
+      </div>
+      <div class="slot" id="embed"></div>
+    </div>
+    <script type="module" src="/src/embed-dev.ts"></script>
+  </body>
+</html>

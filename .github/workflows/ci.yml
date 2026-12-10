@@ -14,6 +14,9 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/image-optimiser
     steps:
       - uses: actions/checkout@v7
 
@@ -35,8 +38,19 @@ jobs:
       - name: Tests
         run: npm test
 
+      # The embed bundle and the full app in a real browser (Playwright's Chromium, driven from
+      # vitest). test:e2e builds its own copies into dist-e2e/, pointed at the test ports.
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: npm run test:e2e
+
       - name: Production build
         run: npm run build
+
+      - name: Embed bundle build
+        run: npm run build:embed
 
       - name: Audit (high severity)
         run: npm audit --audit-level=high

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: Scalir full app</title>
+<link rel="stylesheet" href="../../apps/image-optimiser/src/tool/ui/tokens.css">
+<link rel="stylesheet" href="comps.css">
+</head>
+<body class="scalir-tool">
+<!-- Figures are real (engine on the four sample photos, Smallest goal). portrait.jpg is shown
+     mid-run to show the progress state; its after figure is not counted in the totals yet. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+  <symbol id="i-lr" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5"/><path d="m15 7 5 5-5 5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+</svg>
+<div class="sc-app">
+  <header class="sc-topbar">
+    <div class="sc-topbar-left">
+      <a class="sc-brand" href="#" aria-label="Back to scalir.org"><img src="../../apps/image-optimiser/public/pwa-192.png" alt="">Scalir</a>
+      <span class="sc-host">app.scalir.org</span>
+      <div class="sc-seg sc-seg--sm sc-switch" role="group" aria-label="Tool">
+        <button aria-pressed="true">Images</button>
+        <button aria-disabled="true" disabled>PDFs <span class="sc-badge sc-badge--soon">Soon</span></button>
+      </div>
+    </div>
+    <p class="sc-totals sc-small">4 images, <b class="sc-fig">3.24 MB</b> to <span class="sc-fig sc-ok">1.08 MB</span>, 0 bytes uploaded</p>
+    <div class="sc-topbar-actions">
+      <a class="sc-btn sc-btn--secondary" href="#" target="_blank" rel="noreferrer"><svg class="sc-icon sc-heart" aria-hidden="true"><use href="#i-heart"/></svg>Donate</a>
+      <button class="sc-btn sc-btn--primary"><svg class="sc-icon" aria-hidden="true"><use href="#i-down"/></svg>Download all (ZIP)</button>
+    </div>
+  </header>
+
+  <div class="sc-panes">
+    <aside class="sc-pane sc-pane--queue" aria-label="Queue">
+      <div class="sc-pane-head"><h2>Queue <span class="sc-fig sc-muted sc-small">4</span></h2><button class="sc-quiet"><svg class="sc-icon" aria-hidden="true"><use href="#i-plus"/></svg>Add files</button></div>
+      <div class="sc-pane-body">
+        <div class="sc-qlist">
+          <button class="sc-qitem" aria-pressed="true"><img class="sc-thumb" src="../../apps/image-optimiser/public/samples/lake-autumn.jpg" alt=""><span><b>scaled_lake-autumn.webp</b><span class="sc-qmeta sc-small"><span class="sc-fig sc-muted">1.77 MB to 418 KB</span><span class="sc-fig sc-ok">77%</span></span></span></button>
+          <button class="sc-qitem" aria-pressed="false"><img class="sc-thumb" src="../../apps/image-optimiser/public/samples/konigssee.jpg" alt=""><span><b>scaled_konigssee.webp</b><span class="sc-qmeta sc-small"><span class="sc-fig sc-muted">741 KB to 179 KB</span><span class="sc-fig sc-ok">76%</span></span></span></button>
+          <button class="sc-qitem" aria-pressed="false"><img class="sc-thumb sc-thumb--alpha" src="../../apps/image-optimiser/public/samples/product-cutout.png" alt=""><span><b>scaled_product-cutout.webp</b><span class="sc-qmeta sc-small"><span class="sc-fig sc-muted">292 KB to 34 KB</span><span class="sc-fig sc-ok">88%</span></span></span></button>
+          <button class="sc-qitem" aria-pressed="false"><img class="sc-thumb" src="../../apps/image-optimiser/public/samples/portrait.jpg" alt="" style="object-position: 50% 30%"><span><b>portrait.jpg</b><span class="sc-qmeta sc-small"><span class="sc-fig sc-muted">479 KB</span><span class="sc-badge sc-badge--pending">Working</span></span></span><span class="sc-bar" aria-hidden="true"><i style="transform: scaleX(.6)"></i></span></button>
+        </div>
+        <p class="sc-qdrop sc-small">Drop more images anywhere</p>
+      </div>
+    </aside>
+
+    <section class="sc-pane sc-pane--compare" aria-label="Before and after">
+      <div class="sc-pane-head"><h2>scaled_lake-autumn.webp</h2><span class="sc-small sc-muted">1 of 4</span></div>
+      <div class="sc-compare-wrap">
+        <div class="sc-frame">
+          <img src="../../apps/image-optimiser/public/samples/lake-autumn.jpg" alt="lake-autumn.jpg, original">
+          <img class="sc-after-img" src="../../apps/image-optimiser/public/samples/lake-autumn.jpg" alt="scaled_lake-autumn.webp, optimised">
+          <span class="sc-divider" aria-hidden="true"></span>
+          <span class="sc-handle" aria-hidden="true"><svg class="sc-icon" aria-hidden="true"><use href="#i-lr"/></svg></span>
+          <span class="sc-tag sc-tag--before">Original, <span class="sc-fig">1.77 MB</span></span>
+          <span class="sc-tag sc-tag--after">WebP, <span class="sc-fig">418 KB</span></span>
+        </div>
+        <label class="sc-range">Before<input type="range" min="0" max="100" value="50" aria-label="Move the before and after divider">After</label>
+        <div class="sc-facts">
+          <div class="sc-fact"><span class="sc-small sc-muted">Dimensions</span><span><span class="sc-fig">3600 × 2400</span> to <span class="sc-fig">1000 × 667</span></span></div>
+          <div class="sc-fact"><span class="sc-small sc-muted">File size</span><span><span class="sc-fig">1.77 MB</span> to <span class="sc-fig sc-ok">418 KB</span></span></div>
+          <div class="sc-fact"><span class="sc-small sc-muted">Quality used</span><span><span class="sc-fig">95</span>, Best</span></div>
+          <div class="sc-fact"><span class="sc-small sc-muted">This image only</span><button class="sc-quiet" style="padding:0;min-height:var(--sc-size-target-min)">Adjust quality</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sc-pane sc-pane--settings" aria-label="Settings">
+      <div class="sc-pane-head"><h2>Settings</h2><span class="sc-small sc-muted">Saved on this device</span></div>
+      <div class="sc-groups">
+        <div class="sc-group">
+          <button class="sc-group-head" aria-expanded="true"><span><b>What they are for</b><span class="sc-small">Smallest</span></span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <div class="sc-group-body">
+            <div class="sc-pills" role="group" aria-label="What they are for">
+              <button class="sc-pill" aria-pressed="false">Website</button>
+              <button class="sc-pill" aria-pressed="false">Email</button>
+              <button class="sc-pill" aria-pressed="false">Social</button>
+              <button class="sc-pill" aria-pressed="true">Smallest</button>
+              <button class="sc-pill" aria-pressed="false">Best quality</button>
+            </div>
+            <p class="sc-small sc-muted" style="margin:0">Up to 1000 px, under 0.5 MB each, saved as WebP.</p>
+          </div>
+        </div>
+        <div class="sc-group">
+          <button class="sc-group-head" aria-expanded="false"><span><b>Size</b><span class="sc-small">Longest side <span class="sc-fig">1000</span> px, under <span class="sc-fig">0.5</span> MB</span></span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+        <div class="sc-group">
+          <button class="sc-group-head" aria-expanded="false"><span><b>Format and quality</b><span class="sc-small">WebP, never below Good</span></span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+        <div class="sc-group">
+          <button class="sc-group-head" aria-expanded="true"><span><b>File names</b><span class="sc-small">scaled_lake-autumn.webp</span></span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <div class="sc-group-body">
+            <label class="sc-sentence">Start with <input class="sc-input sc-input--text" type="text" value="scaled_"></label>
+            <label class="sc-sentence">End with <input class="sc-input sc-input--text" type="text" value="" placeholder="nothing"></label>
+            <label class="sc-check"><input type="checkbox" checked>Lower case</label>
+            <label class="sc-check"><input type="checkbox" checked>Web-safe names</label>
+            <label class="sc-check"><input type="checkbox">Number them 1, 2, 3</label>
+          </div>
+        </div>
+        <div class="sc-group">
+          <button class="sc-group-head" aria-expanded="false"><span><b>My presets</b><span class="sc-small">2 saved</span></span><svg class="sc-icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

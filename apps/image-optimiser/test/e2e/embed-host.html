@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Embed host: browser tests</title>
+  </head>
+  <body>
+    <!-- Stands in for a Plan 2 landing page: the page owns the h1 and server-renders a shell that
+         mount() replaces. Options come from the query string:
+         ?goal=email&format=jpeg  start settings
+         &persist=1               persist: true
+         &fullapp=0               showFullApp: false
+         &initial=1               pass one sample JPG as initialFiles
+         &fullappurl=<url>        fullAppUrl option, as given
+         &track=throw             a track that records the event, then throws
+         &nulls=1                 every option null, as Payload sends empty optional fields
+         &badbools=1              persist: 'true' and showFullApp: 0, values that are not booleans -->
+    <h1>Make images smaller without uploading them</h1>
+    <div id="slot"><div class="shell">Loading the image optimiser</div></div>
+    <script type="module">
+      import { mount } from '/apps/image-optimiser/embed.js';
+
+      const q = new URLSearchParams(location.search);
+      window.__events = [];
+      const options = {
+        track: (event, data) => {
+          window.__events.push({ event, data });
+          if (q.get('track') === 'throw') throw new Error('analytics is down');
+        },
+      };
+      if (q.has('fullappurl')) options.fullAppUrl = q.get('fullappurl');
+      if (q.get('goal')) options.goal = q.get('goal');
+      if (q.get('format')) options.format = q.get('format');
+      if (q.get('persist') === '1') options.persist = true;
+      if (q.get('fullapp') === '0') options.showFullApp = false;
+      if (q.get('initial') === '1') {
+        const blob = await (await fetch('/apps/image-optimiser/samples/konigssee.jpg')).blob();
+        options.initialFiles = [new File([blob], 'konigssee.jpg', { type: 'image/jpeg' })];
+      }
+      if (q.get('nulls') === '1') {
+        for (const k of ['goal', 'format', 'persist', 'showFullApp', 'anchor', 'initialFiles', 'track', 'fullAppUrl']) {
+          options[k] = null;
+        }
+      }
+      if (q.get('badbools') === '1') {
+        options.persist = 'true';
+        options.showFullApp = 0;
+      }
+      window.__embed = mount(document.getElementById('slot'), options);
+    </script>
+  </body>
+</html>

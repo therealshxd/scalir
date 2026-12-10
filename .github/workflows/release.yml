@@ -19,6 +19,9 @@ jobs:
       matrix:
         platform: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.platform }}
+    defaults:
+      run:
+        working-directory: apps/image-optimiser
     steps:
       - uses: actions/checkout@v7
 
@@ -45,7 +48,7 @@ jobs:
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: apps/image-optimiser/src-tauri
 
       - name: Install frontend deps
         run: npm ci
@@ -58,6 +61,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          projectPath: apps/image-optimiser
           # Tag push -> create/attach to one draft GitHub Release across both matrix
           # platforms, with signed updater artifacts (.sig) + a merged latest.json.
           # Manual run -> tagName empty, so it just builds (artifacts uploaded below).
@@ -74,8 +78,8 @@ jobs:
         with:
           name: scalir-windows-installer
           path: |
-            src-tauri/target/release/bundle/msi/*.msi
-            src-tauri/target/release/bundle/nsis/*.exe
+            apps/image-optimiser/src-tauri/target/release/bundle/msi/*.msi
+            apps/image-optimiser/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: warn
 
       - name: Upload Linux package artifacts
@@ -84,7 +88,7 @@ jobs:
         with:
           name: scalir-linux-packages
           path: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
-            src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/image-optimiser/src-tauri/target/release/bundle/deb/*.deb
+            apps/image-optimiser/src-tauri/target/release/bundle/rpm/*.rpm
+            apps/image-optimiser/src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: warn

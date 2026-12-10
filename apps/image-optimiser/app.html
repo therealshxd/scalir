@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-GB" class="scalir-tool">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scalir app: bulk image optimiser</title>
+    <meta name="description" content="Resize, compress and convert whole batches of images in your browser. Free, private, no uploads." />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://scalir.org/" />
+    <link rel="icon" type="image/png" href="./favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon-180.png" />
+    <meta name="theme-color" content="#13161c" />
+    <!-- The tool is the whole window, so its one font file is fetched at once: the swap then lands
+         before first paint instead of moving the drop zone's buttons. -->
+    <link rel="preload" href="/src/tool/ui/fonts/atkinson-hyperlegible-next-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- The dark ground before the app's styles arrive, so the window never flashes white. -->
+    <style>html { background: #0f1115; color-scheme: dark; } body { margin: 0; }</style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main-app.ts"></script>
+  </body>
+</html>

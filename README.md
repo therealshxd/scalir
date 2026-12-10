@@ -22,6 +22,7 @@ Use the preview to try features before they ship in a release.
 ## Quick start
 
 ```bash
+cd apps/image-optimiser
 npm install
 npm run dev      # http://localhost:5173
 ```
@@ -30,14 +31,16 @@ Build the static site (deployable to any static host):
 
 ```bash
 npm run build      # full landing site → dist/
-npm run build:app  # tool only (no marketing pages) → dist-app/
+npm run build:app  # the full app (app.scalir.org, desktop, Docker) → dist-app/
+npm run build:embed # the embed for landing pages → dist-embed/
 npm run preview    # preview the production build
 ```
 
-Run the engine tests:
+Run the tests:
 
 ```bash
-npm test
+npm test           # unit tests
+npm run test:e2e   # browser tests (run `npx playwright install chromium` once)
 ```
 
 ## Using it
@@ -62,10 +65,11 @@ Two Dockerfiles are provided — pick the one matching what you want to serve:
 
 | File | Builds | Serves | Compose service |
 |---|---|---|---|
-| `Dockerfile` | `npm run build:app` → `dist-app/` | **tool only** | `scalir` (:8080) |
-| `Dockerfile.landing` | `npm run build` → `dist/` | full landing site + tool | `scalir-landing` (:8081) |
+| `apps/image-optimiser/Dockerfile` | `npm run build:app` → `dist-app/` | **tool only** | `scalir` (:8080) |
+| `apps/image-optimiser/Dockerfile.landing` | `npm run build` → `dist/` | full landing site + tool | `scalir-landing` (:8081) |
 
 ```bash
+# Run these from apps/image-optimiser/
 # Tool only (most self-hosters):
 docker compose up -d scalir          # → http://localhost:8080
 
@@ -75,8 +79,8 @@ docker compose up -d scalir-landing  # → http://localhost:8081
 
 **Deployment panels (Dokploy / Coolify / CapRover):** create an **Application** (not a Compose
 service), connect the repo, then set **Build Type → Dockerfile** — this is a *separate card below the
-Git source section*, not inside the GitHub tab. Enter the **Docker File** path (`Dockerfile` for the
-tool, `Dockerfile.landing` for the full site) and set the container port to `80`.
+Git source section*, not inside the GitHub tab. Enter the **Docker File** path (`apps/image-optimiser/Dockerfile` for the
+tool, `apps/image-optimiser/Dockerfile.landing` for the full site, with the build context set to `apps/image-optimiser`) and set the container port to `80`.
 
 ## Self-host vs hosted
 
@@ -89,20 +93,22 @@ VITE_FREE_LIMIT=25
 
 Leave it unset for unlimited. Because all processing is client-side, the cap is purely a UX choice — it has no effect on hosting cost, and the self-host build removes it.
 
-## Project layout
+## Repository layout
 
 ```
-src/core/        framework-free image engine (resize · compress · naming · EXIF)
-  ├─ optimise.ts   the 3 rules, orchestrated
-  ├─ rules.ts      format detection, resize math, quality ladder
-  ├─ exif.ts       JPEG orientation read + apply
-  ├─ codecs.ts     jSquash (WASM) codec bindings for the browser
-  └─ naming.ts     scaled_ prefix logic
-src/App.svelte   the UI (drag-drop, options, progress, results, downloads)
-test/            vitest suite (mock codecs — runs in Node, no browser needed)
+apps/
+  image-optimiser/   the optimiser: engine, the embed for scalir.org's landing pages, the full app
+                     (app.scalir.org, desktop, Docker) and today's landing site. Its own README
+                     covers the layout, commands, the embed's mount() contract and the handover.
+design/              design tokens (tokens.json, W3C format), the self-hosted font and reference comps
+docs/                specs and plans
+site/                coming in Plan 2: the Payload 3 site that will serve scalir.org's pages
+DESIGN.md PRODUCT.md the design system and the product context
 ```
 
-The engine is deliberately isolated from the UI and codecs (via a `Codecs` interface), so it's unit-tested in Node and can later be reused in a desktop (Tauri) build or a CLI.
+Inside `apps/image-optimiser/`, the engine (`src/core/`) is isolated from the UI and the codecs
+(through a `Codecs` interface), so it is unit-tested in Node; `src/tool/` holds the new embed and
+full app, and `src/lib/` the old site until Plan 3.
 
 ## Roadmap
 
