@@ -13,7 +13,8 @@ export type HandoverMessage = {
 };
 
 export function isAllowedOrigin(origin: string, allowed: readonly string[]): boolean {
-  return allowed.includes(origin);
+  // Exact string equality against each allowed origin (never a substring or prefix match).
+  return allowed.some((a) => a === origin);
 }
 
 function isObj(d: unknown): d is Record<string, unknown> {
