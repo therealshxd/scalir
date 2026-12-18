@@ -1,127 +1,80 @@
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-import { cache } from 'react'
+import { site } from '@/site.config'
 
 import { getCachedGlobal } from '../cache'
+import { getMapsSettings } from '../maps/maps'
 import { hasModule, isModuleOn } from '../modules'
-import { CONNECTION, REVIEWS } from './constants'
-import { displayName, fill, formatRating, freshSince, isFresh } from './rules'
-import { reviewsCard } from './sync'
+import type { PanelKey } from './GooglePanel'
+import type { CardWording } from './ReviewCards'
 
-// The Google reviews a site's reviews sections show (the reviews module), in each site's own
-// design. Only the ones ticked to show, only while the copy has been refreshed in the last 30 days
-// (Business Profile APIs policies → content storage), newest first. Server only.
+// Google reviews as pages see them (the reviews module, Site settings → Features → Google reviews),
+// from the cached settings. Server code only.
 
-export type ShownReview = {
-  id: number | string
-  name: string
-  rating: number
-  /** For screen readers: "Rated 5 out of 5" */
-  starsLabel: string
-  text: string
-  /** When it was posted on Google (ISO) */
-  date: string
+export type ReviewsCard = {
+  enabled?: boolean | null
+  placeId?: string | null
+  display?: 'cards' | 'panel' | null
+  show?: 'all' | 'fiveStars' | null
+  wording?: Partial<Record<'all' | 'count' | 'fiveStarNote' | 'less' | 'more' | 'note' | 'view', string | null>> | null
 }
 
-export type ReviewsSummary = {
-  /** Google's average, e.g. 4.9 (null when Google sent none) */
-  rating: number | null
-  ratingText: string
-  count: number | null
-  /** "4.9 out of 5 from 127 reviews on Google", or empty to hide it */
-  text: string
-  starsLabel: string
-  /** The business on Google Maps, and Google's page for leaving a review */
-  mapsUri: string
-  newReviewUri: string
-  /** The links' wording: empty hides a link */
-  readAll: string
-  leaveReview: string
-  /** Under each review */
-  posted: string
+export const reviewsCard = (settings: unknown): ReviewsCard =>
+  (settings as { features?: { reviews?: ReviewsCard | null } | null } | null)?.features?.reviews ?? {}
+
+/** The place ID, checked: one long code of letters, digits, _ and - */
+export const placeIdOf = (card: ReviewsCard) => {
+  const id = card.placeId?.trim() ?? ''
+  return /^[\w-]{20,}$/.test(id) ? id : null
 }
 
-export type GoogleReviewsShown = { reviews: ShownReview[]; summary: ReviewsSummary }
+/** Google's language and region from the site's locale (en-GB: en, GB; en: en, no region) */
+export const googleLocale = (locale: string) => {
+  const [language, region = ''] = locale.split('-')
+  return { language: language || 'en', region: region.toUpperCase() }
+}
 
-type SavedConnection = {
-  location?: string | null
-  locationTitle?: string | null
-  mapsUri?: string | null
-  newReviewUri?: string | null
-  averageRating?: number | null
-  totalReviewCount?: number | null
-  syncedAt?: string | null
+export type GoogleReviewsSettings = {
+  display: 'cards' | 'panel'
+  /** For Google's panel (the public maps key), or null without one */
+  panel: PanelKey | null
+  placeId: string
+  wording: CardWording
 }
 
 /**
- * The reviews to show and the summary around them, or null while there's nothing to show: the
- * module off or not on this site, not connected, not refreshed for 30 days, or no review ticked.
- * Read once per request, however many reviews sections a page has.
+ * Google reviews, if they're on, have a place and can be shown: cards need the address lookup key
+ * (checked when they're asked for, by /next/place-reviews), the panel the maps key. Null otherwise,
+ * so a reviews section shows its own content instead.
  */
-export const getGoogleReviews = cache(async function getGoogleReviews(
-  limit = 12,
-): Promise<GoogleReviewsShown | null> {
+export async function getGoogleReviewsSettings(): Promise<GoogleReviewsSettings | null> {
   if (!hasModule('reviews')) return null
   const settings = await getCachedGlobal('site-settings')()
   if (!isModuleOn(settings, 'reviews')) return null
-
-  const payload = await getPayload({ config: configPromise })
-  const connection = (await payload.findGlobal({
-    slug: CONNECTION,
-    depth: 0,
-  })) as unknown as SavedConnection
-  if (!connection.location || !isFresh(connection.syncedAt)) return null
-
-  const { docs } = await payload.find({
-    collection: REVIEWS,
-    depth: 0,
-    limit,
-    sort: '-reviewedAt',
-    where: {
-      and: [
-        { show: { equals: true } },
-        { location: { equals: connection.location } },
-        { seenAt: { greater_than_equal: freshSince() } },
-      ],
-    },
-  })
-  if (!docs.length) return null
-
   const card = reviewsCard(settings)
-  const wording = card.wording ?? {}
-  const starsLabel = wording.starsLabel || 'Rated {rating} out of 5'
-  const reviews = (docs as unknown as Record<string, unknown>[]).map((doc) => {
-    const rating = Number(doc.rating) || 0
-    const name = String(doc.reviewer ?? '').trim()
-    return {
-      id: doc.id as number | string,
-      name: name ? displayName(name, card.names) : wording.anonymous || 'A Google user',
-      rating,
-      starsLabel: fill(starsLabel, { rating }),
-      text: String(doc.comment ?? ''),
-      date: String(doc.reviewedAt ?? ''),
-    }
-  })
+  const placeId = placeIdOf(card)
+  if (!placeId) return null
+  const maps = await getMapsSettings()
+  const panel: PanelKey | null = maps.browserKey
+    ? { apiKey: maps.browserKey, ...googleLocale(site.locale) }
+    : null
+  const display = card.display === 'panel' ? 'panel' : 'cards'
+  if (display === 'panel' && !panel) return null
+  if (display === 'cards' && !maps.lookup) return panel ? { ...shown(card, placeId, panel), display: 'panel' } : null
+  return { ...shown(card, placeId, panel), display }
+}
 
-  const rating = typeof connection.averageRating === 'number' ? connection.averageRating : null
-  const count = typeof connection.totalReviewCount === 'number' ? connection.totalReviewCount : null
-  const ratingText = rating === null ? '' : formatRating(rating)
+const shown = (card: ReviewsCard, placeId: string, panel: PanelKey | null) => {
+  const w = card.wording ?? {}
+  const fiveStars = card.show === 'fiveStars'
   return {
-    reviews,
-    summary: {
-      rating,
-      ratingText,
-      count,
-      text:
-        rating !== null && count
-          ? fill(wording.summary, { count: count.toLocaleString('en-GB'), rating: ratingText })
-          : '',
-      starsLabel: rating === null ? '' : fill(starsLabel, { rating: ratingText }),
-      mapsUri: connection.mapsUri ?? '',
-      newReviewUri: connection.newReviewUri ?? '',
-      readAll: connection.mapsUri ? (wording.readAll ?? '') : '',
-      leaveReview: connection.newReviewUri ? (wording.leaveReview ?? '') : '',
-      posted: wording.posted || 'Posted on Google',
+    panel,
+    placeId,
+    wording: {
+      all: w.all || 'Read our reviews on Google',
+      count: w.count || '{count} reviews on',
+      less: w.less || 'Show less',
+      more: w.more || 'Read more',
+      note: (fiveStars ? w.fiveStarNote : w.note) ?? '',
+      view: w.view || 'View on Google',
     },
   }
-})
+}

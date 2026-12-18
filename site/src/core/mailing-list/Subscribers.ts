@@ -2,7 +2,7 @@ import { type CollectionConfig, type CollectionSlug, type Field, ValidationError
 
 import { site } from '@/site.config'
 
-import { adminOnly, nobody } from '../access'
+import { fullAdminOnly, nobody } from '../access'
 import { checkPhone } from '../addresses/phone'
 import { attributionField } from '../attribution/fields'
 import { hasModule } from '../modules'
@@ -23,9 +23,9 @@ export const Subscribers: CollectionConfig = {
   slug: 'subscribers',
   access: {
     create: nobody,
-    delete: adminOnly,
-    read: adminOnly,
-    update: adminOnly,
+    delete: fullAdminOnly,
+    read: fullAdminOnly,
+    update: fullAdminOnly,
   },
   admin: {
     components: {

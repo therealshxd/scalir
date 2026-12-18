@@ -179,6 +179,24 @@ export type SiteConfig = {
   storage: 'disk' | 's3'
 
   /**
+   * Optional, with `storage: 's3'`: the folder media sits in inside the bucket, `'media'` unless
+   * set. `''` for a bucket whose files sit at its root (a site that used S3 before the core, e.g.
+   * Jobs Surrey). Set it before the first upload: files already in the bucket don't move
+   */
+  mediaPrefix?: string
+
+  /**
+   * Optional: a role only some admins have, for a site whose editors aren't all full admins. With
+   * it, only an admin whose `field` (a select with hasMany, or a text field) holds `value` can see
+   * or change personal data (subscribers, applications, CVs, form submissions), email and security
+   * settings, newsletters, the Google connection, another admin's two-factor, and anything whose
+   * access is left unset (forms and redirects among them). Every other admin keeps the core's
+   * content (jobs, FAQs, galleries); the site's own collections choose for themselves. Without it
+   * every admin is a full admin
+   */
+  fullAdminRole?: { field: string; value: string }
+
+  /**
    * Careers (with the careers module). `qualification` adds a "required licence" field to jobs (with
    * a filter) and a number field to applications, e.g. SIA licences or Gas Safe. null if the trade
    * has none; set it before the first migration

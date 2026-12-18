@@ -1,7 +1,7 @@
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { isAdmin } from '@/core/access'
+import { isFullAdmin } from '@/core/access'
 import { getEmailDesign } from '@/core/email/design'
 import { sampleEmail } from '@/core/email/template'
 import { site } from '@/site.config'
@@ -11,7 +11,7 @@ import { site } from '@/site.config'
 export async function POST(request: Request): Promise<Response> {
   const payload = await getPayload({ config: configPromise })
   const { user } = await payload.auth({ headers: request.headers })
-  if (!isAdmin(user) || !user.email)
+  if (!isFullAdmin(user) || !user.email)
     return Response.json({ ok: false, message: 'Please log in.' }, { status: 401 })
 
   try {

@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 
 import { site } from '@/site.config'
 
+import { isFullAdmin } from '../access'
 import { encryptSecret } from '../secrets'
 import { createRateLimit } from '../spam/rateLimit'
 import { getServerSideURL } from '../url'
@@ -149,6 +150,8 @@ const status: Endpoint = {
     const login = await whoIs(req.payload, req.headers, req.user, req)
     if (login.kind === 'none') return reply({ message: 'Please log in again.' }, 401)
     return reply({
+      // Whether they may reset another admin's (full admins only, site.fullAdminRole)
+      canReset: login.kind === 'full' && isFullAdmin(req.user),
       email: login.email,
       methods: methodsOf(login.record),
       recoveryLeft: recoveryLeft(login.record),
@@ -338,6 +341,10 @@ const newCodes = post('recovery-codes', async ({ input, login, req }) => {
  */
 const reset = post('reset', async ({ input, login, req }) => {
   if (login.kind !== 'full') return reply({ message: 'Please log in again.' }, 401)
+  // Resetting someone else's is for full admins (site.fullAdminRole): an editor can't strip an
+  // admin's second step
+  if (!isFullAdmin(req.user))
+    return reply({ message: 'Only a full admin can reset another admin’s two-factor.' }, 403)
   const target =
     typeof input.user === 'number' || typeof input.user === 'string' ? input.user : null
   const admin =

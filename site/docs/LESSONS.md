@@ -238,6 +238,56 @@ Lighthouse's simulated slow 4G; the last points would need a design change.
 - `pnpm qa:a11y` needs `axe-core` as a dev dependency of the site: `pnpm core:check` fails when a
   package the core's scripts use is missing (the list is in `scripts/core-check.mjs`).
 
+## GitHub builds (HomeLyfe, 2026-12-18)
+
+- **Why:** every site on the one VPS was built there from GitHub. A Next build takes 2 to 3 GB on top
+  of everything running, so the server was sized for builds, and one build came just before every
+  site on it restarted. On 18 December the sites used 7.5 GB of its 16 GB: the Payload sites 5.3 GB,
+  with no memory limit (Node grows towards the whole server's memory: shad.agency and WWMT sat at
+  1.2 GB, HomeLyfe's standalone build at 340 MB).
+- **How:** `.github/workflows/deploy.yml` (core) builds the Dockerfile's `package` stage
+  (`STANDALONE=true`: `.next/standalone` plus static files, `public/` and the seed's photos), starts
+  it against an empty Postgres until `/next/health` answers, then uploads a zip of `app.tar.gz` and
+  `deploy/server.Dockerfile` to Dokploy's `application.dropDeployment`. Dokploy only unpacks it, in
+  seconds. A tar inside the zip because a zip loses pnpm's links. Merging into `main` deploys live;
+  pushing `dev` deploys staging when `DOKPLOY_STAGING_APP_ID` is set (otherwise `dev` isn't built at
+  all: the free plan's 2,000 minutes a month are shared by every private repository, and a build
+  takes about 6).
+- **Branches:** `dev` holds everything; `main` holds only what is deployed. `scripts/release.sh`
+  (core) makes a release commit on top of `main` with `dev`'s tree minus `.release-exclude`, built in
+  a separate index (the checkout is never touched), and opens a pull request. `main` is never merged
+  from `dev`: a merge would bring the left-out files back. The release commit's `Released-from:`
+  line says which `dev` commit it holds, for the next release's list of changes.
+- **Same user as before:** `deploy/server.Dockerfile` runs as `nextjs` (uid 1001), as the old
+  `runner` stage did, so a site's existing upload volumes stay writable when it moves over (a volume
+  keeps its files' owners; only an empty one takes the image's).
+- **Standalone traces only what is imported.** A file read from disk by a computed path isn't
+  copied: the seed's photos are copied by hand in the `package` stage. Crawl a site's standalone
+  build before its first GitHub deploy (fonts, images, emails, every page).
+- **Memory limit per app:** Dokploy → app → Advanced → Resources, `memoryLimit` in bytes
+  (`1073741824`); it applies at the next deploy. Node 20+ sizes its heap to the container's limit.
+- **Reading memory without SSH:** Dokploy's Monitoring tab socket gives a container's
+  `docker stats` with the API key: `wss://<dokploy>/listen-docker-stats-monitoring?appName=<appName>&appType=application`
+  (header `x-api-key`; compose containers: their container name and `appType=docker-compose`). A
+  `dokploy-server` schedule runs a command on the host but keeps none of its output (v0.30.10).
+- **The key in GitHub** can do whatever its Dokploy account can. A member with "Access to API" and
+  only the site's app limits it to that app; a key made on the owner login reaches every project
+  (HomeLyfe uses one, by Shad's choice, removed at handover).
+- **Old content migrations fail on an empty database.** GitHub's start-up check runs every migration on a
+  fresh Postgres; a content migration that uses the Local API reads every block's table, including ones a
+  later migration makes (24K's `legal_pages`: `relation "pages_blocks_faq" does not exist`). Live ran it
+  long ago, so it's safe to change: return early when the table it updates is empty (raw SQL count).
+- **A site with other private folders** (Mr Wardrobes' `private/consultation-photos` volume) adds them to
+  `deploy/server.Dockerfile`'s `mkdir`/`chown`, or an empty new volume would belong to root.
+- **18 December 2026, all moved in one afternoon** (one agent per site, no local builds, the lead merging
+  live releases one at a time after a backup): the Payload sites went from 5.3 GB to 2.4 GB, each under
+  its 1 GB limit (170 to 530 MB). WWMT's photos shrunk in the same release (originals 112 to 58 MB).
+- **Moving a site over:** add the `package` stage and `output: standalone` (as the boilerplates'),
+  sync the core, add `.release-exclude`, make `dev` from the working branch, set the secrets and
+  variables, release to `main`. Then in Dokploy: back up the database, set the memory limit, switch
+  Auto deploy off (the GitHub source stays until the first drop replaces it), merge the release and
+  check the site. The app's volumes, domains and variables don't change.
+
 ## Shared code (the core)
 
 | Problem | Cause | Handled by |
@@ -705,7 +755,42 @@ of these failed silently: the page rendered, just wrong.
   homeowners" came out as "london’s": the list of names to keep was checked against "London’s".
   Strip a possessive ("’s") before checking, and search the result for lowercased names afterwards.
 
-## Google reviews without a widget (the reviews module, Mr Wardrobes, 2026-11-11)
+## A link to set a password instead of a password (B24, HomeLyfe, 2026-12-18)
+
+- **Payload's own reset page does the work:** save a long random token and an expiry on the account
+  (`resetPasswordToken`, `resetPasswordExpiration`, through `payload.db.updateOne`, as "Forgot
+  password?" does) and send `/admin/reset/<token>`. Setting the password ends the token and logs the
+  admin in, so two-factor's hold on the log-in still applies
+- **Payload's create form always asks for a password** on an auth collection (it shows the boxes
+  while there's no id). A `ui` field can fill `password` and `confirm-password` through `useField`
+  and hide `.auth-fields__changing-password`; the server then never needs to accept an account
+  without a password
+- **A field nobody may create or update can't be set from a collection hook either:** write it
+  with `payload.db.updateOne` (with the hook's `req`, so it joins the save's transaction: a separate
+  write would wait for the row the save holds)
+
+## Google reviews from the Places API (the reviews module since B23, HomeLyfe, 2026-12-18)
+
+- **The Places API gives five reviews at most,** the ones Google finds most relevant, with the overall
+  rating and count; no sorting by newest and no paging. Good enough for a reviews section, and it
+  needs no approval from Google, only the Maps keys. The Business Profile version below needs
+  Google's approval (a Business Profile verified for 60 days), so it's parked
+- **Google's terms for Places content:** shown as it comes, never stored (not even cached on the
+  server), each review with its author and a link to it on Google, Google Maps' logo unchanged at 16
+  to 19px, and a note saying how they were chosen and ordered (and that they're filtered when only
+  five-star ones show)
+- **Each look is billed** (the reviews field is the pricier tier: 1,000 a month free per billing
+  account, then about $25 per 1,000, December 2026). Ask only as the section comes near the screen,
+  share one answer across a visit's pages (in the page's memory, never storage), and limit each
+  visitor, not the site, so one script can't run up the bill and every real visitor still sees them
+- **Google's ready-made panel** (Places UI Kit, `gmp-place-details`) needs the Maps JavaScript API
+  and the Places API (New) on the browser key, 10,000 free a month; it looks like Google, not the
+  site, so it's the fallback rather than the default
+- **Removing an admin component from the core leaves it in each site's
+  `src/app/(payload)/admin/importMap.js`,** and the admin then fails to build. Run
+  `pnpm payload generate:importmap` in each boilerplate and site after a sync that removes one
+
+## Google reviews without a widget (the Business Profile module, parked in B23; Mr Wardrobes, 2026-11-11)
 
 - **The Business Profile APIs take an OAuth sign-in, not an API key**, and Google must approve the
   Google Cloud project first: the "Application for Basic API Access" form with the project number,
@@ -724,6 +809,20 @@ of these failed silently: the page rendered, just wrong.
   refreshes, deletes a review gone from Google, stops showing anything not refreshed for 30 days,
   deletes everything on disconnecting, shows the reviewer's own words unedited, and takes the
   average and count from Google rather than working them out.
+- **Only delete local copies when the totals match.** "No next page" doesn't prove everything arrived:
+  compare what came back with the count the API gives, above all with an alpha API (core v1 review,
+  2026-12-17: one review back of 40 would have deleted the other 39 and the admin's choices).
+- **One odd record shouldn't fail the whole batch.** Refuse an answer when its shape is wrong, not when
+  a single item is incomplete: one review without stars stopped every refresh.
+- **Reviews have their own API since 8 December 2026,** the Business Profile Reviews API
+  (`businessprofilereviews.googleapis.com/v1alpha`, guide: developers.google.com/my-business/content/reviews-api).
+  It drops the account from the path, sends the stars as a number, has no `isAnonymous` and gives the
+  average through `reviewSummary`. It's an alpha (Google: not for production, 30 days' notice of
+  changes), so `listReviews` falls back to the v4 API, which has no end date, and refuses an answer
+  that doesn't add up rather than deleting the copies. Enable both where the console shows both.
+- **"API switched off" names the API and the project number** (Google's `SERVICE_DISABLED` answer
+  carries them). The first call, the account list, is the one that fails first, and that isn't a
+  reviews API (HomeLyfe, 2026-12-16): compare the project number with the one the APIs were enabled in.
 - **The v4 reviews path joins two APIs' names:** the account from the Account Management API
   (`accounts/1`) and the location from the Business Information API (`locations/2`, which carries
   no account): `accounts/1/locations/2/reviews`. Check both names' shape before they go into an

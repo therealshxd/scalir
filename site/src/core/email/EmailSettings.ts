@@ -2,7 +2,7 @@ import type { Field, GlobalConfig, SelectField } from 'payload'
 
 import { site } from '@/site.config'
 
-import { adminOnly } from '../access'
+import { fullAdminOnly } from '../access'
 import { hasModule } from '../modules'
 import { newsletterEmailTab } from '../newsletters/settings'
 import { secretField } from '../secrets'
@@ -45,8 +45,8 @@ const align = (name: string, label: string): Field => ({
 export const EmailSettings: GlobalConfig = {
   slug: 'email-settings',
   access: {
-    read: adminOnly,
-    update: adminOnly,
+    read: fullAdminOnly,
+    update: fullAdminOnly,
   },
   admin: {
     description:

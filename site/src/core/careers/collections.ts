@@ -10,7 +10,7 @@ import { slugField } from 'payload'
 
 import { site } from '@/site.config'
 
-import { adminOnly, isAdmin, nobody } from '../access'
+import { adminOnly, fullAdminOnly, isAdmin, nobody } from '../access'
 import { demoContent } from '../fields/demoContent'
 import { seoTab } from '../fields/seo'
 import { employmentTypeOptions, openJobsWhere, qualificationOptions } from './jobs'
@@ -273,9 +273,9 @@ export const applicationsCollection = (): CollectionConfig => ({
   labels: { singular: 'Application', plural: 'Applications' },
   access: {
     create: nobody,
-    read: adminOnly,
-    update: adminOnly,
-    delete: adminOnly,
+    read: fullAdminOnly,
+    update: fullAdminOnly,
+    delete: fullAdminOnly,
   },
   admin: {
     group: 'Careers',
@@ -405,9 +405,9 @@ export const cvsCollection = (): CollectionConfig => ({
   labels: { singular: 'CV', plural: 'CVs' },
   access: {
     create: nobody,
-    read: adminOnly,
+    read: fullAdminOnly,
     update: nobody,
-    delete: adminOnly,
+    delete: fullAdminOnly,
   },
   admin: {
     group: 'Careers',

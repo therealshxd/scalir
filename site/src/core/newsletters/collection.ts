@@ -1,6 +1,6 @@
 import { APIError, type Block, type CollectionConfig } from 'payload'
 
-import { adminOnly, isAdmin } from '../access'
+import { fullAdminOnly, isFullAdmin } from '../access'
 import { NEWSLETTER_SYSTEM } from './constants'
 import { refreshStats, sendNewsletter, sendTest } from './endpoints'
 import { coreNewsletterSections } from './sections'
@@ -27,12 +27,12 @@ export const newslettersCollection = ({
 }: { sections?: Block[] } = {}): CollectionConfig => ({
   slug: 'newsletters',
   access: {
-    create: adminOnly,
-    delete: adminOnly,
-    read: adminOnly,
+    create: fullAdminOnly,
+    delete: fullAdminOnly,
+    read: fullAdminOnly,
     // Admins edit newsletters until they're sent or scheduled; after that the admin shows them
     // read-only, and only sending and its numbers change them (with overrideAccess)
-    update: ({ req }) => (isAdmin(req.user) ? { sendStatus: { equals: 'draft' } } : false),
+    update: ({ req }) => (isFullAdmin(req.user) ? { sendStatus: { equals: 'draft' } } : false),
   },
   admin: {
     defaultColumns: ['title', 'subject', 'sendStatus', 'sentAt', 'updatedAt'],

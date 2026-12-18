@@ -2,7 +2,7 @@ import type { Endpoint } from 'payload'
 
 import { site } from '@/site.config'
 
-import { isAdmin } from '../access'
+import { isFullAdmin } from '../access'
 import { toCsv } from './csv'
 import { unsubscribeUrl } from './unsubscribe'
 
@@ -18,7 +18,7 @@ export const exportCsv: Endpoint = {
   path: '/export.csv',
   method: 'get',
   handler: async (req) => {
-    if (!isAdmin(req.user))
+    if (!isFullAdmin(req.user))
       return Response.json({ message: 'Log in to export subscribers' }, { status: 401 })
 
     const all = req.searchParams.get('all') === '1'

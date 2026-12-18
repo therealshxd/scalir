@@ -37,8 +37,9 @@ export const storagePlugins = (): Plugin[] => [
     alwaysInsertFields: true,
     bucket: process.env.S3_BUCKET || '',
     collections: {
-      media: { prefix: 'media' },
-      // CVs are personal data: a prefix of their own, served only to logged-in editors
+      // In media/ unless the site's bucket keeps them at its root (site.mediaPrefix: '')
+      media: { prefix: (site as SiteConfig).mediaPrefix ?? 'media' },
+      // CVs are personal data: a prefix of their own, served only to full admins
       ...(hasModule('careers') ? { cvs: { prefix: 'cvs' } } : {}),
     },
     config: {

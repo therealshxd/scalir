@@ -7,7 +7,7 @@ import { type CollectionSlug, getPayload } from 'payload'
 import React from 'react'
 
 import { LivePreviewListener } from '@/components/LivePreviewListener'
-import { isAdmin } from '@/core/access'
+import { isFullAdmin } from '@/core/access'
 import { hasModule } from '@/core/modules'
 import { renderNewsletter } from '@/core/newsletters/render'
 import type { NewsletterDoc } from '@/core/newsletters/types'
@@ -26,7 +26,7 @@ export default async function NewsletterPreviewPage({ params }: Args) {
   if (!hasModule('newsletters')) notFound()
   const payload = await getPayload({ config: configPromise })
   const { user } = await payload.auth({ headers: await headers() })
-  if (!isAdmin(user)) return message('Please log in.')
+  if (!isFullAdmin(user)) return message('Please log in.')
   const { id } = await params
   const newsletter = (await payload
     .findByID({

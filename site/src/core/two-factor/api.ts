@@ -10,6 +10,8 @@ export type AppStart = { qr: { path: string; size: number }; secret: string; uri
 export type Using = 'app' | 'email' | 'recovery'
 
 export type Status = {
+  /** May reset another admin's two-factor (a full admin) */
+  canReset?: boolean
   email: string
   methods: Methods
   recoveryLeft: number

@@ -86,7 +86,7 @@ export const moduleInfo: Record<
     label: 'Google reviews',
     toggle: 'Show Google reviews',
     description:
-      'The business’s own reviews from its Google Business Profile, brought in by signing in with the Google account that owns or manages the profile, refreshed every 6 hours, and shown in the reviews sections in the site’s design. Choose which show under Google reviews; their words can’t be changed. Needs Shad Digital’s Google Cloud client (docs/deployment.md → Google reviews). Off: the reviews sections show their testimonials or widget instead.',
+      'The business’s Google rating and up to five reviews Google picks, from the Places API with the keys under Google Maps (switch it on too): as cards in the site’s design, or as Google’s own panel. Asked of Google as each visitor reaches them, never stored. Off: the reviews sections show their testimonials or widget instead.',
   },
   tiktok: {
     label: 'TikTok videos',

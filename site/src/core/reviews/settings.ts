@@ -1,64 +1,69 @@
 import type { Field } from 'payload'
 
-import { secretField } from '../secrets'
-import { SHOW_RULES } from './rules'
+import { pattern, wording } from '../settings/fields'
 
-/**
- * Site settings → Features → Google reviews (with the reviews module): Shad Digital's OAuth client,
- * the connection panel (sign in with Google, choose the profile, refresh, disconnect), which new
- * reviews show by themselves, how names read, and the wording around the reviews.
- */
+// Site settings → Features → Google reviews (the reviews module): the business's Google rating and up
+// to five reviews Google picks, from the Places API with the Google Maps keys (Site settings →
+// Features → Google Maps), shown as cards in the site's design or as Google's own panel. Never
+// stored: Google's terms don't allow keeping them. (The Business Profile version, every review in
+// the site's design, is parked: core/parked/business-profile-reviews.)
+
+const showing =
+  (display: 'cards' | 'panel') => (data: Record<string, unknown> | undefined) =>
+    ((data as { features?: { reviews?: { display?: string } } })?.features?.reviews?.display ?? 'cards') ===
+    display
+const fiveStarsOnly = (data: Record<string, unknown> | undefined) =>
+  showing('cards')(data) &&
+  (data as { features?: { reviews?: { show?: string } } })?.features?.reviews?.show === 'fiveStars'
+
 export const reviewsSettingsFields: Field[] = [
   {
     type: 'row',
     fields: [
       {
-        name: 'clientId',
+        name: 'placeId',
         type: 'text',
+        label: 'Google place ID',
         admin: {
           description:
-            'From Shad Digital’s Google Cloud project, approved for the Business Profile APIs (docs/deployment.md → Google reviews). The same client serves every site.',
+            'The business on Google Maps: find it with Google’s Place ID Finder (search “place ID finder”). One long code, like ChIJgeSPv3fWAAoR-uol88lIqfI.',
           width: '50%',
         },
-        label: 'Client ID',
-      },
-      secretField({ name: 'clientSecret', label: 'Client secret', admin: { width: '50%' } }),
-    ],
-  },
-  {
-    name: 'connection',
-    type: 'ui',
-    admin: { components: { Field: '@/core/reviews/admin/ReviewsConnection#ReviewsConnection' } },
-  },
-  {
-    type: 'row',
-    fields: [
-      {
-        name: 'showNew',
-        type: 'select',
-        admin: {
-          description:
-            'Reviews with no words never show by themselves. Ticking or unticking one under Google reviews always wins.',
-          width: '50%',
-        },
-        defaultValue: 'fourUp',
-        label: 'New reviews that show by themselves',
-        options: SHOW_RULES,
-        required: true,
+        validate: pattern(/^[\w-]{20,}$/, 'A place ID is one long code, like ChIJgeSPv3fWAAoR-uol88lIqfI.'),
       },
       {
-        name: 'names',
+        name: 'display',
         type: 'select',
-        admin: { width: '50%' },
-        defaultValue: 'initial',
-        label: 'Reviewers’ names',
+        label: 'How they show',
+        defaultValue: 'cards',
         options: [
-          { label: 'First name and initial (Jane S.)', value: 'initial' },
-          { label: 'As on Google', value: 'full' },
+          { label: 'Our review cards', value: 'cards' },
+          { label: 'Google’s panel', value: 'panel' },
         ],
         required: true,
+        admin: {
+          description:
+            'Cards: in the site’s design, through the address lookup key (allowed the Places API (New)): 1,000 looks a month free, then about $25 per 1,000. Google’s panel: drawn by Google, through the maps key (allowed the Maps JavaScript API and the Places API (New)): 10,000 a month free. The panel also stands in when the cards can’t load. Prices as of December 2026.',
+          width: '50%',
+        },
       },
     ],
+  },
+  {
+    name: 'show',
+    type: 'select',
+    label: 'Reviews to show',
+    defaultValue: 'all',
+    options: [
+      { label: 'All the reviews Google picks (up to five)', value: 'all' },
+      { label: 'Five-star reviews only', value: 'fiveStars' },
+    ],
+    required: true,
+    admin: {
+      condition: showing('cards'),
+      description:
+        'Google gives up to five reviews, the ones it finds most relevant, and the overall rating and count. The rating and count stay Google’s, of every review.',
+    },
   },
   {
     name: 'wording',
@@ -66,70 +71,63 @@ export const reviewsSettingsFields: Field[] = [
     admin: { hideGutter: true },
     fields: [
       {
-        name: 'summary',
-        type: 'text',
+        type: 'row',
+        fields: [
+          {
+            ...wording('all', 'Read our reviews on Google'),
+            label: 'Link to all the reviews',
+            admin: { width: '50%' },
+          },
+          {
+            ...wording('count', '{count} reviews on'),
+            label: 'Before Google’s logo ({count} is the number)',
+            admin: { condition: showing('cards'), width: '50%' },
+          },
+        ],
+      },
+      {
+        type: 'row',
+        fields: [
+          {
+            ...wording('more', 'Read more'),
+            label: 'Open a long review',
+            admin: { condition: showing('cards'), width: '33%' },
+          },
+          {
+            ...wording('less', 'Show less'),
+            label: 'Close it',
+            admin: { condition: showing('cards'), width: '33%' },
+          },
+          {
+            ...wording('view', 'View on Google'),
+            label: 'Link to a review',
+            admin: { condition: showing('cards'), width: '34%' },
+          },
+        ],
+      },
+      {
+        ...wording(
+          'fiveStarNote',
+          'Only five-star reviews are shown here, most relevant first. Google doesn’t verify reviews, but it checks for fake ones and removes them.',
+          'Google’s rules ask the site to say that the reviews are filtered, and how they are ordered.',
+        ),
+        label: 'Note under the cards',
         admin: {
+          condition: fiveStarsOnly,
           description:
-            'Above the reviews. {rating} and {count} become the average and the number of reviews on Google. Leave empty to hide it.',
+            'Google’s rules ask the site to say that the reviews are filtered, and how they are ordered.',
         },
-        defaultValue: '{rating} out of 5 from {count} reviews on Google',
       },
       {
-        type: 'row',
-        fields: [
-          {
-            name: 'readAll',
-            type: 'text',
-            admin: {
-              description: 'Opens the business on Google Maps. Leave empty to hide it.',
-              width: '50%',
-            },
-            defaultValue: 'Read all our reviews on Google',
-            label: 'Link to the reviews',
-          },
-          {
-            name: 'leaveReview',
-            type: 'text',
-            admin: {
-              description: 'Opens Google’s page for leaving a review. Leave empty to hide it.',
-              width: '50%',
-            },
-            defaultValue: 'Leave us a review',
-            label: 'Link to leave a review',
-          },
-        ],
-      },
-      {
-        type: 'row',
-        fields: [
-          {
-            name: 'posted',
-            type: 'text',
-            admin: { description: 'Under each review, linking to Google.', width: '33%' },
-            defaultValue: 'Posted on Google',
-            label: 'Under each review',
-            required: true,
-          },
-          {
-            name: 'anonymous',
-            type: 'text',
-            admin: { description: 'For a reviewer Google keeps anonymous.', width: '33%' },
-            defaultValue: 'A Google user',
-            label: 'Anonymous reviewer',
-            required: true,
-          },
-          {
-            name: 'starsLabel',
-            type: 'text',
-            admin: {
-              description: 'Read out by screen readers for the stars. {rating} becomes the rating.',
-              width: '34%',
-            },
-            defaultValue: 'Rated {rating} out of 5',
-            label: 'Stars',
-            required: true,
-          },
-        ],
+        ...wording(
+          'note',
+          'Reviews chosen by Google, most relevant first. Google doesn’t verify reviews, but it checks for fake ones and removes them.',
+        ),
+        label: 'Note under the cards',
+        admin: {
+          condition: (data) => showing('cards')(data) && !fiveStarsOnly(data),
+          description: 'Google’s rules ask the site to say how the reviews are ordered.',
+        },
       },
     ],
   },

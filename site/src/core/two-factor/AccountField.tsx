@@ -254,6 +254,16 @@ function Other({ apiBase, userId }: { apiBase: string; userId: number | string }
       />
     )
   }
+  // Resetting another admin's is for full admins only (site.fullAdminRole): the server refuses it
+  if (status && status.canReset === false)
+    return (
+      <div className={`${base}__body`}>
+        <p className={`${base}__intro`}>
+          Only a full admin can reset another admin’s two-factor. Ask one if they’ve lost their
+          phone and their recovery codes.
+        </p>
+      </div>
+    )
   const ready = status && (status.methods.app || status.methods.email)
   return (
     <div className={`${base}__body`}>

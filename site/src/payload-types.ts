@@ -738,6 +738,8 @@ export interface Subscriber {
 export interface User {
   id: number;
   name?: string | null;
+  passwordLink?: boolean | null;
+  invitedAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1320,6 +1322,8 @@ export interface SubscribersSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  passwordLink?: T;
+  invitedAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

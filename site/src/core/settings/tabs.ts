@@ -2,7 +2,7 @@ import type { Field, Tab } from 'payload'
 
 import { site } from '@/site.config'
 
-import { adminOnlyField } from '../access'
+import { fullAdminOnlyField } from '../access'
 import { card, toggleField } from '../fields/card'
 import { careersTab } from '../careers/settings'
 import { galleriesTab } from '../galleries/settings'
@@ -491,10 +491,9 @@ const seoTab: Tab = {
           name: 'shareImage',
           type: 'upload',
           admin: {
-            description:
-              site.shareImage
-                ? 'Shown when a link is shared and the page has no image of its own. 1200×630 works best. Leave empty to use the site’s own.'
-                : 'Shown when a link is shared and the page has no image of its own. 1200×630 works best.',
+            description: site.shareImage
+              ? 'Shown when a link is shared and the page has no image of its own. 1200×630 works best. Leave empty to use the site’s own.'
+              : 'Shown when a link is shared and the page has no image of its own. 1200×630 works best.',
           },
           filterOptions: { mimeType: { contains: 'image/' } },
           label: 'Share image',
@@ -914,7 +913,8 @@ const securityTab: Tab = {
           }),
         ],
       }),
-      access: { read: adminOnlyField },
+      // Reading and changing them: an editor can't weaken the admins' second step
+      access: { read: fullAdminOnlyField, update: fullAdminOnlyField },
     },
   ],
 }

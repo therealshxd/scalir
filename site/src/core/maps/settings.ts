@@ -14,7 +14,7 @@ export const mapsSettingsFields: Field[] = [
     type: 'text',
     admin: {
       description:
-        'For maps: in Google Cloud, allowed only the Maps Embed API and this site’s addresses. It appears in the page source.',
+        'For maps: in Google Cloud, allowed only the Maps Embed API and this site’s addresses (with Google reviews shown as Google’s panel, the Maps JavaScript API and the Places API (New) too). It appears in the page source.',
     },
     label: 'Maps key',
   },
@@ -23,7 +23,7 @@ export const mapsSettingsFields: Field[] = [
     label: 'Address lookup key',
     admin: {
       description:
-        'For address suggestions as people type, used only by this site’s server: in Google Cloud, allowed only the Places API (New). Leave empty for maps without suggestions.',
+        'For address suggestions as people type, and Google reviews as cards, used only by this site’s server: in Google Cloud, allowed only the Places API (New). Leave empty for maps without either.',
     },
   }),
   {

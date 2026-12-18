@@ -2,7 +2,7 @@ import configPromise from '@payload-config'
 import { type CollectionSlug, getPayload } from 'payload'
 
 import { site } from '@/site.config'
-import { isAdmin } from '@/core/access'
+import { isFullAdmin } from '@/core/access'
 import type { ApplicationDoc } from '@/core/careers/types'
 import { hasModule } from '@/core/modules'
 import { getServerSideURL } from '@/core/url'
@@ -29,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!hasModule('careers')) return new Response('Not found', { status: 404 })
   const payload = await getPayload({ config: configPromise })
   const { user } = await payload.auth({ headers: request.headers })
-  if (!isAdmin(user)) return new Response('Please log in to the admin first.', { status: 401 })
+  if (!isFullAdmin(user)) return new Response('Please log in to the admin first.', { status: 401 })
 
   const { docs } = await payload.find({
     collection: 'applications' as CollectionSlug,

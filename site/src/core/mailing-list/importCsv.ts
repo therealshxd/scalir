@@ -2,7 +2,7 @@ import type { Endpoint } from 'payload'
 
 import { site } from '@/site.config'
 
-import { isAdmin } from '../access'
+import { isFullAdmin } from '../access'
 import { SKIP_RESEND } from '../newsletters/constants'
 import { getNewsletterConfig, importContacts } from '../newsletters/resend'
 import { parseCsvLines } from './csv'
@@ -23,7 +23,7 @@ export const importCsv: Endpoint = {
   path: '/import',
   method: 'post',
   handler: async (req) => {
-    if (!isAdmin(req.user)) return Response.json({ message: 'Please log in.' }, { status: 401 })
+    if (!isFullAdmin(req.user)) return Response.json({ message: 'Please log in.' }, { status: 401 })
     const form = await req.formData?.().catch(() => null)
     const file = form?.get('file')
     if (!(file instanceof File) || !file.size) {

@@ -1,6 +1,6 @@
 import type { CollectionSlug, Endpoint, PayloadRequest } from 'payload'
 
-import { isAdmin } from '../access'
+import { isFullAdmin } from '../access'
 import { EMAIL } from '../forms/fields'
 import { NEWSLETTER_SYSTEM } from './constants'
 import { renderNewsletter } from './render'
@@ -30,7 +30,7 @@ const answer = (ok: boolean, message: string, status = ok ? 200 : 400) =>
 async function setup(
   req: PayloadRequest,
 ): Promise<{ refuse: Response } | { id: string; newsletter: Newsletter }> {
-  if (!isAdmin(req.user)) return { refuse: answer(false, 'Please log in.', 401) }
+  if (!isFullAdmin(req.user)) return { refuse: answer(false, 'Please log in.', 401) }
   const id = String(req.routeParams?.id ?? '')
   const newsletter = (await req.payload
     .findByID({ collection: NEWSLETTERS, depth: 2, draft: true, id, overrideAccess: true })

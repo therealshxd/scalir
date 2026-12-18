@@ -21,6 +21,8 @@ const securityHeaders = securityHeadersFor({
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // GitHub's build (Dockerfile → package): the server and only the packages it uses, in .next/standalone
+  output: process.env.STANDALONE === 'true' ? 'standalone' : undefined,
   experimental: {
     // The proxy (src/proxy.ts) runs on every request, and Next keeps only this much of a request
     // body behind one (10MB by default): enough for the largest upload Payload takes

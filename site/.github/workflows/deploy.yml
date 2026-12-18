@@ -1,0 +1,114 @@
+# Builds the site on GitHub and sends Dokploy only the finished app, which deploy/server.Dockerfile
+# starts: nothing is installed or built on the server, which runs every client site (a build there
+# takes 2 to 3 GB of memory, and once came just before every site on it restarted).
+#   Release pull request into main (scripts/release.sh)  built and started here only
+#   Push to main (merging it)                             built, started, sent to the live app
+#   Push to dev                                           the same, to the staging app, if there is one
+#   Actions → Build and deploy → Run workflow             as a push to the branch chosen
+# Repository settings → Secrets and variables → Actions:
+#   secrets DOKPLOY_URL, DOKPLOY_API_KEY
+#   variables DOKPLOY_APP_ID (the live app), DOKPLOY_STAGING_APP_ID (staging; leave unset for none)
+# Without them the site is built and started here, but not sent (core/docs/LESSONS.md → GitHub builds).
+name: Build and deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # dev is built only when it has a staging app to go to: the free plan's minutes are shared by
+    # every repository
+    if: github.ref != 'refs/heads/dev' || vars.DOKPLOY_STAGING_APP_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ID: >-
+        ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' && vars.DOKPLOY_APP_ID
+        || github.ref == 'refs/heads/dev' && vars.DOKPLOY_STAGING_APP_ID) || '' }}
+      HAS_KEY: ${{ secrets.DOKPLOY_API_KEY != '' && secrets.DOKPLOY_URL != '' }}
+    # An empty database for the start-up check, thrown away with the run
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: check
+          POSTGRES_PASSWORD: check
+          POSTGRES_DB: check
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U check" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # The Dockerfile's `package` stage: the standalone server, its static files, public/ and the
+      # seed's photos, under app/. Docker layers are cached between runs
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: package
+          build-args: STANDALONE=true
+          outputs: type=local,dest=out
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Package
+        run: |
+          mkdir bundle
+          tar -czf bundle/app.tar.gz -C out/app .
+          tar -tzf bundle/app.tar.gz | grep -qE '^(\./)?server\.js$' || { echo "The build made no server.js"; exit 1; }
+          cp deploy/server.Dockerfile bundle/Dockerfile
+          (cd bundle && zip -q ../bundle.zip Dockerfile app.tar.gz)
+          ls -lh bundle/app.tar.gz bundle.zip
+
+      # What the server will run, started here first: every migration on an empty database, then
+      # the health check and the home page. A package that can't start is never sent
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start it
+        run: |
+          mkdir run && tar -xzf bundle/app.tar.gz -C run
+          cd run
+          DATABASE_URI=postgres://check:check@127.0.0.1:5432/check PAYLOAD_SECRET=start-up-check-only \
+            NEXT_PUBLIC_SERVER_URL=http://127.0.0.1:3000 NOINDEX=true NODE_ENV=production \
+            PORT=3000 HOSTNAME=127.0.0.1 node server.js > ../server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:3000/next/health > /dev/null && break
+            sleep 3
+          done
+          curl -sf http://127.0.0.1:3000/next/health || { echo "It didn't start:"; tail -50 ../server.log; exit 1; }
+          echo
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L http://127.0.0.1:3000/)
+          echo "Home page: $code"
+          [ "$code" -lt 500 ] || { echo "The home page failed:"; tail -50 ../server.log; exit 1; }
+
+      - name: Send to Dokploy
+        if: env.APP_ID != '' && env.HAS_KEY == 'true'
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+        run: |
+          curl --fail-with-body -sS --max-time 600 -X POST "${DOKPLOY_URL%/}/api/application.dropDeployment" \
+            -H "x-api-key: $DOKPLOY_API_KEY" \
+            -F "applicationId=$APP_ID" \
+            -F "zip=@bundle.zip;type=application/zip"
+          echo
+          echo "Sent. Dokploy starts it in about a minute, after the site's health check."
+
+      - name: Not sent
+        if: env.APP_ID == '' || env.HAS_KEY != 'true'
+        run: echo "Built and started only (a pull request, a branch with no app, or the Dokploy settings aren't set)"

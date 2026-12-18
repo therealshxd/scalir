@@ -1,0 +1,193 @@
+/*
+ * Google reviews (src/core/reviews): plain defaults for the cards and Google's panel. A site imports
+ * this and restyles through the --gr-* variables or its own rules on the gr-* classes.
+ */
+.gr-wrap,
+.gr-panel {
+  --gr-line: #d6d6d6;
+  --gr-ink: #1a1a1a;
+  --gr-muted: #5c5c5c;
+  --gr-link: inherit;
+  --gr-star: #b06f00;
+  --gr-sum-bg: #1a1a1a;
+  --gr-sum-ink: #fff;
+  --gr-sum-star: #f5a524;
+  --gr-radius: 0;
+  margin-top: 28px;
+}
+
+/* Google's panel: a set height, so nothing jumps; it scrolls inside */
+.gr-panel-box {
+  height: 560px;
+}
+.gr-panel-box gmp-place-details {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--gr-line);
+  border-radius: var(--gr-radius);
+  color-scheme: light;
+}
+.gr-all {
+  display: inline-block;
+  min-height: 24px;
+  margin-top: 14px;
+  color: var(--gr-link);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+/* The cards: the rating first, then up to five reviews. A row to swipe on phones */
+.gr-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+/* Positioned, so the words for screen readers stay inside the row that scrolls */
+.gr-cards > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 340px;
+  padding: 26px;
+  border: 1px solid var(--gr-line);
+  border-radius: var(--gr-radius);
+}
+.gr-stars {
+  color: var(--gr-star);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.gr-card blockquote {
+  margin: 0;
+}
+.gr-words {
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  white-space: pre-line;
+}
+.gr-words.gr-open {
+  display: block;
+}
+.gr-more {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gr-link);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.gr-by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.gr-by img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.gr-by > div > a,
+.gr-by b {
+  display: block;
+  width: fit-content;
+  color: var(--gr-ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.gr-by > div > a:not(:hover) {
+  text-decoration: none;
+}
+.gr-by span {
+  color: var(--gr-muted);
+}
+.gr-by span a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.gr-cards > .gr-sum {
+  justify-content: space-between;
+  border-color: var(--gr-sum-bg);
+  background: var(--gr-sum-bg);
+  color: var(--gr-sum-ink);
+}
+.gr-sum b {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 0.9;
+}
+.gr-sum .gr-stars {
+  color: var(--gr-sum-star);
+}
+.gr-sum p {
+  margin: 12px 0 0;
+}
+.gr-sum img {
+  display: block;
+  width: auto;
+  height: 19px;
+  margin: 10px 0 0;
+}
+.gr-sum .gr-all {
+  color: var(--gr-sum-ink);
+}
+/* While the reviews are on their way: empty cards keep the space, so nothing jumps */
+.gr-cards > .gr-wait {
+  border-style: dashed;
+}
+.gr-note {
+  margin: 14px 0 0;
+  color: var(--gr-muted);
+  font-size: 0.875rem;
+}
+@media (max-width: 639px) {
+  .gr-cards {
+    grid-auto-flow: column;
+    grid-auto-columns: min(84%, 340px);
+    gap: 12px;
+    /* To the screen's edge, so the next card shows there's more */
+    margin-right: calc(50% - 50vw);
+    padding: 4px 20px 12px 4px;
+    margin-left: -4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 4px;
+  }
+  .gr-cards > li {
+    padding: 22px;
+    scroll-snap-align: start;
+  }
+}
+@media (min-width: 640px) {
+  .gr-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-cards > .gr-sum {
+    grid-column: span var(--gr-two);
+  }
+}
+@media (min-width: 1080px) {
+  .gr-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gr-cards > .gr-sum {
+    grid-column: span var(--gr-three);
+  }
+}

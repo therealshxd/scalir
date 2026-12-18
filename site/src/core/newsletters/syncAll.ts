@@ -1,6 +1,6 @@
 import type { Endpoint } from 'payload'
 
-import { isAdmin } from '../access'
+import { isFullAdmin } from '../access'
 import { getNewsletterConfig, importContacts } from './resend'
 
 /**
@@ -12,7 +12,7 @@ export const syncAllToResend: Endpoint = {
   path: '/resend-sync',
   method: 'post',
   handler: async (req) => {
-    if (!isAdmin(req.user)) return Response.json({ message: 'Please log in.' }, { status: 401 })
+    if (!isFullAdmin(req.user)) return Response.json({ message: 'Please log in.' }, { status: 401 })
     const config = await getNewsletterConfig()
     if (!config) {
       return Response.json(

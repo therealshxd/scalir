@@ -39,6 +39,20 @@ const youtube = ['https://www.youtube-nocookie.com', 'https://www.youtube.com']
 const tiktokPlayer = ['https://www.tiktok.com']
 const stripeScripts = ['https://js.stripe.com', 'https://*.js.stripe.com']
 
+// Google's review panel (the reviews module's Places UI Kit, src/core/reviews/GooglePanel.tsx): the
+// Maps JavaScript API, what it asks for, and its font
+const placesPanel = {
+  scripts: ['https://maps.googleapis.com'],
+  connect: [
+    'https://maps.googleapis.com',
+    'https://places.googleapis.com',
+    'https://fonts.googleapis.com',
+    'https://fonts.gstatic.com',
+  ],
+  styles: ['https://fonts.googleapis.com'],
+  fonts: ['https://fonts.gstatic.com'],
+}
+
 /** What a site adds to the core's policy (its src/security.config.ts). */
 export type SiteSecurity = {
   /** Umami servers beyond Shad Digital's own, e.g. 'https://umami.example.com' */
@@ -57,6 +71,11 @@ export type SiteSecurity = {
   media?: string[]
   /** Stripe's checkout (the shop module): its scripts, frames and the browser's payment API */
   shop?: boolean
+  /**
+   * Google's review panel (the reviews module, as "Google's panel" or the cards' fallback): the Maps
+   * JavaScript API's script, calls and font. A site with the reviews module sets it
+   */
+  googleReviews?: boolean
   /**
    * HSTS for the domain's subdomains too. Only once every subdomain (webmail, a control panel, an
    * old microsite) works over HTTPS: browsers then refuse them over HTTP for two years
@@ -82,18 +101,20 @@ export function contentSecurityPolicy({
   fonts,
   media,
   shop = false,
+  googleReviews = false,
 }: SecurityOptions) {
   const umamiAll = [...UMAMI_ORIGINS, ...umami]
   const stripe = shop ? stripeScripts : []
+  const panel = googleReviews ? placesPanel : { scripts: [], connect: [], styles: [], fonts: [] }
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} ${list(umamiAll, turnstile, recaptcha, google, meta, tiktok, stripe, scripts)}`,
-    `style-src 'self' 'unsafe-inline' ${list(styles)}`.trim(),
-    `font-src 'self' data: ${list(fonts)}`.trim(),
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} ${list(umamiAll, turnstile, recaptcha, google, meta, tiktok, stripe, panel.scripts, scripts)}`,
+    `style-src 'self' 'unsafe-inline' ${list(panel.styles, styles)}`.trim(),
+    `font-src 'self' data: ${list(panel.fonts, fonts)}`.trim(),
     // Photos come from the site; pixels, maps and players add their own images from many addresses
     "img-src 'self' data: blob: https:",
     `media-src 'self' blob: ${list(media)}`.trim(),
-    `connect-src 'self' ${list(umamiAll, turnstile, google, meta, tiktok, shop ? ['https://api.stripe.com', 'https://*.stripe.com'] : [], connect)}`,
+    `connect-src 'self' ${list(umamiAll, turnstile, google, meta, tiktok, shop ? ['https://api.stripe.com', 'https://*.stripe.com'] : [], panel.connect, connect)}`,
     // Google Maps' embed is on www.google.com, with reCAPTCHA's frame
     `frame-src 'self' ${list(youtube, tiktokPlayer, turnstile, ['https://www.google.com', 'https://td.doubleclick.net', 'https://www.googletagmanager.com'], shop ? [...stripeScripts, 'https://hooks.stripe.com'] : [], frames)}`,
     "worker-src 'self' blob:",

@@ -24,7 +24,23 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # are checked by a local `pnpm build` before pushing (see next.config.ts).
 # public/ may hold no tracked files (git skips empty folders), but the
 # runner copies it, so make sure it exists.
-RUN mkdir -p public && PAYLOAD_SECRET=build-time-placeholder SKIP_TYPECHECK=true pnpm build
+# STANDALONE=true (GitHub's build, .github/workflows/deploy.yml): Next also writes the server and only
+# the packages it uses to .next/standalone, for the `package` stage below
+ARG STANDALONE=false
+ENV STANDALONE=$STANDALONE
+RUN mkdir -p public src/endpoints/seed/assets && PAYLOAD_SECRET=build-time-placeholder SKIP_TYPECHECK=true pnpm build
+
+# Only what the server needs to run the site, which GitHub builds and sends to Dokploy, where
+# deploy/server.Dockerfile starts it. The seed's photos are read from disk, so they go along. Paths
+# stay under /app, as in the build
+FROM scratch AS package
+COPY --from=builder /app/.next/standalone/ /app/
+COPY --from=builder /app/.next/static /app/.next/static
+COPY --from=builder /app/public /app/public
+COPY --from=builder /app/src/endpoints/seed/assets /app/src/endpoints/seed/assets
+
+# The whole site with every package, started with `next start`: for a build on the server, which the
+# sites no longer do (core/docs/LESSONS.md -> GitHub builds). Kept for a site that can't use GitHub
 
 FROM base AS runner
 WORKDIR /app
