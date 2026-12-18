@@ -1,5 +1,5 @@
 {
-  "version": "75f4a615aee7",
+  "version": "21d34823f041",
   "files": {
     ".claude/skills/payload/SKILL.md": "e5c3be3000a7823825f1797bed0e864a1f1ef616a55e3b55d3cdfd529a484f88",
     ".claude/skills/payload/reference/ACCESS-CONTROL-ADVANCED.md": "6872b8e35424a2ab0358d3b8c206f278394249150a24ba0cdcd5f346bea55a79",
@@ -13,10 +13,10 @@
     ".claude/skills/payload/reference/HOOKS.md": "e05d83b013ef2d1f61ada2579fc627167dd6bbb21b612deafb738ec7cba08e98",
     ".claude/skills/payload/reference/PLUGIN-DEVELOPMENT.md": "897c9134af099b09b450720b6404093f3e97a03f3196774e5aec18375386116d",
     ".claude/skills/payload/reference/QUERIES.md": "dd9ca3100fa8e12c06e3e496a173f4fa33fd6c6839081c022461e1cbf668e5a2",
-    ".github/workflows/deploy.yml": "eff4019ffb249c31ed663b5d2c5c5f343103766e1149392a44b573efe40d724a",
+    ".github/workflows/deploy.yml": "805e0ea8e210258d037a803fe1c10bfe541bfa3371e0afe2b429d460914cc836",
     "deploy/refresh-staging.compose.yml": "786deb6ea6e0395bd7eb5034e242fd2624a8b84d4e8bf600b710feab9a51ef0e",
-    "deploy/server.Dockerfile": "5e9867bfc3d6591ccd8463ee86739b4395050602bba5c32e975a0bd313bc9466",
-    "docs/LESSONS.md": "944d1a1b511bb326ec6f62831dfc8cf2f0a82e465f590cd4738f3f0060968a2e",
+    "deploy/server.Dockerfile": "76ba75af84e493c7675c49acff44a959bbcbd3e86239481eac3219e9b985bc64",
+    "docs/LESSONS.md": "61c53169c173fe3931d4973ebf0f596c9b2b18f47f3367441b98842afbe2fa05",
     "public/brand/google-maps-white.svg": "727012e157bc115222e717325d3fb70a3cd1e6ba2407cd320e489285543503ec",
     "public/sections/postBeforeAfter.svg": "9e7eb85b27fa5faede3564dc8d9434cbfea7e1ad0902881265aaa72bd0bb7dfc",
     "public/sections/postCallout.svg": "a7eae53e5cb63400ba1e45d6eb7858bb0bd7fe71ce416f6b971208ab4cb53cf6",

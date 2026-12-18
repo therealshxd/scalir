@@ -8,10 +8,11 @@ WORKDIR /app
 RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs nextjs
 # An archive, because a zip loses the links between packages that pnpm relies on
 ADD app.tar.gz /app/
-# The site only writes to these: Next's cache, uploads (a volume at /app/public/media) and applicants'
-# CVs (a volume at /app/private/cvs, never served as files). An empty volume takes its owner from here
+# The site only writes to these: Next's cache, uploads (a volume at /app/public/media) and everything
+# under private/ (applicants' CVs at private/cvs, a site's own private uploads such as Mr Wardrobes'
+# private/consultation-photos; never served as files). An empty volume takes its owner from here
 RUN mkdir -p .next/cache public/media private/cvs \
-  && chown nextjs:nodejs .next/cache public/media private private/cvs
+  && chown -R nextjs:nodejs .next/cache public/media private
 USER nextjs
 EXPOSE 3000
 # The slim image has no curl, so Node's fetch; start-period covers boot, with any pending migrations

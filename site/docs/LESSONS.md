@@ -277,8 +277,17 @@ Lighthouse's simulated slow 4G; the last points would need a design change.
   fresh Postgres; a content migration that uses the Local API reads every block's table, including ones a
   later migration makes (24K's `legal_pages`: `relation "pages_blocks_faq" does not exist`). Live ran it
   long ago, so it's safe to change: return early when the table it updates is empty (raw SQL count).
-- **A site with other private folders** (Mr Wardrobes' `private/consultation-photos` volume) adds them to
-  `deploy/server.Dockerfile`'s `mkdir`/`chown`, or an empty new volume would belong to root.
+- **Private folders:** `deploy/server.Dockerfile` hands all of `private/` to the app's user, so a site's own
+  private volume (Mr Wardrobes' `private/consultation-photos`) works once the folder is in the site's
+  package (its Dockerfile's `package` stage copies an empty one): an empty new volume takes its owner
+  from the image, or it would belong to root.
+- **Moving from an image that ran as another user** (HomeLyfe's first version ran as `node`, uid 1000):
+  the volumes keep their old owner and uploads fail with EACCES. Hand each volume to uid 1001 once, from
+  the server, right after the first release with the core's image.
+- **A push to dev builds only with a staging app.** To check dev on a site without one, Actions → Build
+  and deploy → Run workflow on dev builds and starts it without sending it. "Send dev to the live app"
+  also sends it, only where the variable `ALLOW_DEV_ON_LIVE_APP` is `true` (HomeLyfe's preview before
+  launch; never a client's live site).
 - **18 December 2026, all moved in one afternoon** (one agent per site, no local builds, the lead merging
   live releases one at a time after a backup): the Payload sites went from 5.3 GB to 2.4 GB, each under
   its 1 GB limit (170 to 530 MB). WWMT's photos shrunk in the same release (originals 112 to 58 MB).

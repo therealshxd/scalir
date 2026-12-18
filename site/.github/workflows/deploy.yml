@@ -4,10 +4,16 @@
 #   Release pull request into main (scripts/release.sh)  built and started here only
 #   Push to main (merging it)                             built, started, sent to the live app
 #   Push to dev                                           the same, to the staging app, if there is one
-#   Actions → Build and deploy → Run workflow             as a push to the branch chosen
+#   Actions → Build and deploy → Run workflow             as a push to the branch chosen; on dev it
+#                                                         also builds and checks with no staging app,
+#                                                         and "Send dev to the live app" puts dev on
+#                                                         the live app, only where the variable
+#                                                         ALLOW_DEV_ON_LIVE_APP is true (a live app
+#                                                         that is a preview: HomeLyfe's before launch)
 # Repository settings → Secrets and variables → Actions:
 #   secrets DOKPLOY_URL, DOKPLOY_API_KEY
-#   variables DOKPLOY_APP_ID (the live app), DOKPLOY_STAGING_APP_ID (staging; leave unset for none)
+#   variables DOKPLOY_APP_ID (the live app), DOKPLOY_STAGING_APP_ID (staging; leave unset for none),
+#   ALLOW_DEV_ON_LIVE_APP (true only while the live app is a preview; never on a client's live site)
 # Without them the site is built and started here, but not sent (core/docs/LESSONS.md → GitHub builds).
 name: Build and deploy
 
@@ -17,6 +23,11 @@ on:
   push:
     branches: [main, dev]
   workflow_dispatch:
+    inputs:
+      send_dev_to_live_app:
+        description: Send dev to the live app (only where the live app is a preview, never a client's live site)
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -27,15 +38,19 @@ permissions:
 
 jobs:
   build:
-    # dev is built only when it has a staging app to go to: the free plan's minutes are shared by
-    # every repository
-    if: github.ref != 'refs/heads/dev' || vars.DOKPLOY_STAGING_APP_ID != ''
+    # A push to dev is built only when it has a staging app to go to: the free plan's minutes are
+    # shared by every repository. Run workflow builds dev anyway, to check it
+    if: >-
+      github.ref != 'refs/heads/dev' || vars.DOKPLOY_STAGING_APP_ID != ''
+      || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       APP_ID: >-
         ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' && vars.DOKPLOY_APP_ID
-        || github.ref == 'refs/heads/dev' && vars.DOKPLOY_STAGING_APP_ID) || '' }}
+        || github.ref == 'refs/heads/dev' && (inputs.send_dev_to_live_app && vars.ALLOW_DEV_ON_LIVE_APP == 'true'
+        && vars.DOKPLOY_APP_ID
+        || vars.DOKPLOY_STAGING_APP_ID)) || '' }}
       HAS_KEY: ${{ secrets.DOKPLOY_API_KEY != '' && secrets.DOKPLOY_URL != '' }}
     # An empty database for the start-up check, thrown away with the run
     services:
