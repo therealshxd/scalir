@@ -12,6 +12,8 @@
 
 **Branch:** `feature/payload-site-2`, from `feature/payload-site` (PR #48). Its pull request goes into `dev` after #48 merges.
 
+**Progress:** Tasks 1 and 2 are done (commits 42b049d and 60bb425 for Task 1, e297a60 for Task 2). 2026-12-18: the latest Shad Digital core is synced into `site/` (core v1 plus B23 Google reviews from the Places API, B24 set-password links for new admins, B25 GitHub builds): 48 core files updated, 17 removed, the core's `.github/workflows/deploy.yml`, `scripts/release.sh` and `deploy/server.Dockerfile` added, the admin import map regenerated, `payload-types.ts` gains `invitedAt` and `passwordLink` on Users (the initial migration in Task 12 picks them up), the `package` stage and `output: standalone` (when `STANDALONE=true`) added to `site/Dockerfile` and `site/next.config.ts`. No dependency changed. Task 12 is rewritten for GitHub builds (below).
+
 **Plan 3** (screenshots, hosting on Dokploy, app.scalir.org, switchover, Search Console) is written after this lands.
 
 ## Global Constraints
@@ -59,10 +61,10 @@ Shad, 2026-12-10: remove every collection the site doesn't need.
 - Create: `site/**` (copied), `site/CLAUDE.md` (from the generator, trimmed to Scalir facts and pointers to this plan and the spec)
 - Delete from the copy: the collections above and their blocks (`ServicesGrid`, `StandardsGrid`, `CaseStudyCards`, `CaseStudyFeature`, `TeamGrid`, `Testimonials`, `ArticleCards`, `ContactDepartments`, `EnquirySection`, `CoverageMap`, `TrustStrip`, `StatWithText`, `Statement`, `CardGrid`, `Video`, `TikTokFeed`, `careers.tsx`), routes (`services/`, `posts/`, `careers/`, `gallery/`, the unsubscribe page path in `comingSoonPublicPaths`), their seed data in `src/endpoints/seed/`, components only they used (`PostCard`, `ServicesMenu`, etc.), the generated `PROJECT_PLAN.md` (this plan replaces it)
 - Modify: `site/src/payload.config.ts` (collections and globals as above), `site/src/site.config.ts` (`modules: []`, `mailingList` off, name Scalir, domain scalir.org, description from today's home meta description, `schema.type` Organization), `site/src/core.content.ts` (pages only), `site/src/blocks/layoutBlocks.ts` and `RenderBlocks.tsx` (only the core FAQ block for now), `site/redirects.ts` (empty list), root `.gitignore` (`site/.env`, `site/node_modules`, `site/.next`, `site/public/media`, `site/public/apps`)
-- [ ] **Step 1:** `git switch -c feature/payload-site-2 feature/payload-site`. `rsync -a --exclude node_modules --exclude .next --exclude .env --exclude public/media --exclude private ~/projects/business/tools/shad-digital-boilerplates/service/ site/`, then in `site/`: `node scripts/new-project.mjs --slug scalir --name "Scalir" --domain scalir.org --modules none`. Do not run `git init`.
-- [ ] **Step 2:** Remove everything in "What goes" from `site/`.
-- [ ] **Step 3: Verify:** `pnpm install`, `pnpm lint`, `pnpm core:check`, `pnpm generate:types` (then confirm `payload-types.ts` has exactly the kept collections and globals: `pages`, `media`, `users`, `faqs`, `faq-topics`, `redirects`, `forms`, `form-submissions`, plus Payload's own `payload-*` collections; globals `site-settings`, `email-settings`, `coming-soon`, `header`, `footer`), and a build with no database: `PAYLOAD_SECRET=build-time-placeholder SKIP_TYPECHECK=true pnpm build`. Expected: all pass, and `grep -rn "services\|case-studies\|subscribers" site/src --include=*.ts --include=*.tsx` finds nothing outside `site/src/core/`.
-- [ ] **Step 4: Commit** `feat(site): Payload site from the service boilerplate, Scalir's collections only`
+- [x] **Step 1:** `git switch -c feature/payload-site-2 feature/payload-site`. `rsync -a --exclude node_modules --exclude .next --exclude .env --exclude public/media --exclude private ~/projects/business/tools/shad-digital-boilerplates/service/ site/`, then in `site/`: `node scripts/new-project.mjs --slug scalir --name "Scalir" --domain scalir.org --modules none`. Do not run `git init`.
+- [x] **Step 2:** Remove everything in "What goes" from `site/`.
+- [x] **Step 3: Verify:** `pnpm install`, `pnpm lint`, `pnpm core:check`, `pnpm generate:types` (then confirm `payload-types.ts` has exactly the kept collections and globals: `pages`, `media`, `users`, `faqs`, `faq-topics`, `redirects`, `forms`, `form-submissions`, plus Payload's own `payload-*` collections; globals `site-settings`, `email-settings`, `coming-soon`, `header`, `footer`), and a build with no database: `PAYLOAD_SECRET=build-time-placeholder SKIP_TYPECHECK=true pnpm build`. Expected: all pass, and `grep -rn "services\|case-studies\|subscribers" site/src --include=*.ts --include=*.tsx` finds nothing outside `site/src/core/`.
+- [x] **Step 4: Commit** `feat(site): Payload site from the service boilerplate, Scalir's collections only`
 
 ---
 
@@ -72,10 +74,10 @@ Shad, 2026-12-10: remove every collection the site doesn't need.
 - Modify: `DESIGN.md` and `.impeccable/` (add the site surfaces), `PRODUCT.md` (site goals)
 - Create: `design/comps/site-home.html`, `site-landing.html`, `site-text.html` and their PNGs at 375, 768, 1440 in `design/comps/png/`
 
-- [ ] **Step 1:** Load `impeccable` (context setup from the repo root, then its new-work/shape flow) for the site's Persuade surfaces: Home (the tool high on the page with the h1 and lead above it, proof and features below), a convert landing page (intro, tool preset for the task, steps, fact table, comparison, FAQ, cross links) and a text page (Features or Self-hosting: long-form sections, code blocks, download cards). Keep the approved world (palette, Atkinson Hyperlegible Next, statement-ledger hairlines); add the site header (sticky, with Image optimiser, PDF compressor Soon, Features, Roadmap, Download and "Open full app"), footer columns (product, convert, compress, legal, as today), section rhythm and motion that showcases the tool (reduced motion respected). Use today's real copy from `apps/image-optimiser/src/lib/` in the comps.
-- [ ] **Step 2:** Render the comps to PNG with Playwright from `apps/image-optimiser` (installed Chromium).
-- [ ] **Step 3: Stop for Shad to approve** the site comps. Tasks 3 and 5 onwards use them.
-- [ ] **Step 4: Commit** `feat(design): site direction and comps`
+- [x] **Step 1:** Load `impeccable` (context setup from the repo root, then its new-work/shape flow) for the site's Persuade surfaces: Home (the tool high on the page with the h1 and lead above it, proof and features below), a convert landing page (intro, tool preset for the task, steps, fact table, comparison, FAQ, cross links) and a text page (Features or Self-hosting: long-form sections, code blocks, download cards). Keep the approved world (palette, Atkinson Hyperlegible Next, statement-ledger hairlines); add the site header (sticky, with Image optimiser, PDF compressor Soon, Features, Roadmap, Download and "Open full app"), footer columns (product, convert, compress, legal, as today), section rhythm and motion that showcases the tool (reduced motion respected). Use today's real copy from `apps/image-optimiser/src/lib/` in the comps.
+- [x] **Step 2:** Render the comps to PNG with Playwright from `apps/image-optimiser` (installed Chromium).
+- [x] **Step 3: Stop for Shad to approve** the site comps. Tasks 3 and 5 onwards use them.
+- [x] **Step 4: Commit** `feat(design): site direction and comps`
 
 ---
 
@@ -224,16 +226,20 @@ Ruling: sitemap priority is per collection in the core (home always 1.0); pages 
 
 ---
 
-### Task 12: Docker, CI and docs
+### Task 12: GitHub builds, CI and docs
+
+Changed 2026-12-18 (Shad Digital, B25): nothing is built on the server. GitHub builds the site, starts it against an empty Postgres, and uploads the finished app to Dokploy, which only unpacks and starts it (core `docs/LESSONS.md` → GitHub builds; shared rules in `~/projects/business/CLAUDE.md`). The old plan, a Dockerfile Dokploy builds from the repository, is dropped.
 
 **Files:**
-- Create: `site/Dockerfile` (build context the repo root: stage 1 `node:22` npm builds `apps/image-optimiser` embed; stage 2 the boilerplate's pnpm build of `site/` with `dist-embed` copied to `public/apps/image-optimiser/`; runner as in the boilerplate with its health check), `.dockerignore` at the root for the site image
-- Modify: `.github/workflows/ci.yml` (a `site` job: pnpm install, lint, core:check, `test:int` against a Postgres service, build with no database), root `README.md`, `site/README.md` (local setup: `docker compose -p scalir up -d`, `pnpm install`, `pnpm migrate:create initial` once, migrate, `pnpm import:scalir`, `pnpm dev`), `CHANGELOG.md`
-- Create: `site/src/migrations/<timestamp>_initial.ts` (+ JSON) via `pnpm migrate:create initial` under `script -qfc`, checked for unwanted renames
+- Modify: `site/Dockerfile` (build context the repo root: stage 1 `node:22` npm builds `apps/image-optimiser`'s embed; stage 2 the boilerplate's pnpm build of `site/` with `dist-embed` copied to `public/apps/image-optimiser/`; the `package` stage and `STANDALONE` build argument are already in from the 2026-12-18 core sync; keep the boilerplate's `runner` stage only as the fallback it is). `.dockerignore` at the root for the site image. Standalone output traces only what is imported: the embed bundle in `public/apps/` is copied by the `package` stage's `public/` line, so check `/apps/image-optimiser/embed.js` answers from the standalone start
+- Create: `.github/workflows/deploy-site.yml` at the repository root, a copy of the core's `site/.github/workflows/deploy.yml` (GitHub reads only the root's `.github/workflows`; the core file stays in `site/` untouched). It needs the core's workflow to accept a site in a folder: **the core patch** `core-patch-deploy-site-dir.patch` (repository variables `SITE_DIR=site` and `DOCKER_CONTEXT=.`; Shad's lead applies it to `core/`, then `core.mjs sync`). Until that lands the copy carries the same four edits by hand, marked as such. Add a `paths:` filter to the copy (`site/**`, `apps/**`, `.github/workflows/deploy-site.yml`, `package*.json`) so a docs or desktop-only push doesn't build the site (the free plan's minutes are shared)
+- Modify: `.github/workflows/ci.yml` (a `site` job: pnpm install, lint, core:check, `test:int` against a Postgres service; the build and the start-up check are the deploy workflow's job, which also runs on pull requests into `main`), root `README.md`, `site/README.md` (local setup: `docker compose -p scalir up -d`, `pnpm install`, `pnpm migrate:create initial` once, migrate, `pnpm import:scalir`, `pnpm dev`), `site/docs/deployment.md`, `CHANGELOG.md`
+- Create: `site/src/migrations/<timestamp>_initial.ts` (+ JSON) via `pnpm migrate:create initial` under `script -qfc`, checked for unwanted renames and for new `users` columns `invited_at` (the core's B24); `site/.release-exclude` only if Shad chooses a lean `main` (see "Questions for Shad")
 
-- [ ] **Step 1:** Create the initial migration; `NODE_ENV=production pnpm payload migrate` on an empty local database succeeds.
-- [ ] **Step 2:** Build the image from the repo root; run it against the local database with `ALLOW_SEED` off; migrations apply on boot; `pnpm import:scalir` against it; `/`, `/convert/heic-to-jpg` and `/apps/image-optimiser/embed.js` answer 200 and the health check passes. Stop and remove the container and image.
-- [ ] **Step 3: Commit** `build(site): Docker image, CI job, docs and the initial migration`
+- [ ] **Step 1:** Create the initial migration; `NODE_ENV=production pnpm payload migrate` on an empty local database succeeds. Check it also runs on an empty Postgres (GitHub's start-up check applies every migration to one).
+- [ ] **Step 2:** Workflow: the build runs the root-context Dockerfile's `package` stage (`STANDALONE=true`), packages `app.tar.gz` and `deploy/server.Dockerfile`, starts the app on an empty Postgres until `/next/health` answers, then fetches `/` and `/convert/heic-to-jpg`. Check with GitHub's run on a pull request (no local Docker build: the 8 GB machine, and GitHub's build is the gate). The run's start-up check must also request `/apps/image-optimiser/embed.js` (extend the copy's "Start it" step; report it to the core if it's generally useful).
+- [ ] **Step 3:** Repository settings: secrets `DOKPLOY_URL`, `DOKPLOY_API_KEY`; variables `DOKPLOY_STAGING_APP_ID` (set when the staging app exists, Plan 3), `DOKPLOY_APP_ID` (at the switchover), `SITE_DIR`, `DOCKER_CONTEXT`. Names only in docs.
+- [ ] **Step 4: Commit** `build(site): GitHub builds, CI job, docs and the initial migration`
 
 ---
 
@@ -244,3 +250,9 @@ Ruling: sitemap priority is per collection in the core (home always 1.0); pages 
 - [ ] **Step 3:** impeccable `critique` and `audit` on Home, a landing page and a text page against the approved comps; fix material findings.
 - [ ] **Step 4:** All checks: site lint, core:check, `test:int`, e2e, build with no database, parity script; tool `npm test`, `check`, `test:e2e`. Commit `chore(site): QA fixes`.
 - [ ] **Step 5:** Stop for Shad's review. The controller runs impeccable's finish reviewer and documenter, the whole-branch review and `/security-review` before handing over.
+
+---
+
+## Questions for Shad
+
+1. **A lean `main`?** (asked 2026-12-18) The shared rule says `main` holds only what is built and deployed, changed by a release pull request (`dev`'s files minus `.release-exclude`), never by a merge. Scalir is a public open-source repository whose `main` is the project's face, the source of the `vX.Y.Z` tags that build the desktop installers and GitHub Releases, and where contributors read the tool's tests, `CONTRIBUTING.md` and CI. Recommendation: **don't** apply the lean `main` to Scalir. The rule's reasons (a server building a client's private repository, a client seeing only their site) don't apply: GitHub builds from a Docker context, so extra files on `main` cost the server nothing; tags must sit on commits that contain the tool's tests and the release workflow; a release commit per promotion would break `git log --follow` and the `dev` to `main` ancestry that the tag and CHANGELOG flow relies on; and contributors' pull requests target `dev`, not `main`. Keep the existing model (`feature/*` to `dev` to `main`, merged forward, tagged on `main`), with the core's deploy workflow triggered by pushes to `dev` (staging) and `main` (live) as it is. If Shad wants the rule anyway, the cost is: a root `.release-exclude`, `scripts/release.sh` at the root, tagging from release commits, and no more merging `dev` into `main`. Decision wanted before Plan 3's switchover.

@@ -75,9 +75,11 @@ The search traffic Scalir has built up must survive the move.
   migration for every schema change, features switched in the admin, secrets by name only.
 - **The tool stays Svelte** (approach A, chosen by Shad). The same tool code serves the website,
   the Windows and Linux desktop app (Tauri), and the tool-only Docker image for self-hosters.
-- **Deployment:** Dokploy on the Shad Digital VPS, as for client sites. `dev` deploys to
-  scalir.shad.digital (noindex, as today), `main` to scalir.org. Daily database backups as for
-  client sites (LESSONS → Database backups).
+- **Deployment:** Dokploy on the Shad Digital VPS, as for client sites, with nothing built on the
+  server (Shad Digital, 18 December 2026): GitHub builds the site, starts it against an empty
+  Postgres and uploads the finished app to Dokploy (the core's `deploy.yml`, B25). `dev` deploys to
+  scalir.shad.digital (noindex, as today), `main` to scalir.org. Each app has a 1 GB memory limit
+  and auto-deploy off. Daily database backups as for client sites (LESSONS → Database backups).
 - **Performance:** the home page is the tool. Today every page scores 100 on all four Lighthouse
   categories, mobile and desktop (v1.3.10); the new site keeps that.
 - **Design method** (Shad, 2026-12-09): design and layout work uses the `impeccable` skill and
@@ -142,7 +144,7 @@ option in `SiteSecurity` that adds it, changed in `core/` and synced as the core
 migration needed), and Scalir's `security.config.ts` sets it. Workers are already allowed
 (`worker-src 'self' blob:`).
 
-The site's Docker build builds each app's embed bundle first (a build stage per app) and copies it
+The site's Docker build (run by GitHub's workflow, never on the server) builds each app's embed bundle first (a build stage per app) and copies it
 to `site/public/apps/<id>/`. Files under `/apps/` are served with long-lived immutable caching
 except the loader.
 
@@ -369,14 +371,18 @@ app.scalir.org and the staging host are new; scalir.org stays on the same server
 a domain move inside Dokploy) and submits the sitemap in Search Console and Bing.
 
 1. Dokploy: a Postgres database and the site app for staging (`dev` → scalir.shad.digital,
-   `NOINDEX`) and production (`main` → scalir.org), daily backups to `db-backups` under
-   `scalir/<environment>`.
+   `NOINDEX`) and production (`main` → scalir.org), each app with a 1 GB memory limit and
+   `autoDeploy: false`, deployed by GitHub (repository secrets `DOKPLOY_URL`, `DOKPLOY_API_KEY`,
+   variables `DOKPLOY_STAGING_APP_ID`, `DOKPLOY_APP_ID`, `SITE_DIR`, `DOCKER_CONTEXT`). Daily
+   backups to `db-backups` under `scalir/<environment>`, keeping 14, proved by a manual run.
 2. app.scalir.org: the tool-only image (`apps/image-optimiser/Dockerfile`) as its own Dokploy
    app, from `main`, with a staging copy from `dev` on a shad.digital host (noindex). The same
    image is what self-hosters run; the desktop releases carry on unchanged.
 3. Build and check on staging (Verification).
 4. Switch scalir.org to the new app. Keep the old static image deployable for a quick rollback for
-   two weeks.
+   two weeks. Today's scalir.org is built on the server by Dokploy's auto-deploy on each push to
+   `main`: that moves to GitHub builds at the switchover at the latest (auto-deploy off; the old
+   image is rebuilt by hand only if the rollback is needed).
 5. After the switch: submit the sitemap in Search Console and Bing, and watch coverage and
    rankings for the 15 URLs for four weeks.
 
