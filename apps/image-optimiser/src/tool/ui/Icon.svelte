@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart' | 'sliders';
+  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart' | 'sliders' | 'doc' | 'lock';
 </script>
 
 <script lang="ts">
@@ -21,6 +21,10 @@
     <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" /><path d="m8 10-2 2 2 2" /><path d="m16 10 2 2-2 2" />
   {:else if name === 'down'}
     <path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" />
+  {:else if name === 'doc'}
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6" /><path d="M9 17h6" />
+  {:else if name === 'lock'}
+    <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
   {:else if name === 'plus'}
     <path d="M12 5v14" /><path d="M5 12h14" />
   {:else if name === 'image'}

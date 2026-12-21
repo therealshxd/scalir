@@ -4,6 +4,9 @@
   // then the queue (left), before and after for the selected file (centre) and the settings as a
   // recipe (right). At 720 to 1119 px the settings drop below; under 720 px the panes stack. The
   // window is the drop target. The app owns the page, so it renders the one h1.
+  // With a PDF session, the top bar's switch turns the same workbench into the PDF compressor: its
+  // own queue and purpose, page 1 before and after in the centre, and no settings column. Files
+  // dropped go to the tool that takes them, whichever is showing.
   import { tick, untrack, type Snippet } from 'svelte';
   import type { Session } from './session.svelte';
   import type { Options, OptimiseResult } from '../core/types';
@@ -21,6 +24,8 @@
   import MobileBar from './full/MobileBar.svelte';
   import GoalPicker from './ui/GoalPicker.svelte';
   import ConvertedTracker from './ui/ConvertedTracker.svelte';
+  import PdfPane from './full/PdfPane.svelte';
+  import { isPdf, type PdfSession } from './pdfSession.svelte';
 
   interface Props {
     session: Session;
@@ -28,8 +33,22 @@
     host?: string;               // shown in the top bar ("app.scalir.org"); '' leaves it out
     track?: (event: string, data?: Record<string, unknown>) => void;
     banner?: Snippet;            // above the top bar (the desktop app's update notice)
+    pdf?: PdfSession;            // the PDF compressor, behind the top bar's switch
+    startTool?: 'images' | 'pdfs';
   }
-  let { session, assetBase = './', host = '', track = () => {}, banner }: Props = $props();
+  let { session, assetBase = './', host = '', track = () => {}, banner, pdf, startTool = 'images' }: Props = $props();
+
+  let tool = $state<'images' | 'pdfs'>(untrack(() => (startTool === 'pdfs' && pdf ? 'pdfs' : 'images')));
+  let pdfSelected = $state(0);
+  function switchTool(t: 'images' | 'pdfs') {
+    if (t === tool || (t === 'pdfs' && !pdf)) return;
+    tool = t;
+    say(null);
+    // The address says which tool is open, so a reload or a link comes back to it.
+    const url = new URL(location.href);
+    if (t === 'pdfs') url.searchParams.set('tool', 'pdf'); else url.searchParams.delete('tool');
+    history.replaceState(history.state, '', url);
+  }
 
   ensureToolStyles();
 
@@ -37,8 +56,12 @@
 
   let queue = $derived(session.queue);
   let results = $derived(session.results);
-  let totals = $derived(runningTotal(queue, results));
-  let ready = $derived(outputs(results).length);
+  let pdfMode = $derived(tool === 'pdfs' && !!pdf);
+  let totals = $derived(pdfMode ? runningTotal(pdf!.queue, pdf!.results) : runningTotal(queue, results));
+  // What the top bar and the phone's bar act on: the tool that is showing.
+  let activeResults = $derived(pdfMode ? pdf!.results : results);
+  let activeProcessing = $derived(pdfMode ? pdf!.processing : session.processing);
+  let ready = $derived(outputs(activeResults).length);
   let selected = $state(0);
   let loadingSamples = $state(false);
   let fileInput: HTMLInputElement | undefined = $state();
@@ -53,10 +76,28 @@
     untrack(() => { if (selected > n - 1) selected = Math.max(0, n - 1); });
   });
 
+  $effect(() => {
+    const n = pdf?.queue.length ?? 0;
+    untrack(() => { if (pdfSelected > n - 1) pdfSelected = Math.max(0, n - 1); });
+  });
+
   // ---- Files in ----
-  function add(files: File[]) {
-    if (!files.length) return;
+  function add(all: File[]) {
+    if (!all.length) return;
     say(null);
+    // PDFs go to the PDF tool, everything else to the image tool, whichever is showing.
+    const pdfs = pdf ? all.filter(isPdf) : [];
+    const files = pdf ? all.filter((f) => !isPdf(f)) : all;
+    if (pdfs.length) {
+      if (!files.length) switchTool('pdfs');
+      if (pdf!.queue.length === 0) pdfSelected = 0;
+      pdf!.addFiles(pdfs).catch(() => say({ text: 'Could not read those PDFs. Try adding them again.', kind: 'error' }));
+      if (files.length) say({ text: `${pdfs.length === 1 ? '1 PDF' : `${pdfs.length} PDFs`} went to the PDF tool, at the top.`, kind: 'info' });
+    }
+    if (!files.length) return;
+    if (pdfs.length && tool === 'pdfs') {
+      say({ text: `${files.length === 1 ? '1 image' : `${files.length} images`} went to the image tool, at the top.`, kind: 'info' });
+    }
     const first = queue.length;
     const run = session.addFiles(files);
     notices.takeSession();
@@ -107,7 +148,7 @@
   // ---- Files out ----
   async function downloadAll() {
     try {
-      await downloadZip(session.results);
+      await downloadZip(activeResults);
     } catch {
       say({ text: 'Could not make the ZIP. Try again, or download the files one by one.', kind: 'error' });
     }
@@ -115,7 +156,7 @@
 
   async function saveFolder() {
     try {
-      const n = await saveToFolder(session.results);
+      const n = await saveToFolder(activeResults);
       if (n === null) return;
       say({ text: n === 1 ? 'Saved 1 file to the folder you chose.' : `Saved ${n} files to the folder you chose.`, kind: 'info' });
     } catch {
@@ -125,6 +166,7 @@
 
   // "Clear the queue", once the visitor has confirmed it in the queue pane's dialog.
   function clearQueue() {
+    if (pdfMode) { pdf!.reset(); pdfSelected = 0; say(null); return; }
     session.reset();
     selected = 0;
     picked = false;
@@ -182,12 +224,12 @@
   let example = $derived(item ? { name: item.name, outName: result?.outName || undefined, index: selected } : null);
 
   // ---- Announcements ----
-  let finished = $derived(!session.processing && totals.count > 0 && totals.done === totals.count);
+  let finished = $derived(!activeProcessing && totals.count > 0 && totals.done === totals.count);
   let announce = $derived(
-    finished ? `${statusLine(totals, false)}. ${fmtTotal(totals.before)} to ${fmtTotal(totals.after)}.` : '',
+    finished ? `${statusLine(totals, false, pdfMode ? { one: 'PDF', many: 'PDFs' } : undefined)}. ${fmtTotal(totals.before)} to ${fmtTotal(totals.after)}.` : '',
   );
 
-  let empty = $derived(queue.length === 0);
+  let empty = $derived(pdfMode ? pdf!.queue.length === 0 : queue.length === 0);
 
   // ---- Phone: settings in a sheet ----
   // Under 720 px the settings are not a column but a sheet that rises from the foot of the screen,
@@ -207,86 +249,120 @@
   const onSheetClick = (e: MouseEvent) => { if (e.target === sheet) sheet?.close(); };
 </script>
 
-<div class="scalir-tool sc-app" class:sc-app--empty={empty}>
+{#snippet noticeSlot()}
+  <div role="status" class="sc-notice-slot">
+    {#if notices.current}
+      {@const n = notices.current}
+      <div class="sc-notice sc-notice--{n.kind}">
+        {#if n.kind !== 'info'}<Icon name="alert" class="sc-notice-icon" />{/if}
+        <p>{n.text}</p>
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
+<div class="scalir-tool sc-app" class:sc-app--empty={empty} class:sc-app--pdf={pdfMode}>
   {@render banner?.()}
 
   <TopBar
     {assetBase}
     {host}
     {totals}
-    processing={session.processing}
-    canDownload={!session.processing && ready > 0}
+    processing={activeProcessing}
+    canDownload={!activeProcessing && ready > 0}
     canSaveFolder={canPickFolder}
     onSaveFolder={saveFolder}
     onDownloadAll={downloadAll}
+    {tool}
+    onTool={pdf ? switchTool : undefined}
   />
 
   <!-- The one decision that matters comes first, above the work, whatever the screen. -->
   <section class="sc-purpose" aria-label="Purpose">
-    <GoalPicker opts={session.opts} onPick={(id) => session.setGoal(id)} />
+    {#if pdfMode}
+      <GoalPicker pdf={{ goal: pdf!.goal, onPick: (id) => pdf!.setGoal(id) }} />
+    {:else}
+      <GoalPicker opts={session.opts} onPick={(id) => session.setGoal(id)} />
+    {/if}
   </section>
 
   <main class="sc-panes">
-    <QueuePane
-      {queue}
-      {results}
-      processing={session.processing}
-      {selected}
-      onSelect={select}
-      onAddFiles={chooseFiles}
-      onStop={() => session.cancel()}
-      onClear={clearQueue}
-    />
+    {#if pdfMode}
+      <QueuePane
+        queue={pdf!.queue}
+        results={pdf!.results}
+        processing={pdf!.processing}
+        selected={pdfSelected}
+        onSelect={(i) => (pdfSelected = i)}
+        onAddFiles={chooseFiles}
+        onStop={() => pdf!.cancel()}
+        onClear={clearQueue}
+        noun={{ one: 'PDF', many: 'PDFs' }}
+      />
+      <PdfPane
+        pdf={pdf!}
+        index={pdfSelected}
+        dragging={drop.dragging}
+        canPickFolder={false}
+        onChooseFiles={chooseFiles}
+        onChooseFolder={() => {}}
+        onDownload={(i) => downloadResult(pdf!.results[i])}
+        notice={noticeSlot}
+        bind:heading={compareHeading}
+      />
+    {:else}
+      <QueuePane
+        {queue}
+        {results}
+        processing={session.processing}
+        {selected}
+        onSelect={select}
+        onAddFiles={chooseFiles}
+        onStop={() => session.cancel()}
+        onClear={clearQueue}
+      />
 
-    <ComparePane
-      {item}
-      {result}
-      index={selected}
-      count={queue.length}
-      processing={session.processing}
-      baseOpts={baseOpts()}
-      dragging={drop.dragging}
-      {canPickFolder}
-      {loadingSamples}
-      onChooseFiles={chooseFiles}
-      onChooseFolder={chooseFolder}
-      onSamples={trySamples}
-      onApply={applyImage}
-      onDownload={(i) => downloadResult(session.results[i])}
-      bind:heading={compareHeading}
-    >
-      {#snippet notice()}
-        <div role="status" class="sc-notice-slot">
-          {#if notices.current}
-            {@const n = notices.current}
-            <div class="sc-notice sc-notice--{n.kind}">
-              {#if n.kind !== 'info'}<Icon name="alert" class="sc-notice-icon" />{/if}
-              <p>{n.text}</p>
-            </div>
-          {/if}
-        </div>
-      {/snippet}
-    </ComparePane>
+      <ComparePane
+        {item}
+        {result}
+        index={selected}
+        count={queue.length}
+        processing={session.processing}
+        baseOpts={baseOpts()}
+        dragging={drop.dragging}
+        {canPickFolder}
+        {loadingSamples}
+        onChooseFiles={chooseFiles}
+        onChooseFolder={chooseFolder}
+        onSamples={trySamples}
+        onApply={applyImage}
+        onDownload={(i) => downloadResult(session.results[i])}
+        bind:heading={compareHeading}
+        notice={noticeSlot}
+      />
 
-    {#if !stacked}
-      <SettingsPane {session} {example} count={queue.length} {track} />
+      {#if !stacked}
+        <SettingsPane {session} {example} count={queue.length} {track} />
+      {/if}
     {/if}
   </main>
 
   {#if stacked}
-    <div class="sc-foot"><ConvertedTracker /></div>
+    {#if !pdfMode}<div class="sc-foot"><ConvertedTracker /></div>{/if}
     <MobileBar
       hasFiles={!empty}
-      canDownload={!session.processing && ready > 0}
+      canDownload={!activeProcessing && ready > 0}
       canSaveFolder={canPickFolder}
-      onSettings={openSheet}
+      onSettings={pdfMode ? undefined : openSheet}
       onSaveFolder={saveFolder}
       onDownloadAll={downloadAll}
     />
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-    <dialog class="sc-sheet" bind:this={sheet} aria-label="Settings" onclick={onSheetClick}>
-      <SettingsPane {session} {example} count={queue.length} {track} onClose={() => sheet?.close()} />
-    </dialog>
+    {#if !pdfMode}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <dialog class="sc-sheet" bind:this={sheet} aria-label="Settings" onclick={onSheetClick}>
+        <SettingsPane {session} {example} count={queue.length} {track} onClose={() => sheet?.close()} />
+      </dialog>
+    {/if}
   {/if}
 
   <input
@@ -294,7 +370,7 @@
     class="sc-file-input"
     type="file"
     multiple
-    accept={ACCEPT}
+    accept={pdfMode ? '.pdf,application/pdf' : (pdf ? `${ACCEPT},.pdf,application/pdf` : ACCEPT)}
     tabindex="-1"
     aria-hidden="true"
     onchange={onInput}
@@ -352,6 +428,12 @@
   .sc-purpose :global(.sc-goals) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-xs) var(--sc-space-lg); }
   .sc-purpose :global(.sc-goals .sc-question) { margin: 0; font-size: var(--sc-font-size-body); font-weight: var(--sc-font-weight-bold); }
   .sc-purpose :global(.sc-goals .sc-recipe) { margin: 0; }
+
+  /* The PDF tool has no settings column (the narrower layouts below set their own columns). */
+  @media (min-width: 1120px) {
+    .sc-app--pdf .sc-panes { grid-template-columns: calc(var(--sc-space-3xl) * 5) minmax(0, 1fr); }
+    .sc-app--pdf.sc-app--empty .sc-panes { grid-template-columns: minmax(0, 1fr); }
+  }
 
   /* Nothing added yet: the drop zone is the page, so the queue column is not there to be empty. */
   .sc-app--empty :global(.sc-pane--queue) { display: none; }

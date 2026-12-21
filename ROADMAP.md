@@ -67,7 +67,17 @@ Smaller improvements follow as 1.4.1, 1.4.2 and so on.
 
 ---
 
-## 🔜 v1.5: PDF compression and optional accounts
+## ✅ v1.4.1: Compress PDFs *(shipped)*
+
+- **Compress PDFs** in the full app and the desktop app. Pick what the PDF is for and its pictures
+  shrink to suit, while text and links stay exactly as they were. Nothing is uploaded.
+- **Password-protected PDFs** keep their password.
+
+More PDF tools follow in 1.4.x: merge, split and reorder pages, PDF to images, and more.
+
+---
+
+## 🔜 v1.5: More PDF tools and optional accounts
 
 - **PDF compression.** Shrink PDFs in your browser, the same private way as images. Nothing is uploaded.
 - **Optional accounts.** On the hosted app, sign in to keep your presets and settings on every device.

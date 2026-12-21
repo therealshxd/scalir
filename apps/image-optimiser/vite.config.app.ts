@@ -78,7 +78,7 @@ export default defineConfig({
         // same bytes, so the revision stays right) and navigations fall back to it. The URLs are
         // relative to the worker, so this works at the root and under a sub-path. The huge AVIF
         // encoders are fetched on demand and runtime-cached instead.
-        globIgnores: ['**/avif_enc*.wasm'],
+        globIgnores: ['**/avif_enc*.wasm', '**/pdfium*.wasm'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the worker carries the HEIC decoder (about 2.3 MB)
         navigateFallback: 'index.html',
         manifestTransforms: [
@@ -88,6 +88,17 @@ export default defineConfig({
           }),
         ],
         runtimeCaching: [
+          {
+            // The PDF engine (about 4.6 MB): too big to precache for everyone, so it is kept the
+            // first time a PDF is opened, and the PDF tool then works offline too.
+            urlPattern: /pdfium.*\.wasm$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'scalir-pdf-engine',
+              expiration: { maxEntries: 2 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: /avif_enc.*\.wasm$/,
             handler: 'CacheFirst',

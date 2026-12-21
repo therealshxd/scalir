@@ -12,18 +12,21 @@
     onSamples: () => void;
     level?: 2 | 3;                    // 3 under a pane heading (the full app)
     where?: string;                   // "on this page" (embed) or "in this window" (full app)
+    kind?: 'images' | 'pdfs';
   }
   let {
     dragging, canPickFolder, loadingSamples, onChooseFiles, onChooseFolder, onSamples,
-    level = 2, where = 'on this page',
+    level = 2, where = 'on this page', kind = 'images',
   }: Props = $props();
+
+  let things = $derived(kind === 'pdfs' ? 'PDFs' : 'images');
 
   const uid = $props.id();
 </script>
 
 <div class="sc-drop" class:sc-drop--active={dragging} role="region" aria-labelledby="{uid}-drop-h">
   <Icon name="upload" class="sc-drop-icon" />
-  <svelte:element this={`h${level}`} class="sc-drop-h" id="{uid}-drop-h">{dragging ? 'Drop to start' : `Drop images anywhere ${where}`}</svelte:element>
+  <svelte:element this={`h${level}`} class="sc-drop-h" id="{uid}-drop-h">{dragging ? 'Drop to start' : `Drop ${things} anywhere ${where}`}</svelte:element>
   <p class="sc-drop-lead">They start shrinking the moment they land.</p>
   <div class="sc-drop-actions">
     <button type="button" class="sc-btn sc-btn--primary sc-btn--lg" onclick={onChooseFiles}>Choose files</button>
@@ -32,15 +35,20 @@
         <Icon name="folder" />Choose folder…
       </button>
     {/if}
-    <button
-      type="button"
-      class="sc-btn sc-btn--secondary sc-btn--lg"
-      aria-disabled={loadingSamples}
-      onclick={() => { if (!loadingSamples) onSamples(); }}
-    >{loadingSamples ? 'Loading sample photos…' : 'Try with sample photos'}</button>
+    {#if kind === 'images'}
+      <button
+        type="button"
+        class="sc-btn sc-btn--secondary sc-btn--lg"
+        aria-disabled={loadingSamples}
+        onclick={() => { if (!loadingSamples) onSamples(); }}
+      >{loadingSamples ? 'Loading sample photos…' : 'Try with sample photos'}</button>
+    {/if}
   </div>
-  <p class="sc-drop-formats">JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP</p>
-  <p class="sc-drop-private"><span class="sc-dot" aria-hidden="true"></span>Nothing is uploaded. Your images stay on this device.</p>
+  <p class="sc-drop-formats">{kind === 'pdfs' ? 'Text stays sharp and searchable. Pictures shrink to suit.' : 'JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP'}</p>
+  <p class="sc-drop-private"><span class="sc-dot" aria-hidden="true"></span>Nothing is uploaded. Your {things} stay on this device.</p>
+  {#if where === 'in this window'}
+    <p class="sc-drop-credits"><a href="third-party-licences.txt" target="_blank" rel="noopener">Open source licences<span class="sc-vh">{" (opens in a new tab)"}</span></a></p>
+  {/if}
 </div>
 
 <style>
@@ -103,4 +111,6 @@
     .sc-drop { padding: var(--sc-space-xl) var(--sc-space-md); }
     .sc-drop-actions { flex-direction: column; align-items: stretch; width: 100%; }
   }
+  .sc-drop-credits { margin-block-start: var(--sc-space-xs); font-size: var(--sc-font-size-small); }
+  .sc-drop-credits a { color: var(--sc-text-muted); }
 </style>

@@ -13,7 +13,10 @@
     avif: 'image/avif', gif: 'image/gif', bmp: 'image/bmp',
   };
 
+  let pdf = $derived(extOf(name) === 'pdf');
+
   let source = $derived.by(() => {
+    if (pdf) return null;
     const t = SHOWABLE[extOf(name)];
     if (t) return { data: bytes, type: t };
     if (out && outType) return { data: out, type: outType };
@@ -34,8 +37,10 @@
   });
 </script>
 
-<span class="sc-thumb" class:sc-thumb--filled={!!url && !broken} class:sc-thumb--broken={broken}>
-  {#if broken}
+<span class="sc-thumb" class:sc-thumb--filled={!!url && !broken} class:sc-thumb--broken={broken || pdf}>
+  {#if pdf}
+    <Icon name="doc" class="sc-thumb-broken" />
+  {:else if broken}
     <Icon name="image" class="sc-thumb-broken" />
   {:else if url}
     <img src={url} alt="" decoding="async" loading="lazy" onerror={() => (broken = true)} />

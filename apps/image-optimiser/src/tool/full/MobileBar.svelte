@@ -8,7 +8,7 @@
     hasFiles: boolean;
     canDownload: boolean;
     canSaveFolder: boolean;
-    onSettings: () => void;
+    onSettings?: () => void;           // the PDF tool has no settings sheet
     onSaveFolder: () => void;
     onDownloadAll: () => void;
   }
@@ -16,9 +16,11 @@
 </script>
 
 <div class="sc-mbar" role="region" aria-label="Actions">
-  <button type="button" class="sc-btn sc-btn--secondary" aria-haspopup="dialog" onclick={onSettings}>
-    <Icon name="sliders" />Settings
-  </button>
+  {#if onSettings}
+    <button type="button" class="sc-btn sc-btn--secondary" aria-haspopup="dialog" onclick={onSettings}>
+      <Icon name="sliders" />Settings
+    </button>
+  {/if}
   {#if hasFiles && canSaveFolder}
     <button type="button" class="sc-btn sc-btn--secondary" data-track="save-folder" disabled={!canDownload} onclick={onSaveFolder}>
       <Icon name="folder" /><span class="sc-vh">Save all to folder</span>

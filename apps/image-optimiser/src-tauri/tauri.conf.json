@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Scalir",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "identifier": "digital.shad.scalir",
   "build": {
     "frontendDist": "../dist-app",
@@ -24,7 +24,9 @@
     "security": {
       "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; manifest-src 'self'; base-uri 'none'; form-action 'none'",
       "devCsp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' ws://localhost:1420 http://localhost:1420 ipc: http://ipc.localhost; manifest-src 'self'; base-uri 'none'; form-action 'none'",
-      "dangerousDisableAssetCspModification": ["style-src"]
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
     }
   },
   "bundle": {
