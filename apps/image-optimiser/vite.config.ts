@@ -18,6 +18,7 @@ export default defineConfig({
         // AVIF output, so we fetch them on demand and runtime-cache them for offline reuse.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
         globIgnores: ['**/avif_enc*.wasm'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the worker carries the HEIC decoder (about 2.3 MB)
         runtimeCaching: [
           {
             urlPattern: /avif_enc.*\.wasm$/,
