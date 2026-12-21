@@ -16,6 +16,9 @@ import { StepsBlockComponent } from './Steps/Component'
 import { TextBlockComponent } from './Text/Component'
 import type { BlockPage } from './types'
 
+/** The page the sections sit on: its breadcrumb label and path (for the Page intro section). */
+export type RenderedPage = { breadcrumb?: string | null; path: string }
+
 // Every section component also receives `page` (the label and path of the page it is on)
 const blockComponents = {
   code: CodeBlockComponent,
@@ -32,7 +35,7 @@ const blockComponents = {
   text: TextBlockComponent,
 }
 
-export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null; page?: BlockPage }> = ({
+export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null; page?: RenderedPage }> = ({
   blocks,
   page,
 }) => {

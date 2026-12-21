@@ -1,0 +1,20 @@
+# For site/Dockerfile, whose build context is the repository root
+**
+!site
+!apps/image-optimiser
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+site/design
+site/docs
+site/tests
+site/README.md
+site/public/media
+site/public/apps
+site/private
+site/tsconfig.tsbuildinfo
+apps/image-optimiser/dist*
+apps/image-optimiser/src-tauri
+apps/image-optimiser/test

@@ -117,6 +117,8 @@ export interface Config {
     'coming-soon': ComingSoon;
     header: Header;
     footer: Footer;
+    'not-found': NotFound;
+    'llms-intro': LlmsIntro;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -124,6 +126,8 @@ export interface Config {
     'coming-soon': ComingSoonSelect<false> | ComingSoonSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'not-found': NotFoundSelect<false> | NotFoundSelect<true>;
+    'llms-intro': LlmsIntroSelect<false> | LlmsIntroSelect<true>;
   };
   locale: null;
   widgets: {
@@ -166,6 +170,10 @@ export interface UserAuthOperations {
 export interface Page {
   id: number;
   title: string;
+  /**
+   * The short name shown in the breadcrumb trail, e.g. “HEIC to JPG”.
+   */
+  breadcrumb: string;
   hero: {
     type: 'none' | 'home' | 'page';
     media?: (number | null) | Media;
@@ -336,6 +344,11 @@ export interface Page {
    */
   generateSlug?: boolean | null;
   slug: string;
+  /**
+   * Leave empty for a page at the top level, e.g. /features.
+   */
+  folder?: 'convert' | null;
+  path?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1561,6 +1574,7 @@ export interface PayloadMigration {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
+  breadcrumb?: T;
   hero?:
     | T
     | {
@@ -1645,6 +1659,8 @@ export interface PagesSelect<T extends boolean = true> {
   publishedAt?: T;
   generateSlug?: T;
   slug?: T;
+  folder?: T;
+  path?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2967,6 +2983,43 @@ export interface Footer {
   createdAt?: string | null;
 }
 /**
+ * The page visitors see when an address does not exist.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "not-found".
+ */
+export interface NotFound {
+  id: number;
+  heading: string;
+  text: string;
+  homeLabel: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Plain text for AI assistants, at /llms.txt. Shown after the list of pages, under these headings.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "llms-intro".
+ */
+export interface LlmsIntro {
+  id: number;
+  introHeading: string;
+  /**
+   * Separate paragraphs with a blank line.
+   */
+  introduction?: string | null;
+  keyFactsHeading: string;
+  keyFacts?:
+    | {
+        fact: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -3321,6 +3374,36 @@ export interface FooterSelect<T extends boolean = true> {
       };
   copyright?: T;
   bottomLine?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "not-found_select".
+ */
+export interface NotFoundSelect<T extends boolean = true> {
+  heading?: T;
+  text?: T;
+  homeLabel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "llms-intro_select".
+ */
+export interface LlmsIntroSelect<T extends boolean = true> {
+  introHeading?: T;
+  introduction?: T;
+  keyFactsHeading?: T;
+  keyFacts?:
+    | T
+    | {
+        fact?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

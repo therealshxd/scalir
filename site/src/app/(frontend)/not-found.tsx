@@ -3,25 +3,36 @@ import Link from 'next/link'
 import React from 'react'
 
 import { Button } from '@/components/ui/button'
+import { notFoundDefaults } from '@/NotFound/copy'
+import { getGlobal } from '@/utilities/getGlobals'
 
-export default function NotFound() {
+// The words come from the Page not found global; the defaults cover a database that can't be read
+// (the 404 page must always render).
+const words = async () => {
+  try {
+    const global = await getGlobal('not-found', 0)
+    return {
+      heading: global.heading || notFoundDefaults.heading,
+      text: global.text || notFoundDefaults.text,
+      homeLabel: global.homeLabel || notFoundDefaults.homeLabel,
+    }
+  } catch {
+    return notFoundDefaults
+  }
+}
+
+export default async function NotFound() {
+  const { heading, text, homeLabel } = await words()
   return (
     <section className="page-hero">
       <div className="site-container">
-        <div className="eyebrow text-primary">Page not found</div>
-        <h1 className="page-title">This page doesn’t exist.</h1>
-        <p className="page-lead">
-          It may have moved, or the link may be wrong. Head back to the homepage or get in touch and
-          we’ll help.
-        </p>
+        <h1 className="page-title">{heading}</h1>
+        <p className="page-lead">{text}</p>
         <div className="mt-8 flex flex-wrap gap-4">
           <Button asChild size="lg" variant="brand">
             <Link href="/">
-              Back to the homepage <ArrowRight />
+              {homeLabel} <ArrowRight />
             </Link>
-          </Button>
-          <Button asChild size="lg" variant="heroOutline">
-            <Link href="/contact">Contact us</Link>
           </Button>
         </div>
       </div>

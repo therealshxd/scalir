@@ -2,12 +2,28 @@ import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { readFileSync } from 'fs'
 
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 import { redirects } from './redirects'
 import { securityHeaders as securityHeadersFor } from './src/core/security'
 import { siteSecurity } from './src/security.config'
+
+// The image tool's version, for the WebApplication structured data (src/utilities/siteGraph.ts).
+// Read here and inlined into the build through `env` below, so the standalone server needs no
+// file at runtime. SCALIR_APP_VERSION overrides it for a build that has no apps/ folder.
+const appVersion = (() => {
+  if (process.env.SCALIR_APP_VERSION) return process.env.SCALIR_APP_VERSION
+  const file = path.resolve(dirname, '../apps/image-optimiser/package.json')
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')).version as string
+  } catch {
+    throw new Error(
+      'The image tool version is unknown: build with ../apps/image-optimiser present, or set SCALIR_APP_VERSION.',
+    )
+  }
+})()
 
 const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
@@ -21,6 +37,7 @@ const securityHeaders = securityHeadersFor({
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { SCALIR_APP_VERSION: appVersion },
   // GitHub's build (Dockerfile → package): the server and only the packages it uses, in .next/standalone
   output: process.env.STANDALONE === 'true' ? 'standalone' : undefined,
   experimental: {

@@ -1,21 +1,36 @@
+# Built from the REPOSITORY ROOT (docker build -f site/Dockerfile .), because the site serves the image
+# tool's embed bundle, which is built here from apps/image-optimiser first. What the build leaves out
+# is in Dockerfile.dockerignore next to this file.
+FROM node:22-slim AS embed
+WORKDIR /tool
+RUN corepack enable
+COPY apps/image-optimiser/package.json apps/image-optimiser/package-lock.json ./
+RUN npm ci
+COPY apps/image-optimiser/ ./
+RUN npm run build:embed && test -f dist-embed/embed.js
+
 FROM node:22-slim AS base
 # pnpm comes from Corepack, pinned by `packageManager` in package.json
 RUN corepack enable
 
 FROM base AS deps
 WORKDIR /app
-COPY package.json pnpm-lock.yaml .npmrc ./
+COPY site/package.json site/pnpm-lock.yaml site/.npmrc ./
 RUN pnpm install --frozen-lockfile
 
 FROM base AS prod-deps
 WORKDIR /app
-COPY package.json pnpm-lock.yaml .npmrc ./
+COPY site/package.json site/pnpm-lock.yaml site/.npmrc ./
 RUN pnpm install --frozen-lockfile --prod
 
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY site/ ./
+COPY --from=embed /tool/dist-embed ./public/apps/image-optimiser
+# The site reads the tool's version (structured data) from its package.json, at build time only
+COPY --from=embed /tool/package.json /apps/image-optimiser/package.json
+ENV EMBED_DIST=/app/public/apps/image-optimiser
 ENV NEXT_TELEMETRY_DISABLED=1
 # No database is needed here: every page renders on request, because the
 # Dokploy build can't reach the separate Postgres service. PAYLOAD_SECRET only

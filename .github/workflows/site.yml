@@ -1,0 +1,139 @@
+# Builds the Payload site (site/) and the full app, starts the site against an empty Postgres and keeps
+# both finished packages as artifacts of the run. Nothing is built on the server.
+#
+# Adapted from the core's site/.github/workflows/deploy.yml, which GitHub can't read inside site/. It
+# doesn't send anything to Dokploy: this repository is public, and the Dokploy key reaches every Shad
+# Digital project. Send a run's packages with scripts/send-site.sh, from a machine that holds the key
+# (or add a Dokploy member limited to Scalir's apps, then the core's "Send to Dokploy" step).
+name: Site
+
+on:
+  pull_request:
+    paths: ['site/**', 'apps/image-optimiser/**', '.github/workflows/site.yml']
+  push:
+    branches: [dev]
+    paths: ['site/**', 'apps/image-optimiser/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: check
+          POSTGRES_PASSWORD: check
+          POSTGRES_DB: check
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U check" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URI: postgres://check:check@127.0.0.1:5432/check
+      PAYLOAD_SECRET: ci-check-only
+      NEXT_PUBLIC_SERVER_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm core:check
+      - run: pnpm lint
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm test:int
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: check
+          POSTGRES_PASSWORD: check
+          POSTGRES_DB: check
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U check" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build the site
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: site/Dockerfile
+          target: package
+          build-args: STANDALONE=true
+          outputs: type=local,dest=out
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Package the site
+        run: |
+          mkdir bundle
+          tar -czf bundle/app.tar.gz -C out/app .
+          tar -tzf bundle/app.tar.gz > files.txt
+          grep -qE '^(\./)?server\.js$' files.txt || { echo "The build made no server.js"; exit 1; }
+          grep -qE '^(\./)?public/apps/image-optimiser/embed\.js$' files.txt || { echo "The tool's embed.js is missing"; exit 1; }
+          cp site/deploy/server.Dockerfile bundle/Dockerfile
+          ls -lh bundle
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+
+      # What the server will run, started here first: every migration on an empty database, the
+      # content import, then the pages and the tool. A package that can't start is never kept
+      - name: Start it
+        run: |
+          mkdir run && tar -xzf bundle/app.tar.gz -C run
+          cd run
+          DATABASE_URI=postgres://check:check@127.0.0.1:5432/check PAYLOAD_SECRET=start-up-check-only \
+            NEXT_PUBLIC_SERVER_URL=http://127.0.0.1:3000 NOINDEX=true COMING_SOON=false ALLOW_SEED=true \
+            NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > ../server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:3000/next/health > /dev/null && break
+            sleep 3
+          done
+          curl -sf http://127.0.0.1:3000/next/health || { echo "It didn't start:"; tail -80 ../server.log; exit 1; }
+          echo
+          for path in / /features /convert/heic-to-jpg /apps/image-optimiser/embed.js; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:3000$path")
+            echo "$path: $code"
+            [ "$code" = 200 ] || { tail -80 ../server.log; exit 1; }
+          done
+
+      - name: Build and package the full app
+        working-directory: apps/image-optimiser
+        run: |
+          corepack enable
+          npm ci
+          npm run build:app
+          mkdir -p ../../bundle-app
+          cp -r dist-app nginx.app.conf ../../bundle-app/
+          cp deploy/static.Dockerfile ../../bundle-app/Dockerfile
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site
+          path: bundle/
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: full-app
+          path: bundle-app/
+          retention-days: 14

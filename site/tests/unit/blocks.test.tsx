@@ -70,7 +70,7 @@ const fixtures = {
   },
 } satisfies Record<string, Record<string, unknown>>
 
-const render = (blocks: unknown[], page?: { breadcrumb?: string; path?: string }) =>
+const render = (blocks: unknown[], page?: { breadcrumb?: string; path: string }) =>
   renderToStaticMarkup(<RenderBlocks blocks={blocks as never} page={page} />)
 
 describe('layout validation', () => {

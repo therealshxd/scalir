@@ -12,6 +12,8 @@ import { migrations } from './migrations'
 import { ComingSoon } from './ComingSoon/config'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
+import { LlmsIntro } from './LlmsIntro/config'
+import { NotFound } from './NotFound/config'
 import { plugins } from './plugins'
 import { SiteSettings } from './SiteSettings/config'
 import { defaultLexical } from '@/fields/defaultLexical'
@@ -93,6 +95,8 @@ export default buildConfig({
     ComingSoon,
     Header,
     Footer,
+    NotFound,
+    LlmsIntro,
   ],
   plugins,
   secret: process.env.PAYLOAD_SECRET,
