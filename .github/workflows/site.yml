@@ -53,6 +53,8 @@ jobs:
       - run: pnpm core:check
       - run: pnpm lint
       - run: pnpm exec tsc --noEmit
+      # The import test writes to a database that has the committed migrations, as a server's has
+      - run: pnpm payload migrate
       - run: pnpm test:int
 
   build:

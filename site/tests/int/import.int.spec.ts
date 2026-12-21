@@ -45,7 +45,7 @@ describe('Scalir import', () => {
     const find = async (path: string) =>
       (await payload.find({ collection: 'pages', where: { path: { equals: path } }, depth: 0 })).docs[0]
     const app = (page: Awaited<ReturnType<typeof find>>) =>
-      (page.layout ?? []).find((b) => b.blockType === 'appSection') as Record<string, unknown>
+      (page.layout ?? []).find((b) => b.blockType === 'appSection') as unknown as Record<string, unknown>
     expect(app(await find('/convert/heic-to-jpg'))).toMatchObject({ format: 'jpeg', fullSize: true, maxMB: 10 })
     expect(app(await find('/compress-image-to-100kb'))).toMatchObject({ maxMB: 0.1, fitWithin: 1280, qualityFloor: 50 })
   })
