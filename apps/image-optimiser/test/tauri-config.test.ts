@@ -33,4 +33,8 @@ describe('tauri config', () => {
     expect(csp).not.toMatch(/'unsafe-eval'|\*/);
     expect(d['script-src']).not.toContain("'unsafe-inline'");
   });
+
+  it('lets Tauri tighten scripts but not styles, which would block the tool\'s own stylesheet', () => {
+    expect(read('src-tauri/tauri.conf.json').app.security.dangerousDisableAssetCspModification).toEqual(['style-src']);
+  });
 });
