@@ -109,59 +109,121 @@
   fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons ----------
+   Shad Digital's own (brand pack v2.4 and shad.digital): the S corner, round at the top left and bottom
+   right only; white with Ink text on dark, Iris when hovered; a white outline for the second kind.
+   Hovering draws a cut line round the button (below), nudges its icon and pressing eases it in. */
 .scalir-tool :where(.sc-btn) {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sc-space-xs);
   min-height: var(--sc-button-primary-height); padding: 0 var(--sc-space-lg);
-  border-radius: var(--sc-button-primary-radius); border: var(--sc-size-hairline) solid transparent;
-  font-weight: var(--sc-font-weight-bold); line-height: var(--sc-font-leading-snug);
+  border-radius: var(--sc-button-primary-radius) 0; border: 2px solid transparent;
+  font-size: 0.9375rem; font-weight: var(--sc-font-weight-semibold); line-height: var(--sc-font-leading-snug);
   white-space: nowrap; text-decoration: none;
-  transition: background-color var(--sc-duration-instant) var(--sc-easing-standard),
-    border-color var(--sc-duration-instant) var(--sc-easing-standard),
-    color var(--sc-duration-instant) var(--sc-easing-standard);
+  transition: background-color var(--sc-duration-base) ease, color var(--sc-duration-base) ease,
+    border-color var(--sc-duration-base) ease, transform var(--sc-duration-base) var(--sc-easing-out);
 }
 .scalir-tool :where(.sc-btn--primary) { background: var(--sc-button-primary-bg); color: var(--sc-button-primary-text); }
-.scalir-tool :where(.sc-btn--primary:hover:not(:disabled)) {
-  background: var(--sc-button-primary-bg-hover);
-  /* The hover fill is darker than the resting one, so an Iris edge keeps it from receding. */
-  border-color: var(--sc-border-selected);
-}
 .scalir-tool :where(.sc-btn--secondary) {
   background: var(--sc-button-secondary-bg); color: var(--sc-button-secondary-text);
-  border-color: var(--sc-button-secondary-border); font-weight: var(--sc-font-weight-semibold);
-  padding: 0 var(--sc-space-md);
+  border-color: var(--sc-button-secondary-border); padding: 0 var(--sc-space-md);
 }
-.scalir-tool :where(.sc-btn--secondary:hover:not(:disabled)) { background: var(--sc-button-secondary-bg-hover); }
 .scalir-tool :where(.sc-btn--lg) { min-height: var(--sc-size-control-lg); }
 /* Small buttons are 44 px on touch and drop to 36 px only on a fine pointer (DESIGN.md: main
    touch controls stay 44 px). */
 .scalir-tool :where(.sc-btn--sm) {
   min-height: var(--sc-size-control-md); padding: 0 var(--sc-space-sm);
-  font-size: var(--sc-font-size-small);
+  border-radius: var(--sc-button-small-radius) 0;
+  font-size: 0.8125rem;
 }
 @media (pointer: fine) {
   .scalir-tool :where(.sc-btn--sm) { min-height: var(--sc-size-control-sm); }
 }
+.scalir-tool :where(.sc-btn:hover:not(:disabled, [aria-disabled='true'])) { text-decoration: none; }
+.scalir-tool :where(.sc-btn--primary:hover:not(:disabled, [aria-disabled='true'])) {
+  background: var(--sc-button-primary-bg-hover); color: var(--sc-button-primary-text);
+}
+.scalir-tool :where(.sc-btn--secondary:hover:not(:disabled, [aria-disabled='true'])) {
+  background: var(--sc-button-secondary-bg-hover); color: var(--sc-button-secondary-text-hover);
+}
 .scalir-tool :where(.sc-btn:disabled) {
   background: var(--sc-surface-clear); border-color: var(--sc-border-subtle); color: var(--sc-text-disabled);
 }
-.scalir-tool :where(.sc-btn:active:not(:disabled)) { transform: translateY(var(--sc-size-hairline)); }
+.scalir-tool :where(.sc-btn:active:not(:disabled)) { transform: scale(0.97); }
+.scalir-tool :where(.sc-btn .sc-icon) { transition: transform 0.35s var(--sc-easing-out); }
 
+/* A text action: a cut rule, like the brand's links, draws under it from the left. */
 .scalir-tool :where(.sc-quiet) {
   display: inline-flex; align-items: center; gap: var(--sc-space-2xs);
   min-height: var(--sc-size-control-md); padding: 0 var(--sc-space-2xs);
-  background: none; border: 0; border-radius: var(--sc-radius-sm);
+  border: 0; border-radius: 0;
+  background: linear-gradient(90deg, currentColor 20%, transparent 20% calc(20% + 6px), currentColor calc(20% + 6px)) no-repeat
+    0 calc(50% + 0.85em) / 0% 2px;
   color: var(--sc-button-quiet-text); font-weight: var(--sc-font-weight-semibold);
   text-decoration: none;
-  transition: color var(--sc-duration-instant) var(--sc-easing-standard);
+  transition: color var(--sc-duration-base) ease, background-size var(--sc-duration-slow) var(--sc-easing-out);
 }
-.scalir-tool :where(.sc-quiet:hover) { color: var(--sc-button-quiet-text-hover); }
-.scalir-tool :where(a.sc-quiet) { text-decoration: underline; text-underline-offset: 0.2em; }
+.scalir-tool :where(.sc-quiet:hover) { color: var(--sc-button-quiet-text-hover); text-decoration: none; }
+@media (hover: hover) {
+  .scalir-tool :where(.sc-quiet:hover:not(:disabled)) { background-size: 100% 2px; }
+}
+
+/* ---------- The hover line ----------
+   shad.digital's: two 2px lines draw round the piece, one from the top left corner along the top and
+   down the left side, the other from the bottom right along the foot and up the right side, each
+   with one cut near its start. A mask grows out from each corner. Buttons wear it 3px outside their own
+   border; pills and the segmented control, which sit close together, on their own edge. */
+.scalir-tool :where(.sc-btn, .sc-pill, .sc-seg) {
+  --line-out: 7px;
+  --line-r: calc(var(--sc-button-primary-radius) + 5px);
+  --line-cut: max(16%, calc(var(--line-r) + 4px));
+}
+.scalir-tool :where(.sc-btn--sm) { --line-out: 5px; --line-r: calc(var(--sc-button-small-radius) + 3px); }
+.scalir-tool :where(.sc-pill, .sc-seg) { --line-out: 1px; --line-r: var(--sc-pill-radius); }
+@media (hover: hover) {
+  .scalir-tool :where(.sc-btn:not(:disabled, [aria-disabled='true']), .sc-pill, .sc-seg)::before,
+  .scalir-tool :where(.sc-btn:not(:disabled, [aria-disabled='true']), .sc-pill, .sc-seg)::after {
+    content: ''; position: absolute; inset: calc(var(--line-out) * -1); z-index: 1; pointer-events: none;
+    border: 2px solid transparent;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+    -webkit-mask-size: 100% 100%, 0% 0%; mask-size: 100% 100%, 0% 0%;
+    transition: -webkit-mask-size var(--sc-duration-line-back) var(--sc-easing-in-out),
+      mask-size var(--sc-duration-line-back) var(--sc-easing-in-out);
+  }
+  .scalir-tool :where(.sc-btn, .sc-pill, .sc-seg)::before {
+    border-block-start-color: var(--sc-button-line); border-inline-start-color: var(--sc-button-line);
+    border-start-start-radius: var(--line-r);
+    -webkit-mask-image: linear-gradient(90deg, #000 var(--line-cut), transparent var(--line-cut) calc(var(--line-cut) + 6px), #000 calc(var(--line-cut) + 6px)), linear-gradient(#000 0 0);
+    mask-image: linear-gradient(90deg, #000 var(--line-cut), transparent var(--line-cut) calc(var(--line-cut) + 6px), #000 calc(var(--line-cut) + 6px)), linear-gradient(#000 0 0);
+    -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0;
+  }
+  .scalir-tool :where(.sc-btn, .sc-pill, .sc-seg)::after {
+    border-block-end-color: var(--sc-button-line); border-inline-end-color: var(--sc-button-line);
+    border-end-end-radius: var(--line-r);
+    -webkit-mask-image: linear-gradient(270deg, #000 var(--line-cut), transparent var(--line-cut) calc(var(--line-cut) + 6px), #000 calc(var(--line-cut) + 6px)), linear-gradient(#000 0 0);
+    mask-image: linear-gradient(270deg, #000 var(--line-cut), transparent var(--line-cut) calc(var(--line-cut) + 6px), #000 calc(var(--line-cut) + 6px)), linear-gradient(#000 0 0);
+    -webkit-mask-position: 0 0, 100% 100%; mask-position: 0 0, 100% 100%;
+  }
+  .scalir-tool :where(.sc-btn, .sc-pill, .sc-seg):hover::before,
+  .scalir-tool :where(.sc-btn, .sc-pill, .sc-seg):hover::after {
+    -webkit-mask-size: 100% 100%, 100% 100%; mask-size: 100% 100%, 100% 100%;
+    transition-duration: var(--sc-duration-line); transition-timing-function: var(--sc-easing-out);
+  }
+  .scalir-tool :where(.sc-btn:hover:not(:disabled, [aria-disabled='true']) .sc-icon) { transform: translateX(4px); }
+  /* A download arrow points down, so it moves down; a lone icon stays centred. */
+  .scalir-tool :where(.sc-btn:hover:not(:disabled, [aria-disabled='true']) .sc-icon--down) { transform: translateY(2px); }
+  .scalir-tool :where(.sc-btn:hover .sc-icon--close) { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scalir-tool :where(.sc-btn, .sc-btn .sc-icon) { transform: none !important; transition: none; }
+}
 
 /* ---------- Pills ---------- */
 .scalir-tool :where(.sc-pill) {
   min-height: var(--sc-pill-height); padding: 0 var(--sc-space-md);
-  border-radius: var(--sc-pill-radius); border: var(--sc-size-hairline) solid var(--sc-pill-border);
+  position: relative;
+  border-radius: var(--sc-pill-radius) 0; border: var(--sc-size-hairline) solid var(--sc-pill-border);
   background: var(--sc-surface-clear); color: var(--sc-pill-text);
   font-weight: var(--sc-font-weight-semibold); white-space: nowrap;
   transition: background-color var(--sc-duration-instant) var(--sc-easing-standard),
@@ -178,9 +240,10 @@
    No overflow clipping on the group, so a focused segment's ring is never cut off; the end
    segments carry the group's inner radius instead. */
 .scalir-tool :where(.sc-seg) {
+  position: relative;
   display: inline-flex; flex: none;
   border: var(--sc-size-hairline) solid var(--sc-segmented-border);
-  border-radius: var(--sc-segmented-radius);
+  border-radius: var(--sc-segmented-radius) 0;
 }
 .scalir-tool :where(.sc-seg > button) {
   min-height: calc(var(--sc-segmented-height) - 2 * var(--sc-size-hairline));
@@ -194,10 +257,8 @@
 .scalir-tool :where(.sc-seg > button:first-child) {
   border-inline-start: 0;
   border-start-start-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
-  border-end-start-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
 }
 .scalir-tool :where(.sc-seg > button:last-child) {
-  border-start-end-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
   border-end-end-radius: calc(var(--sc-segmented-radius) - var(--sc-size-hairline));
 }
 .scalir-tool :where(.sc-seg > button:hover) { background: var(--sc-segmented-bg-hover); }

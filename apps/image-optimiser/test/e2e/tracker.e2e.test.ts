@@ -133,8 +133,8 @@ describe('converted tally in the embed', () => {
     expect(await link.getAttribute('rel')).toContain('noopener');
   });
 
-  test('the footer does not change height when the tally first appears, at 1440, 768 and 375', async () => {
-    for (const [origin, width] of [[plain.origin, 1440], [plain.origin, 768], [plain.origin, 375], [withSignup.origin, 1440], [withSignup.origin, 375]] as const) {
+  test('the footer does not change height when the tally first appears, at every layout, the website\'s 1080px column included', async () => {
+    for (const [origin, width] of [[plain.origin, 1440], [plain.origin, 1096], [plain.origin, 1020], [plain.origin, 1000], [plain.origin, 768], [plain.origin, 375], [withSignup.origin, 1440], [withSignup.origin, 1096], [withSignup.origin, 768], [withSignup.origin, 375]] as const) {
       const c = await ctx(width);
       const page = await embed(c, origin);
       const footer = page.locator('.scalir-tool .sc-footer');

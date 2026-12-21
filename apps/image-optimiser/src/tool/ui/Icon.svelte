@@ -8,7 +8,7 @@
   let { name, class: cls = '' }: { name: IconName; class?: string } = $props();
 </script>
 
-<svg class="sc-icon {cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<svg class="sc-icon sc-icon--{name} {cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   {#if name === 'upload'}
     <path d="M12 15V4" /><path d="m7 9 5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
   {:else if name === 'folder'}
