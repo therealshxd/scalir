@@ -9,6 +9,7 @@
   } from './persist';
   import { WorkerPool, defaultPoolSize } from './workerPool';
   import { track } from './analytics';
+  import { writeNewFile } from '../tool/files';
   import Compare from './Compare.svelte';
 
   type Queued = { name: string; bytes: Uint8Array; size: number };
@@ -245,8 +246,7 @@
       const dir = await (window as any).showDirectoryPicker({ mode: 'readwrite' });
       for (const r of rows) {
         if (!r.outBytes) continue;
-        const fh = await dir.getFileHandle(r.outName, { create: true });
-        const w = await fh.createWritable(); await w.write(r.outBytes); await w.close();
+        await writeNewFile(dir, r.outName, r.outBytes as BlobPart); // never replaces an existing file
       }
       notice = `Saved ${rows.filter((r) => r.outBytes).length} file(s) to the chosen folder.`;
     } catch { /* cancelled */ }

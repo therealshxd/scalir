@@ -30,25 +30,51 @@ describe('saving every row', () => {
     s.destroy();
   });
 
-  test('saving to a folder writes one file per row, so the count it reports is true', async () => {
-    const s = await twoPhotos();
-    const written = new Map<string, number>();
+  // A folder like the browser's: getFileHandle throws NotFoundError for a missing name unless create is set.
+  function fakeDir(existing: Record<string, string> = {}) {
+    const files = new Map<string, string>(Object.entries(existing));
     const dir = {
-      async getFileHandle(name: string) {
+      files,
+      async getFileHandle(name: string, o?: { create: boolean }) {
+        if (!files.has(name)) {
+          if (!o?.create) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
+          files.set(name, '');
+        }
         return {
           async createWritable() {
-            return { async write() { written.set(name, (written.get(name) ?? 0) + 1); }, async close() {} };
+            return { async write(d: BlobPart) { files.set(name, String(d)); }, async close() {} };
           },
         };
       },
     };
+    return dir;
+  }
+
+  test('saving to a folder writes one file per row, so the count it reports is true', async () => {
+    const s = await twoPhotos();
+    const dir = fakeDir();
     (globalThis as any).window = { showDirectoryPicker: async () => dir };
     try {
       expect(await saveToFolder(s.results)).toBe(2);
     } finally {
       delete (globalThis as any).window;
     }
-    expect([...written.keys()]).toEqual(['scaled_photo.webp', 'scaled_photo-2.webp']);
+    expect([...dir.files.keys()]).toEqual(['scaled_photo.webp', 'scaled_photo-2.webp']);
+    s.destroy();
+  });
+
+  test('saving never replaces a file that is already in the folder', async () => {
+    const s = await twoPhotos();
+    const dir = fakeDir({ 'scaled_photo.webp': 'mine', 'scaled_photo-2.webp': 'also mine' });
+    (globalThis as any).window = { showDirectoryPicker: async () => dir };
+    try {
+      expect(await saveToFolder(s.results)).toBe(2);
+    } finally {
+      delete (globalThis as any).window;
+    }
+    expect(dir.files.get('scaled_photo.webp')).toBe('mine');
+    expect(dir.files.get('scaled_photo-2.webp')).toBe('also mine');
+    expect([...dir.files.keys()]).toEqual(['scaled_photo.webp', 'scaled_photo-2.webp', 'scaled_photo-3.webp', 'scaled_photo-2-2.webp']);
     s.destroy();
   });
 

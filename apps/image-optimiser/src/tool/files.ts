@@ -3,13 +3,14 @@
 // the network: downloads are object URLs made on the device.
 import type { OptimiseResult } from '../core/types';
 import { SUPPORTED_EXT, extOf } from '../core/rules';
+import { freeName } from '../core/naming';
 import type { RowResult } from './session.svelte';
 
 export const ACCEPT = ['image/*', ...SUPPORTED_EXT.map((e) => `.${e}`)].join(',');
 
-type DirHandle = {
+export type DirHandle = {
   values(): AsyncIterable<{ kind: string; name: string; getFile(): Promise<File> }>;
-  getFileHandle(name: string, o: { create: boolean }): Promise<{
+  getFileHandle(name: string, o?: { create: boolean }): Promise<{
     createWritable(): Promise<{ write(d: BlobPart): Promise<void>; close(): Promise<void> }>;
   }>;
 };
@@ -68,6 +69,25 @@ export async function downloadZip(results: readonly (RowResult | undefined)[]): 
 }
 
 /**
+ * Writes one file into a folder without ever replacing one that is already there: a taken name
+ * gets -2, -3 and so on. Returns the name it was saved under.
+ */
+export async function writeNewFile(dir: DirHandle, name: string, data: BlobPart): Promise<string> {
+  const taken = async (n: string) => {
+    try { await dir.getFileHandle(n); return true; } catch (e) {
+      if ((e as { name?: string })?.name === 'NotFoundError') return false;
+      throw e; // anything else (a name the system refuses, no permission) is a real failure
+    }
+  };
+  const use = await freeName(name, taken);
+  const fh = await dir.getFileHandle(use, { create: true });
+  const out = await fh.createWritable();
+  await out.write(data);
+  await out.close();
+  return use;
+}
+
+/**
  * Writes every output into a folder the visitor picks. Returns how many files were saved, or null
  * when they cancel; throws when a file cannot be written.
  */
@@ -78,10 +98,7 @@ export async function saveToFolder(results: readonly (RowResult | undefined)[]):
   try { dir = await w.showDirectoryPicker({ mode: 'readwrite' }); } catch { return null; } // cancelled
   const rows = outputs(results);
   for (const r of rows) {
-    const fh = await dir.getFileHandle(r.outName, { create: true });
-    const out = await fh.createWritable();
-    await out.write(r.outBytes as BlobPart);
-    await out.close();
+    await writeNewFile(dir, r.outName, r.outBytes as BlobPart);
   }
   return rows.length;
 }
