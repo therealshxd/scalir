@@ -4,6 +4,7 @@ import React from 'react'
 
 import { Button, type ButtonProps } from '@/components/ui/button'
 import type { Page } from '@/payload-types'
+import { pagePath } from '@/utilities/pagePath'
 import { cn } from '@/utilities/ui'
 
 type Linked = Page | { slug?: string | null; _status?: string | null }
@@ -36,8 +37,8 @@ export type CMSLinkType = {
 export const hrefFor = (reference?: Reference | null): string | null => {
   if (!reference || typeof reference.value !== 'object' || !reference.value.slug) return null
   if ('_status' in reference.value && reference.value._status === 'draft') return null
-  const { slug } = reference.value
-  return slug === 'home' ? '/' : `/${slug}`
+  const { value } = reference
+  return ('path' in value && value.path) || pagePath(value)
 }
 
 export const linkHref = ({
