@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Runs the import against a real database (DATABASE_URI, an empty throwaway database such as
 // scalir_content) through Payload's local API, twice. Needs the schema (dev push or migrations).
 import config from '@payload-config'
