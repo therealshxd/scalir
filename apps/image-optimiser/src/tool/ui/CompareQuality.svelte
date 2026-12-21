@@ -4,7 +4,7 @@
   // instead (pngHint). Shared by the embed's compare dialog and the full app's compare pane; the
   // buttons that use or reset the quality stay with each of them.
   import { untrack } from 'svelte';
-  import type { CompareModel } from './compare.svelte';
+  import type { CompareModel } from './compareModel.svelte';
 
   interface Props {
     model: CompareModel;

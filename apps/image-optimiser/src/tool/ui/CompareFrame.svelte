@@ -6,7 +6,7 @@
   // (WCAG 2.5.7). Shared by the embed's compare dialog and the full app's compare pane.
   import Icon from './Icon.svelte';
   import { fmtBytes } from './format';
-  import type { CompareModel } from './compare.svelte';
+  import type { CompareModel } from './compareModel.svelte';
 
   // maxHeight: the tallest the frame may be, as a CSS length (the frame keeps the image's shape).
   let { model, maxHeight = '48dvh' }: { model: CompareModel; maxHeight?: string } = $props();
