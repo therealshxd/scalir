@@ -61,6 +61,33 @@ describe('pdf session', () => {
     expect(track).toHaveBeenCalledWith('pdf-compressed', { goal: 'email', count: 2 });
   });
 
+  it('counts only the PDFs each run finished', async () => {
+    const { s, track } = make();
+    await s.addFiles([file('a.pdf'), file('b.pdf'), file('c.pdf')]);
+    await s.addFiles([file('d.pdf'), file('e.pdf')]);
+    expect(track.mock.calls.filter(([e]) => e === 'pdf-compressed').map(([, d]) => d.count)).toEqual([3, 2]);
+  });
+
+  it('never reads a file that is too big into memory', async () => {
+    const { s } = make(undefined, { maxBytes: 50 });
+    const big = file('huge.pdf', 100);
+    const read = vi.spyOn(big, 'arrayBuffer');
+    await s.addFiles([big]);
+    expect(read).not.toHaveBeenCalled();
+    expect(s.queue[0].size).toBe(100);
+  });
+
+  it('draws previews again after a stop', async () => {
+    globalThis.URL.createObjectURL ??= (() => 'blob:x') as never;
+    globalThis.URL.revokeObjectURL ??= (() => {}) as never;
+    const { s, fake } = make();
+    await s.addFiles([file('a.pdf')]);
+    await s.preview(0, 'before');
+    s.cancel();
+    await s.preview(0, 'before');
+    expect(fake.seen.filter((m) => m.kind === 'preview')).toHaveLength(2);
+  });
+
   it('marks a kept original so the queue says so', async () => {
     const { s } = make(() => ({ action: 'kept', newBytes: 100 }));
     await s.addFiles([file('a.pdf')]);

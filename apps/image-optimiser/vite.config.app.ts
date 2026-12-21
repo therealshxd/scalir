@@ -81,6 +81,8 @@ export default defineConfig({
         globIgnores: ['**/avif_enc*.wasm', '**/pdfium*.wasm'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the worker carries the HEIC decoder (about 2.3 MB)
         navigateFallback: 'index.html',
+        // Text files (the licences) are real pages, not the app.
+        navigateFallbackDenylist: [/\.txt$/],
         manifestTransforms: [
           async (entries) => ({
             manifest: entries.map((e) => (e.url === 'app.html' ? { ...e, url: 'index.html' } : e)),

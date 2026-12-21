@@ -130,6 +130,7 @@ export function createPdfSession(deps: PdfSessionDeps): PdfSession {
     if (processing) return;
     const my = gen;
     processing = true;
+    let finished = 0;
     try {
       // Always the first file without a result, so a file unlocked mid-run is picked up too.
       for (let i = results.findIndex((r) => !r); i >= 0; i = results.findIndex((r) => !r)) {
@@ -144,12 +145,12 @@ export function createPdfSession(deps: PdfSessionDeps): PdfSession {
         }
         const r = res.result;
         results[i] = { ...r, kept: r.action === 'kept', rev: ++rev };
+        if (r.status === 'ok') finished++;
       }
     } finally {
       if (my === gen) processing = false;
     }
-    const finished = results.filter((r) => r?.status === 'ok').length;
-    if (finished) deps.track('pdf-compressed', { goal, count: finished });
+    if (finished && my === gen) deps.track('pdf-compressed', { goal, count: finished });
   }
 
   /** Stop what is running and forget the results, keeping the queue (a new purpose). */
@@ -171,12 +172,22 @@ export function createPdfSession(deps: PdfSessionDeps): PdfSession {
     async addFiles(files) {
       const pdfs = files.filter(isPdf);
       if (!pdfs.length) return;
-      const items = await Promise.all(pdfs.map(async (f) => {
+      // A file too big for the device is never read into memory: its row says so at once.
+      const items: Item[] = [];
+      const rows: (PdfRow | undefined)[] = [];
+      for (const f of pdfs) {
+        if (f.size > deps.maxBytes) {
+          const item = { name: f.name, bytes: new Uint8Array(0), size: f.size };
+          items.push(item);
+          rows.push(tooBig(item, deps.maxBytes));
+          continue;
+        }
         const bytes = new Uint8Array(await f.arrayBuffer());
-        return { name: f.name, bytes, size: bytes.length };
-      }));
+        items.push({ name: f.name, bytes, size: bytes.length });
+        rows.push(undefined);
+      }
       queue = [...queue, ...items];
-      results = [...results, ...items.map(() => undefined)];
+      results = [...results, ...rows];
       deps.track('pdf-added', { count: items.length });
       await processPending();
     },
@@ -192,7 +203,11 @@ export function createPdfSession(deps: PdfSessionDeps): PdfSession {
       if (!queue[i] || !password) return;
       passwords.set(i, password);
       results[i] = undefined;
-      for (const k of [...previews.keys()]) if (k.startsWith(`${i}:`)) previews.delete(k);
+      for (const [k, p] of [...previews]) {
+        if (!k.startsWith(`${i}:`)) continue;
+        previews.delete(k);
+        p.then((u) => u && URL.revokeObjectURL(u)).catch(() => {});
+      }
       await processPending();
     },
 
@@ -214,6 +229,8 @@ export function createPdfSession(deps: PdfSessionDeps): PdfSession {
       gen++;
       processing = false;
       stopWorker();
+      // Previews being drawn were stopped too: forget them, so they are drawn again when asked.
+      clearPreviews();
     },
 
     reset() {

@@ -90,6 +90,22 @@ describe('PDF tool', () => {
     await expect.poll(() => page.locator('.sc-qitem[data-state="ok"]').count(), { timeout: 30_000 }).toBe(1);
   });
 
+  test('images added on the PDF tool open the image tool', async () => {
+    const page = await open('?tool=pdf');
+    await page.setInputFiles('.sc-app input[type="file"]', [{ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await readFile(root('samples/konigssee.jpg')) }]);
+    await expect.poll(() => page.getByRole('button', { name: 'Images', exact: true }).getAttribute('aria-pressed')).toBe('true');
+    await expect.poll(() => page.locator('.sc-qitem').count(), { timeout: 30_000 }).toBe(1);
+    expect(page.url()).not.toContain('tool=pdf');
+  });
+
+  test('the licences open as text, not as the app', async () => {
+    const page = await open();
+    const res = await page.request.get(`${app.origin}/third-party-licences.txt`);
+    expect(res.status()).toBe(200);
+    expect(await res.text()).toContain('@embedpdf/pdfium');
+    expect(await page.getByRole('link', { name: /Open source licences/ }).getAttribute('href')).toBe('third-party-licences.txt');
+  });
+
   test('sends a dropped PDF to the PDF tool and a photo to the image tool', async () => {
     const page = await open();
     await page.setInputFiles('.sc-app input[type="file"]', [

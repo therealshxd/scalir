@@ -83,31 +83,62 @@ async function digest(bytes: Uint8Array): Promise<string> {
 }
 
 /** The picture objects of one page, through form XObjects, as paths of object indexes. */
-function pictureObjects(P: WrappedPdfiumModule, page: number): { path: number[]; obj: number }[] {
-  const out: { path: number[]; obj: number }[] = [];
-  const walk = (count: number, get: (k: number) => number, path: number[]) => {
+function pictureObjects(P: WrappedPdfiumModule, page: number): { path: number[]; obj: number; forms: number[] }[] {
+  const out: { path: number[]; obj: number; forms: number[] }[] = [];
+  const walk = (count: number, get: (k: number) => number, path: number[], forms: number[]) => {
     for (let k = 0; k < count; k++) {
       const o = get(k);
       const type = P.FPDFPageObj_GetType(o);
-      if (type === OBJ_IMAGE) out.push({ path: [...path, k], obj: o });
-      else if (type === OBJ_FORM) walk(P.FPDFFormObj_CountObjects(o), (j) => P.FPDFFormObj_GetObject(o, j), [...path, k]);
+      if (type === OBJ_IMAGE) out.push({ path: [...path, k], obj: o, forms });
+      else if (type === OBJ_FORM) walk(P.FPDFFormObj_CountObjects(o), (j) => P.FPDFFormObj_GetObject(o, j), [...path, k], [...forms, o]);
     }
   };
-  walk(P.FPDFPage_CountObjects(page), (k) => P.FPDFPage_GetObject(page, k), []);
+  walk(P.FPDFPage_CountObjects(page), (k) => P.FPDFPage_GetObject(page, k), [], []);
   return out;
 }
 
-/** The longest side the picture is shown at, in inches. */
-function shownInches(P: WrappedPdfiumModule, obj: number): number {
+/**
+ * The longest side the picture is shown at on the page, in inches. A picture inside form XObjects
+ * has its bounds in the innermost form's space, so each form's matrix is applied, innermost first.
+ * 0 when PDFium cannot tell, and the caller then leaves the picture alone.
+ */
+function shownInches(P: WrappedPdfiumModule, obj: number, forms: number[]): number {
   const M = P.pdfium;
-  const p = M.wasmExports.malloc(16);
+  const p = M.wasmExports.malloc(24);
   try {
     if (!P.FPDFPageObj_GetBounds(obj, p, p + 4, p + 8, p + 12)) return 0;
     const [l, b, r, t] = [0, 4, 8, 12].map((o) => M.getValue(p + o, 'float'));
-    return Math.max(Math.abs(r - l), Math.abs(t - b)) / 72;
+    let corners: [number, number][] = [[l, b], [r, b], [l, t], [r, t]];
+    for (const form of [...forms].reverse()) {
+      if (!P.FPDFPageObj_GetMatrix(form, p)) return 0;
+      const [a, mb, c, d, e, f] = [0, 4, 8, 12, 16, 20].map((o) => M.getValue(p + o, 'float'));
+      corners = corners.map(([x, y]) => [a * x + c * y + e, mb * x + d * y + f]);
+    }
+    const xs = corners.map((q) => q[0]), ys = corners.map((q) => q[1]);
+    const inches = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 72;
+    return Number.isFinite(inches) ? inches : 0;
   } finally {
     M.wasmExports.free(p);
   }
+}
+
+/** True when a colour space is for print: CMYK (by name, or ICC with four channels), spot colours,
+ *  or an indexed or pattern space built on one. */
+function isPrintColour(pdf: PDFDocument, space: unknown, depth = 0): boolean {
+  if (depth > 4 || space == null) return false;
+  const v = pdf.context.lookup(space as never);
+  if (v instanceof PDFName) return /CMYK|DeviceN|Separation/.test(v.toString());
+  if (v instanceof PDFArray) {
+    const kind = v.get(0)?.toString() ?? '';
+    if (/DeviceN|Separation|CMYK/.test(kind)) return true;
+    if (kind === '/ICCBased') {
+      const stream = pdf.context.lookup(v.get(1));
+      const n = stream instanceof PDFRawStream ? stream.dict.get(PDFName.of('N'))?.toString() : undefined;
+      return n === '4';
+    }
+    if (kind === '/Indexed' || kind === '/Pattern') return isPrintColour(pdf, v.get(1), depth + 1);
+  }
+  return false;
 }
 
 function rawPicture(P: WrappedPdfiumModule, obj: number): Uint8Array {
@@ -199,13 +230,15 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
       const page = P.FPDF_LoadPage(doc, i);
       if (!page) continue;
       try {
-        for (const { path, obj } of pictureObjects(P, page)) {
+        for (const { path, obj, forms } of pictureObjects(P, page)) {
           pictures++;
           const key = await digest(rawPicture(P, obj));
-          const inches = shownInches(P, obj);
+          const inches = shownInches(P, obj, forms);
           const had = placements.get(key);
-          if (!had) placements.set(key, { inches, page: i, path });
-          else had.inches = Math.max(had.inches, inches);
+          // Any placement whose size cannot be read makes the picture's size unknown (NaN): it is kept.
+          const size = inches > 0 ? inches : NaN;
+          if (!had) placements.set(key, { inches: size, page: i, path });
+          else had.inches = Number.isNaN(had.inches) || Number.isNaN(size) ? NaN : Math.max(had.inches, size);
         }
       } finally {
         P.FPDF_ClosePage(page);
@@ -242,19 +275,22 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
       const filter = d.get(PDFName.of('Filter'))?.toString() ?? '';
       // Black and white pictures (scans, faxes) are already stored compactly.
       if (/JBIG2|CCITT/.test(filter)) continue;
+      // JPEG 2000 may carry its own transparency (SMaskInData), which a JPEG cannot.
+      if (/JPX/.test(filter) || d.get(PDFName.of('SMaskInData'))) continue;
       if (d.get(PDFName.of('ImageMask'))?.toString() === 'true') continue;
       if (d.get(PDFName.of('BitsPerComponent'))?.toString() === '1') continue;
       // A colour-key mask names exact colours, which JPEG would not keep.
       if (d.get(PDFName.of('Mask')) instanceof PDFArray) continue;
-      const colourSpace = String(d.get(PDFName.of('ColorSpace')) ?? '');
-      if (goal.keepPrintColours && /CMYK|DeviceN|Separation/.test(colourSpace)) continue;
+      if (goal.keepPrintColours && isPrintColour(pdf, d.get(PDFName.of('ColorSpace')))) continue;
 
       const placed = placements.get(await digest(obj.contents));
       if (!placed) continue; // a mask, or not shown on any page
+      // No readable size on the page: leave it rather than guess (it would shrink to nothing).
+      if (!(placed.inches > 0)) continue;
       const px = pixelsAt(placed);
       if (!px) continue;
       const { image, grey } = px;
-      const want = Math.ceil(placed.inches * goal.ppi);
+      const want = Math.max(16, Math.ceil(placed.inches * goal.ppi));
       const scale = Math.min(1, want / Math.max(image.width, image.height));
       if (/Flate|LZW/.test(filter) && isGraphic(image, grey) && scale > 0.5) continue;
       const w = Math.max(1, Math.round(image.width * scale)), h = Math.max(1, Math.round(image.height * scale));
@@ -291,7 +327,17 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
       }
     }
 
-    if (encrypted) pdf.encrypt({ userPassword: password, ownerPassword: password, algorithm: 'AES-256' });
+    // Every permission, as the original had (a file with fewer was refused above): pdf-lib denies
+    // whatever is not named.
+    if (encrypted) {
+      pdf.encrypt({
+        userPassword: password, ownerPassword: password, algorithm: 'AES-256',
+        permissions: {
+          printing: 'highResolution', modifying: true, copying: true, annotating: true,
+          fillingForms: true, contentAccessibility: true, documentAssembly: true,
+        },
+      });
+    }
     const objects = ctx.enumerateIndirectObjects().length;
     const out = await pdf.save({ useObjectStreams: objects <= PACK_LIMIT, updateFieldAppearances: false });
 

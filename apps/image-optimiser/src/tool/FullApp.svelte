@@ -95,7 +95,9 @@
       if (files.length) say({ text: `${pdfs.length === 1 ? '1 PDF' : `${pdfs.length} PDFs`} went to the PDF tool, at the top.`, kind: 'info' });
     }
     if (!files.length) return;
-    if (pdfs.length && tool === 'pdfs') {
+    // Images dropped on the PDF tool: show the image tool, unless PDFs came too (then stay and say).
+    if (tool === 'pdfs' && !pdfs.length) switchTool('images');
+    else if (tool === 'pdfs') {
       say({ text: `${files.length === 1 ? '1 image' : `${files.length} images`} went to the image tool, at the top.`, kind: 'info' });
     }
     const first = queue.length;

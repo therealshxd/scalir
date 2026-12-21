@@ -21,6 +21,11 @@
 
   let things = $derived(kind === 'pdfs' ? 'PDFs' : 'images');
 
+  // The desktop app's window cannot open its own files in a new window: it links to the web copy.
+  const LICENCES = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+    ? 'https://app.scalir.org/third-party-licences.txt'
+    : 'third-party-licences.txt';
+
   const uid = $props.id();
 </script>
 
@@ -47,7 +52,7 @@
   <p class="sc-drop-formats">{kind === 'pdfs' ? 'Text stays sharp and searchable. Pictures shrink to suit.' : 'JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP'}</p>
   <p class="sc-drop-private"><span class="sc-dot" aria-hidden="true"></span>Nothing is uploaded. Your {things} stay on this device.</p>
   {#if where === 'in this window'}
-    <p class="sc-drop-credits"><a href="third-party-licences.txt" target="_blank" rel="noopener">Open source licences<span class="sc-vh">{" (opens in a new tab)"}</span></a></p>
+    <p class="sc-drop-credits"><a href={LICENCES} target="_blank" rel="noopener">Open source licences<span class="sc-vh">{" (opens in a new tab)"}</span></a></p>
   {/if}
 </div>
 

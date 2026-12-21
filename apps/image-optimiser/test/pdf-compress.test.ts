@@ -83,12 +83,13 @@ async function inspect(bytes: Uint8Array, password = '') {
     M.wasmExports.free(t); P.FPDFText_ClosePage(tp); P.FPDF_ClosePage(pg);
   }
   const encrypted = P.FPDF_GetSecurityHandlerRevision(doc) > 0;
+  const permissions = P.FPDF_GetDocUserPermissions(doc) >>> 0;  // what the file allows, not what the owner may do
   P.FPDF_CloseDocument(doc); M.wasmExports.free(buf);
   const lib = await PDFDocument.load(bytes, { password: password || undefined });
   const images = lib.context.enumerateIndirectObjects()
     .map(([, o]) => o)
     .filter((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of('Subtype'))?.toString() === '/Image');
-  return { pages, text, encrypted, images };
+  return { pages, text, encrypted, permissions, images };
 }
 
 describe('compressPdf', () => {
@@ -192,6 +193,38 @@ describe('compressPdf', () => {
     expect(await space(email.outBytes!)).toBe('/DeviceRGB');
   });
 
+  it('sizes a picture inside a scaled-up form by how big it is on the page', async () => {
+    // The photo is drawn 60 x 29 in the form's own space, and the form is drawn 8 times bigger, so
+    // on the page it is 480 pt (6.7 in) wide: Email's 150 ppi needs about 1000 px, not 125.
+    const d = await PDFDocument.create();
+    const img = await d.embedJpg(JPG);
+    const form = d.context.register(d.context.stream('q 60 0 0 29 0 0 cm /Im0 Do Q', {
+      Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 60, 29], Resources: { XObject: { Im0: img.ref } },
+    }));
+    const page = d.addPage(A4);
+    page.node.setXObject(PDFName.of('Fm0'), form);
+    page.pushOperators(pushGraphicsState(), concatTransformationMatrix(8, 0, 0, 8, 50, 300), drawObject('Fm0'), popGraphicsState());
+    const r = await run(await save(d));
+    expect(r.action).toBe('compressed');
+    const w = Number((await inspect(r.outBytes!))!.images[0].dict.get(PDFName.of('Width'))?.toString());
+    expect(w).toBeGreaterThan(950);
+    expect(w).toBeLessThan(1100);
+  });
+
+  it('keeps ICC-based print colours on Print', async () => {
+    const d = await PDFDocument.create();
+    const w = 1200, h = 900, raw = new Uint8Array(w * h * 4);
+    for (let i = 0; i < raw.length; i++) raw[i] = (i * 2654435761) >>> 24;
+    const icc = d.context.register(d.context.flateStream(new Uint8Array(200), { N: 4, Alternate: 'DeviceCMYK' }));
+    const ref = d.context.register(d.context.flateStream(raw, { Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: [PDFName.of('ICCBased'), icc], BitsPerComponent: 8 }));
+    const page = d.addPage(A4);
+    page.node.setXObject(PDFName.of('Im0'), ref);
+    page.pushOperators(...pushImage('Im0', 50, 300, 300, 225));
+    const r = await run(await save(d), { goal: 'print' });
+    const filters = r.outBytes ? (await inspect(r.outBytes))!.images.map((i) => i.dict.get(PDFName.of('Filter'))?.toString()) : [];
+    expect(filters).not.toContain('/DCTDecode');
+  });
+
   describe('files it must not change', () => {
     it('asks for the password, says when it is wrong, and keeps the password on the result', async () => {
       const d = await photoPdf();
@@ -207,6 +240,8 @@ describe('compressPdf', () => {
       expect(await inspect(r.outBytes!)).toBeNull(); // no password, no entry
       const opened = (await inspect(r.outBytes!, 'sesame'))!;
       expect(opened.encrypted).toBe(true);
+      // Printing, copying and changing stay allowed, as they were in the original.
+      expect(opened.permissions & (4 | 8 | 16 | 32 | 2048)).toBe(4 | 8 | 16 | 32 | 2048);
       expect(opened.text).toContain('Quarterly report 1');
     });
 
