@@ -39,7 +39,7 @@
     "@tauri-apps/plugin-process": "^2.3.1",
     "@tauri-apps/plugin-updater": "^2.10.1",
     "jszip": "^3.10.1",
-    "libheif-js": "^1.19.8",
+    "libheif-js": "^1.23.7",
     "utif2": "^4.1.0"
   },
   "devDependencies": {
