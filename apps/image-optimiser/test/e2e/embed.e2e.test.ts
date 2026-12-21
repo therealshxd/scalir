@@ -199,9 +199,9 @@ describe('embed bundle', () => {
       .toContain('scalir:settings:v1');
   });
 
-  test('Open full app without files links with goal and format', async () => {
+  test('Launch full app without files links with goal and format', async () => {
     const page = await open();
-    const link = page.getByRole('link', { name: 'Open full app' });
+    const link = page.getByRole('link', { name: 'Launch full app' });
     expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
 
     // A plain click opens that URL in a new tab (the handover with files comes later).
@@ -218,7 +218,7 @@ describe('embed bundle', () => {
     expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=email&format=jpeg`);
 
     const hidden = await open('?fullapp=0');
-    expect(await hidden.getByRole('link', { name: 'Open full app' }).count()).toBe(0);
+    expect(await hidden.getByRole('link', { name: 'Launch full app' }).count()).toBe(0);
   });
 
   // Payload sends null for an empty optional field: every option then takes its default.
@@ -228,7 +228,7 @@ describe('embed bundle', () => {
     expect(
       await page.locator('.scalir-tool button.sc-pill', { hasText: 'Website' }).getAttribute('aria-pressed'),
     ).toBe('true');
-    const link = page.getByRole('link', { name: 'Open full app' });
+    const link = page.getByRole('link', { name: 'Launch full app' });
     expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
     await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
     await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
@@ -241,7 +241,7 @@ describe('embed bundle', () => {
   test('persist and showFullApp take only real booleans', async () => {
     const page = await open('?badbools=1');
     // showFullApp: 0 is not false, so the link shows (the default).
-    expect(await page.getByRole('link', { name: 'Open full app' }).count()).toBe(1);
+    expect(await page.getByRole('link', { name: 'Launch full app' }).count()).toBe(1);
     // persist: 'true' is not true, so nothing is saved (the default).
     await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
     await page.getByRole('button', { name: 'PNG', exact: true }).click();
@@ -252,13 +252,13 @@ describe('embed bundle', () => {
   test('a fullAppUrl that is not an absolute http(s) URL falls back to the default', async () => {
     for (const bad of ['/apps/full/', 'app.scalir.org', 'javascript:alert(1)', 'ftp://127.0.0.1:4402/']) {
       const page = await open(`?fullappurl=${encodeURIComponent(bad)}`);
-      const link = page.getByRole('link', { name: 'Open full app' });
+      const link = page.getByRole('link', { name: 'Launch full app' });
       expect(await link.getAttribute('href'), bad).toBe(`${FULL_APP}?goal=web&format=webp`);
       await page.close();
     }
     // A good one is used as given.
     const page = await open(`?fullappurl=${encodeURIComponent('https://app.example.test/tool/')}`);
-    expect(await page.getByRole('link', { name: 'Open full app' }).getAttribute('href')).toBe(
+    expect(await page.getByRole('link', { name: 'Launch full app' }).getAttribute('href')).toBe(
       'https://app.example.test/tool/?goal=web&format=webp',
     );
   });

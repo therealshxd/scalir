@@ -43,7 +43,7 @@ server, account, limit or queue. Nothing is uploaded, and the tool says so where
   as the desktop app and the Docker image. `noindex`, canonical to scalir.org. Installs as a PWA
   and works offline.
 - Files arrive by drop (anywhere on the page), file picker, folder picker (Chromium), or the
-  "Open full app" handover from a landing page (tab to tab with `postMessage`, still no upload).
+  "Launch full app" handover from a landing page (tab to tab with `postMessage`, still no upload).
 - Output leaves as single downloads, a ZIP, or straight to a folder (Chromium).
 
 ## Site goals (Plan 2)

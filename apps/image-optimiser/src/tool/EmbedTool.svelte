@@ -221,7 +221,7 @@
       say({
         text: 'Your files stay here. Add them again in the full app.',
         kind: 'warn',
-        link: { href: fullHref, text: 'Open full app without files' },
+        link: { href: fullHref, text: 'Launch full app without files' },
       });
     }
   }
@@ -302,7 +302,7 @@
       <div class="sc-tracker-slot" class:sc-tracker-slot--signup={!!SIGNUP_URL}><ConvertedTracker /></div>
       <div class="sc-footer-group">
         {#if showFullApp}
-          <a class="sc-quiet" href={fullHref} aria-disabled={handingOver || undefined} onclick={openFullApp}>Open full app<Icon name="out" /></a>
+          <a class="sc-btn sc-btn--secondary sc-launch" href={fullHref} aria-disabled={handingOver || undefined} onclick={openFullApp}>Launch full app<Icon name="out" /></a>
         {/if}
       </div>
     </div>
@@ -366,13 +366,13 @@
     padding-block: var(--sc-space-md);
   }
   .sc-footer-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-sm) var(--sc-space-md); min-width: 0; }
-  /* The converted tally: right-aligned beside Open full app on a wide panel, under the controls on a
+  /* The converted tally: right-aligned beside Launch full app on a wide panel, under the controls on a
      narrow one. Its room is kept whether or not there is a tally yet, so the panel never jumps when
      the first batch finishes: a line or two on a wide panel (inside the footer's own height), two
      on a narrow one (four where the build has the sign-up sentence). */
   .sc-tracker-slot { margin-inline-start: auto; max-width: calc(var(--sc-space-3xl) * 8); text-align: end; }
   .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 3 + var(--sc-space-2xs)); }
-  /* Open full app while its handover waits for the new tab: further clicks do nothing. */
+  /* Launch full app while its handover waits for the new tab: further clicks do nothing. */
   .sc-footer a[aria-disabled='true'] { cursor: progress; }
   .sc-fine-toggle :global(.sc-chevron) {
     transition: rotate var(--sc-duration-fast) var(--sc-easing-standard);
@@ -398,6 +398,7 @@
     .sc-band { padding: var(--sc-space-md); }
     .sc-footer { padding-block: var(--sc-space-md); flex-direction: column; align-items: stretch; }
     .sc-footer-group:first-child { flex-direction: column; align-items: flex-start; }
+    .sc-launch { width: 100%; }
     .sc-tracker-slot { max-width: none; text-align: start; min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 2); }
     .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 4 + var(--sc-space-2xs)); }
   }

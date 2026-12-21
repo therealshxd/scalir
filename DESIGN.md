@@ -289,7 +289,7 @@ appear as a foreground at least once. Add a row whenever a new foreground and ba
 | `text.on-warn` | `state.error` | text | Clear the queue, the destructive button in its dialog |
 | `text.on-warn` | `text.error` | text | The same, hovered |
 | `text.link` | `surface.ground` | text | Links on the page |
-| `text.link` | `surface.panel` | text | Fine-tune, Open full app |
+| `text.link` | `surface.panel` | text | Fine-tune |
 | `text.link` | `surface.sunken` | text | Add files, quiet actions in bands |
 | `text.link-hover` | `surface.panel` | text | Hovered link |
 | `text.ok` | `surface.ground` | text | Saved figure in the compare pane |
@@ -412,7 +412,7 @@ generous between them (24 to 32), more above a heading than below it.
 placed in, not the viewport. Max width 1080 px, centred by the page.
 
 - **Wide (860 px and up):** bands padded `space.lg` 24 px. Pills in one row. Footer band: Save as
-  and Fine-tune left, Open full app right, and the converted tally between them (see "Converted tally"). Ledger as five columns: thumbnail
+  and Fine-tune left, Launch full app (a secondary button, full width on a phone) right, and the converted tally between them (see "Converted tally"). Ledger as five columns: thumbnail
   and name, Before, After, Saved, actions.
 - **Medium (560 to 859 px):** pills wrap if they must; the footer band wraps its right group below.
   Ledger columns File, Before, After; the saving moves under the After figure ("77% smaller", small,
@@ -554,7 +554,7 @@ purpose or format, a per-image quality and a failure add nothing. Units: MB (0.1
 At zero nothing shows, and the room is already there, so nothing jumps when it first appears.
 It is plain text, not a live region: a screen reader is not told mid-batch.
 
-- **Embed:** in the footer band. Wide (860 px and up): between the controls and Open full app,
+- **Embed:** in the footer band. Wide (860 px and up): between the controls and Launch full app,
   right-aligned. Medium and narrow: a row of its own under the controls, one line high (two on a
   phone; two or four more with the sign-up sentence), reserved from the start.
 - **Full app:** the last block of the settings column (and under the page on a phone, above the fixed

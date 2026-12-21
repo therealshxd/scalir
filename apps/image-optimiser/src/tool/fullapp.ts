@@ -1,4 +1,4 @@
-// "Open full app" from the embed. With no files it opens the plain link (goal and format). With
+// "Launch full app" from the embed. With no files it opens the plain link (goal and format). With
 // files it opens the full app with ?handover=1&from=<this page's origin> and, once that tab says
 // it is ready, posts it the original files, the settings and the visitor's own presets
 // (handover.ts checks both ends' origins). Tab to tab on this device: nothing goes over the network.
