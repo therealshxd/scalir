@@ -17,6 +17,8 @@ import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { getGlobal } from '@/utilities/getGlobals'
 import { getHomeDescription } from '@/utilities/queries'
+import { hashRedirectScript } from '@/utilities/hashRedirect'
+import { siteGraph } from '@/utilities/siteGraph'
 import { cn } from '@/utilities/ui'
 
 import './globals.css'
@@ -31,9 +33,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const analytics = getAnalyticsConfig(settings)
   // The business, from Site settings, the home page description and the footer strapline
   // (src/core/seo/schema.ts)
-  const organisation = organisationSchema(settings, {
-    description,
-    slogan: footer.strapline,
+  const organisation = siteGraph({
+    // Inlined at build time from apps/image-optimiser/package.json (next.config.ts)
+    softwareVersion: process.env.SCALIR_APP_VERSION ?? '',
+    base: organisationSchema(settings, {
+      description,
+      slogan: footer.strapline,
+    }),
   })
   // The admin bar (and its login check) is only for people logged in to the
   // admin; visitors don't download it
@@ -54,6 +60,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Footer />
         </CaptchaProvider>
         <JsonLd data={organisation} />
+        {/* Old #/features links: today's site rewrites them to /features, so this one does too */}
+        <script dangerouslySetInnerHTML={{ __html: hashRedirectScript }} />
         {analytics && <Analytics config={analytics} stored={await storedConsent()} />}
       </body>
     </html>
