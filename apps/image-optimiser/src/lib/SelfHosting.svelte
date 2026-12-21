@@ -136,7 +136,7 @@ docker compose up -d --build</code></pre>
       <p style="margin-top:0"><strong>Requirements:</strong> Node.js 20+</p>
       <pre><code># 1. Clone and install
 git clone {REPO}
-cd scalir
+cd scalir/apps/image-optimiser
 npm install
 
 # 2. Build the standalone app
