@@ -6,28 +6,42 @@ import {
   initTransaction,
   killTransaction,
   type CollectionSlug,
+  type GlobalSlug,
   type Payload,
   type PayloadRequest,
+  type Where,
 } from 'payload'
 
 import { site } from '@/site.config'
 import { clearCachedGlobals } from '@/core/hooks'
 import { uploadReq } from '@/core/seedUpload'
 
+import type { Raw } from './scalir/blocks'
+import { footer, header } from './scalir/navigation'
+import { BESPOKE_FAQS, LANDING, ROUTES } from './scalir/landing.data'
+import { landingPages } from './scalir/landing'
+import { MEDIA } from './scalir/media'
+import { BESPOKE } from './scalir/pages'
+import { p, rich } from './scalir/richText'
+import { ROADMAP } from './scalir/roadmap'
+import { llmsIntro, siteSettings } from './scalir/settings'
+
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const asset = (file: string) => path.resolve(dirname, 'assets', file)
-
-// A bare starting point: the home page, the "Homepage" FAQ topic and the logo, with the header,
-// footer and coming soon switch set. Scalir's own page content is entered in the admin (Plan 2,
-// Task 10), never invented here. Form submissions, redirects and users are never cleared.
-const cleared: CollectionSlug[] = ['pages', 'faqs', 'faq-topics']
 
 const published = { _status: 'published' as const }
 const ctx = { disableRevalidate: true }
 
 /**
- * Replaces the site's content with the starter content, in one database
- * transaction: if anything fails, nothing is changed.
+ * Imports Scalir's content: the 15 pages (same paths, titles, descriptions and headings as the old
+ * site), their FAQs, the roadmap, the header and footer and the site settings. It only adds what is
+ * missing (pages by path, FAQs by question, roadmap items by title, images by file name) and leaves
+ * everything that exists alone, so running it twice changes nothing and never overwrites an edit.
+ * The globals are only set on a site that had no pages. No users and no secrets.
+ *
+ * The same function runs from the server's start (src/instrumentation.ts, ALLOW_SEED=true on a site
+ * with no pages), the admin dashboard's button and `pnpm import:scalir`. One database transaction:
+ * if anything fails, nothing is changed (uploaded files can't be rolled back; a rerun reuses them).
  */
 export const seed = async ({ payload, req }: { payload: Payload; req: PayloadRequest }) => {
   const shouldCommit = await initTransaction(req)
@@ -43,82 +57,137 @@ export const seed = async ({ payload, req }: { payload: Payload; req: PayloadReq
   }
 }
 
+type Id = number | string
+
 const seedContent = async ({ payload, req }: { payload: Payload; req: PayloadRequest }) => {
   const log = (msg: string) => payload.logger.info(`— ${msg}`)
-  payload.logger.info(`Seeding starter content for ${site.name}...`)
+  payload.logger.info(`Importing ${site.name}'s content...`)
 
-  // ---------------------------------------------------------------- clear
-  log('Clearing content collections')
-  for (const collection of cleared) {
-    await payload.db.deleteMany({ collection, req, where: {} })
-    if (payload.collections[collection].config.versions) {
-      await payload.db.deleteVersions({ collection, req, where: {} })
+  const find = async (collection: CollectionSlug, where: Where) =>
+    (await payload.find({ collection, where, limit: 1, depth: 0, draft: true, req, select: {} })).docs[0] as
+      | { id: Id }
+      | undefined
+
+  const fresh = (await payload.count({ collection: 'pages', req })).totalDocs === 0
+
+  // ---------------------------------------------------------------- images
+  log('Images')
+  const media: Record<string, Id> = {}
+  for (const [key, m] of Object.entries(MEDIA)) {
+    const existing = await find('media', { filename: { equals: m.file } })
+    media[key] =
+      existing?.id ??
+      (
+        await payload.create({
+          collection: 'media',
+          data: { alt: m.alt },
+          filePath: asset(m.file),
+          req: await uploadReq(payload),
+          context: { ...ctx },
+        })
+      ).id
+  }
+
+  // ---------------------------------------------------------------- FAQs
+  log('FAQs')
+  const topicIds: Record<string, Id> = {}
+  const faqIds: Record<string, Id[]> = {}
+  const groups: [string, string, { q: string; a: string; href?: string; linkText?: string }[]][] = [
+    ['home', 'Homepage', BESPOKE_FAQS.home],
+    ['features', 'Features', BESPOKE_FAQS.features],
+    ['download', 'Download', BESPOKE_FAQS.download],
+    ['self-hosting', 'Self-hosting', BESPOKE_FAQS['self-hosting']],
+    ...LANDING.map((l): [string, string, { q: string; a: string }[]] => [l.id, l.crumb, l.faq]),
+  ]
+  for (const [key, topicName, items] of groups) {
+    const topic =
+      topicIds[topicName] ??
+      (await find('faq-topics', { name: { equals: topicName } }))?.id ??
+      (await payload.create({ collection: 'faq-topics', data: { name: topicName }, req })).id
+    topicIds[topicName] = topic
+    faqIds[key] = []
+    for (const item of items) {
+      const existing = await find('faqs', { question: { equals: item.q } })
+      const answer = rich(p(item.href ? `${item.a}\u00a0[${item.linkText}](${item.href})` : item.a))
+      faqIds[key].push(
+        existing?.id ??
+          (
+            await payload.create({
+              collection: 'faqs',
+              data: { ...published, question: item.q, topic, answer } as any,
+              req,
+              context: ctx,
+            })
+          ).id,
+      )
     }
   }
-  // Old images are deleted at the very end (files can't be rolled back)
-  const oldMedia = (
-    await payload.find({
-      collection: 'media',
-      depth: 0,
-      limit: 0,
-      pagination: false,
-      req,
-      select: {},
-    })
-  ).docs.map((m) => m.id)
 
-  // ---------------------------------------------------------------- media
-  log('Uploading the logo')
-  const logo = (
+  // ---------------------------------------------------------------- pages
+  log('Pages')
+  const resolve = (layout: Raw[]): Raw[] =>
+    layout.map((b) => {
+      const out: Raw = { ...b }
+      if (b.image) out.image = media[b.image]
+      if (b.blockType === 'faq') out.questions = (b.questions as string[]).flatMap((k) => faqIds[k])
+      return out
+    })
+
+  const pages: { path: string; slug: string; folder?: 'convert'; layout: Raw[] }[] = [
+    ...ROUTES.filter((r) => r.kind === 'bespoke').map((r) => ({
+      path: r.path,
+      slug: BESPOKE[r.path].slug,
+      layout: BESPOKE[r.path].layout(),
+    })),
+    ...landingPages().map(({ page, slug, layout }) => ({
+      path: page.path,
+      slug,
+      folder: page.path.startsWith('/convert/') ? ('convert' as const) : undefined,
+      layout,
+    })),
+  ]
+  for (const pg of pages) {
+    if (await find('pages', { path: { equals: pg.path } })) continue
+    const route = ROUTES.find((r) => r.path === pg.path)!
     await payload.create({
-      collection: 'media',
-      data: { alt: site.legalName },
-      filePath: asset('logo.png'),
-      req: await uploadReq(payload),
-      context: { ...ctx },
-    })
-  ).id
-
-  // ---------------------------------------------------------------- pages and FAQ topic
-  log('Creating the home page and the Homepage FAQ topic')
-  await payload.create({
-    collection: 'pages',
-    data: { ...published, title: 'Home', slug: 'home', hero: { type: 'none' }, layout: [] } as any,
-    req,
-    context: ctx,
-  })
-  await payload.create({ collection: 'faq-topics', data: { name: 'Homepage' }, req })
-
-  // ---------------------------------------------------------------- globals
-  log('Setting Site settings, Header and Footer')
-  await payload.updateGlobal({
-    slug: 'site-settings',
-    data: { companyName: site.name, legalName: site.legalName, logo } as any,
-    req,
-  })
-  await payload.updateGlobal({ slug: 'header', data: { navItems: [] } as any, req })
-  await payload.updateGlobal({
-    slug: 'footer',
-    data: {
-      exploreHeading: 'Explore',
-      copyright: `© {year} ${site.legalName}. All rights reserved.`,
-    } as any,
-    req,
-  })
-
-  // A seeded site is staging, so its coming soon page starts off. The live site switches it on in
-  // the admin until launch (Coming soon → "Show the coming soon page")
-  await payload.updateGlobal({ slug: 'coming-soon', data: { show: false }, req })
-
-  if (oldMedia.length) {
-    log('Removing the previous images')
-    await payload.delete({
-      collection: 'media',
-      where: { id: { in: oldMedia } },
+      collection: 'pages',
+      data: {
+        ...published,
+        title: route.crumb,
+        breadcrumb: route.crumb,
+        slug: pg.slug,
+        folder: pg.folder ?? null,
+        hero: { type: 'none' },
+        layout: resolve(pg.layout),
+        meta: { title: route.title, description: route.description },
+      } as any,
       req,
       context: ctx,
     })
   }
 
-  payload.logger.info('Seeded database successfully.')
+  // ---------------------------------------------------------------- roadmap
+  log('Roadmap')
+  for (const item of ROADMAP) {
+    if (await find('roadmap-items' as CollectionSlug, { title: { equals: item.title } })) continue
+    await payload.create({
+      collection: 'roadmap-items' as CollectionSlug,
+      data: { ...item } as any,
+      req,
+      context: ctx,
+    })
+  }
+
+  // ---------------------------------------------------------------- globals (a fresh site only)
+  if (fresh) {
+    log('Site settings, header, footer, llms.txt introduction')
+    await payload.updateGlobal({ slug: 'site-settings', data: siteSettings(media.logo) as any, req })
+    await payload.updateGlobal({ slug: 'header', data: header() as any, req })
+    await payload.updateGlobal({ slug: 'footer', data: footer() as any, req })
+    await payload.updateGlobal({ slug: 'llms-intro' as GlobalSlug, data: llmsIntro as any, req })
+    // A seeded site is staging; the live site switches the coming soon page on until launch
+    await payload.updateGlobal({ slug: 'coming-soon', data: { show: false }, req })
+  }
+
+  payload.logger.info('Imported successfully.')
 }
