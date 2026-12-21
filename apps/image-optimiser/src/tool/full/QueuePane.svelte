@@ -21,8 +21,9 @@
     onAddFiles: () => void;
     onStop: () => void;
     onClear: () => void;
+    noun?: { one: string; many: string };   // "image"/"images", or "PDF"/"PDFs"
   }
-  let { queue, results, processing, selected, onSelect, onAddFiles, onStop, onClear }: Props = $props();
+  let { queue, results, processing, selected, onSelect, onAddFiles, onStop, onClear, noun = { one: 'image', many: 'images' } }: Props = $props();
 
   const uid = $props.id();
   let list: HTMLUListElement | undefined = $state();
@@ -66,8 +67,8 @@
   let confirmed = false;
   let clearText = $derived(
     queue.length === 1
-      ? "This removes 1 image and its result. Your original file isn't affected."
-      : `This removes all ${queue.length} images and their results. Your original files aren't affected.`,
+      ? `This removes 1 ${noun.one} and its result. Your original file isn't affected.`
+      : `This removes all ${queue.length} ${noun.many} and their results. Your original files aren't affected.`,
   );
 
   function askClear() {
@@ -152,7 +153,7 @@
           {/if}
         </div>
       {/if}
-      <ul class="sc-qlist" bind:this={list} aria-label="Your images">
+      <ul class="sc-qlist" bind:this={list} aria-label="Your {noun.many}">
         {#each order as i, pos (i)}
           {@const item = queue[i]}
           {@const row = rowOf(i)}
@@ -192,11 +193,11 @@
         {/each}
       </ul>
     {:else}
-      <p class="sc-qempty">No images yet. Add some, or drop them anywhere in this window.</p>
+      <p class="sc-qempty">No {noun.many} yet. Add some, or drop them anywhere in this window.</p>
     {/if}
 
     {#if queue.length}
-      <p class="sc-qdrop sc-small">Drop more images anywhere</p>
+      <p class="sc-qdrop sc-small">Drop more {noun.many} anywhere</p>
       {#if processing}
         <div class="sc-qactions">
           <button type="button" class="sc-quiet" onclick={onStop}>Stop</button>

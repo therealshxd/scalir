@@ -7,6 +7,7 @@ import { chromium, type Browser } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { serve, type Served } from './serve';
+import { PDFDocument } from '@cantoo/pdf-lib';
 
 const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
 const DONE = '.sc-qitem[data-state]:not([data-state="waiting"]):not([data-state="working"]):not([data-state="error"])';
@@ -58,5 +59,29 @@ test('the desktop app is styled, converts and saves under its own policy', async
     page.getByRole('button', { name: /ZIP/ }).first().click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.zip$/);
+  await context.close();
+});
+
+test('the PDF tool loads its engine and compresses under the same policy', async () => {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const blocked: string[] = [];
+  page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) blocked.push(m.text()); });
+  // The policy on the page and, to be strict, on the worker scripts as well.
+  await page.route((u) => u.origin === app.origin && (u.pathname === '/' || u.pathname.endsWith('.js')), async (route) => {
+    const response = await route.fetch();
+    const isPage = new URL(route.request().url()).pathname === '/';
+    const { body, csp } = isPage ? asTauriServes(await response.text()) : { body: await response.text(), csp: security.csp };
+    await route.fulfill({ response, body, headers: { ...response.headers(), 'content-security-policy': csp } });
+  });
+
+  await page.goto(`${app.origin}/?tool=pdf`);
+  await page.locator('.sc-app').waitFor();
+  const d = await PDFDocument.create();
+  d.addPage([595, 842]).drawImage(await d.embedJpg(readFileSync(root('samples/konigssee.jpg'))), { x: 50, y: 400, width: 495, height: 241 });
+  await page.setInputFiles('.sc-app input[type="file"]', [{ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await d.save()) }]);
+  await expect.poll(() => page.locator('.sc-qitem[data-state="ok"]').count(), { timeout: 30_000 }).toBe(1);
+  await expect.poll(() => page.locator('.sc-pdf-pages img').count(), { timeout: 15_000 }).toBe(2);
+  expect(blocked).toEqual([]);
   await context.close();
 });

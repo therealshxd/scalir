@@ -8,6 +8,7 @@ import { readStart, HANDOVER_ORIGINS } from './tool/start';
 import { receiveFromOpener } from './tool/handover';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
 import { converted } from './tool/converted.svelte';
+import { createPdfSession, defaultMaxBytes } from './tool/pdfSession.svelte';
 
 // Host-gated like the old site: only the hosts listed in analytics.ts load Umami. The click
 // delegate sends the events of `data-track` buttons (Download all, Save all to folder, the goals).
@@ -38,6 +39,16 @@ if (start.handoverFrom) {
   history.replaceState(history.state, '', url);
 }
 
+// The PDF compressor, behind the top bar's switch. Its worker (PDFium and pdf-lib) is only made
+// when the first PDF arrives. `?tool=pdf` opens it.
+const pdf = createPdfSession({
+  createWorker: () => new Worker(new URL('./lib/pdf.worker.ts', import.meta.url), { type: 'module' }),
+  persist: true,
+  maxBytes: defaultMaxBytes(),
+  track,
+});
+const startTool = new URLSearchParams(location.search).get('tool') === 'pdf' ? 'pdfs' : 'images';
+
 receiveFromOpener({
   win: window,
   from: start.handoverFrom,
@@ -47,7 +58,7 @@ receiveFromOpener({
 
 const app = mount(AppStandalone, {
   target: document.getElementById('app')!,
-  props: { session, track },
+  props: { session, track, pdf, startTool },
 });
 
 export default app;

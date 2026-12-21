@@ -23,6 +23,11 @@ updates:
         update-types:
           - minor
           - patch
+        # The PDF engine and writer handle untrusted files: each update gets its own pull request
+        # and its own review, never a group's.
+        exclude-patterns:
+          - "@embedpdf/pdfium"
+          - "@cantoo/pdf-lib"
 
   # Tauri desktop backend (Rust)
   - package-ecosystem: cargo

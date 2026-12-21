@@ -6,6 +6,11 @@ Scalir is a free, private, **in-browser** bulk image optimiser. Point it at imag
 - **Compress** anything still over 1 MB to the highest quality that fits, converting to **WebP** when that yields a meaningfully smaller file.
 - **Save** every result with a `scaled_` prefix.
 
+It also **compresses PDFs** (the full app's Images | PDFs switch): pictures shrink to suit the purpose,
+while text, fonts and links stay exactly as they were. PDFs are read with [PDFium](https://pdfium.googlesource.com/pdfium/)
+(through [@embedpdf/pdfium](https://www.npmjs.com/package/@embedpdf/pdfium)) and written with
+[@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib), on your device.
+
 Everything runs **on your device** — no uploads, no server, no AI, no tracking. Built with Svelte + Vite and the [jSquash](https://github.com/jamsinclair/jSquash) WebAssembly codecs (MozJPEG, libwebp, libpng) derived from Google's Squoosh.
 
 ## Live previews

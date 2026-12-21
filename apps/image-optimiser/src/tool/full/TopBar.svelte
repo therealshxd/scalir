@@ -1,6 +1,6 @@
 <script lang="ts">
   // The full app's top bar: the mark and name back to scalir.org, where the app is running, the
-  // tool switch (Images now, PDFs soon), the running totals, then Donate, Save all to folder
+  // tool switch (Images, PDFs), the running totals, then Donate, Save all to folder
   // (where the browser can write to a folder) and Download all (ZIP). It is not sticky: the panes
   // scroll beneath it, so it never covers focus.
   import Icon from '../ui/Icon.svelte';
@@ -15,18 +15,24 @@
     canSaveFolder: boolean;     // the browser can write to a folder the visitor picks
     onSaveFolder: () => void;
     onDownloadAll: () => void;
+    tool?: 'images' | 'pdfs';
+    onTool?: (t: 'images' | 'pdfs') => void;   // shows the switch
   }
-  let { assetBase, host, totals, processing, canDownload, canSaveFolder, onSaveFolder, onDownloadAll }: Props = $props();
+  let { assetBase, host, totals, processing, canDownload, canSaveFolder, onSaveFolder, onDownloadAll, tool = 'images', onTool }: Props = $props();
 
   const HOME = 'https://scalir.org';
   const SHAD = 'https://shad.digital';
   const DONATE = 'https://www.paypal.com/ncp/payment/5ZZUTJ98X9E78';
 
-  let images = $derived(totals.count === 1 ? '1 image' : `${totals.count} images`);
+  let images = $derived(
+    tool === 'pdfs'
+      ? (totals.count === 1 ? '1 PDF' : `${totals.count} PDFs`)
+      : (totals.count === 1 ? '1 image' : `${totals.count} images`),
+  );
 </script>
 
 <header class="sc-topbar">
-  <h1 class="sc-vh">Scalir image optimiser</h1>
+  <h1 class="sc-vh">{tool === 'pdfs' ? 'Scalir PDF compressor' : 'Scalir image optimiser'}</h1>
   <div class="sc-topbar-start">
     <a class="sc-brand" href={HOME} target="_blank" rel="noreferrer">
       <img src="{assetBase}favicon-256.png" alt="" width="24" height="24" />
@@ -34,11 +40,17 @@
     </a>
     <a class="sc-by sc-small" href={SHAD} target="_blank" rel="noopener">by Shad Digital<span class="sc-vh">{" (opens in a new tab)"}</span></a>
     {#if host}<span class="sc-host sc-small">{host}</span>{/if}
+    {#if onTool}
+      <div class="sc-seg sc-seg--sm" role="group" aria-label="Tool">
+        <button type="button" aria-pressed={tool === 'images'} onclick={() => onTool('images')}>Images</button>
+        <button type="button" aria-pressed={tool === 'pdfs'} data-track="tool-pdf" onclick={() => onTool('pdfs')}>PDFs</button>
+      </div>
+    {/if}
   </div>
 
   <p class="sc-totals sc-small">
     {#if totals.count === 0}
-      No images yet
+      {tool === 'pdfs' ? 'No PDFs yet' : 'No images yet'}
     {:else if processing}
       Working: <span class="sc-fig sc-totals-fig">{totals.done} of {totals.count}</span> done, on your device
     {:else}
@@ -70,7 +82,7 @@
     ><Icon name="down" />Download all (ZIP)</button>
   </div>
   {#if processing && totals.count > 0}
-    <div class="sc-run" role="progressbar" aria-label="Images done" aria-valuemin="0" aria-valuemax={totals.count} aria-valuenow={totals.done}>
+    <div class="sc-run" role="progressbar" aria-label={tool === 'pdfs' ? 'PDFs done' : 'Images done'} aria-valuemin="0" aria-valuemax={totals.count} aria-valuenow={totals.done}>
       <i style:transform="scaleX({totals.count ? totals.done / totals.count : 0})"></i>
     </div>
   {/if}
