@@ -1,0 +1,13 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "atkinson next fallback",
+        "createdAt": "2026-12-09T20:00:29.042Z"
+      }
+    ]
+  }
+}

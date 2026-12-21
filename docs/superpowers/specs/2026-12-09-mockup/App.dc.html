@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Full Scalir app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1115}
+a{color:#22d3ee}a:hover{color:#7af0ff}
+.t0{background:radial-gradient(circle at 72% 30%,#ffe3a3 0 5%,transparent 6%),linear-gradient(180deg,#f4a259 0%,#e07a5f 38%,#3d405b 70%,#1d2236 100%)}
+.t1{background:radial-gradient(circle at 30% 28%,#f1faee 0 5%,transparent 6%),linear-gradient(180deg,#a8dadc 0%,#5b8e7d 55%,#2f4f4f 100%)}
+.t2{background:radial-gradient(ellipse 30% 36% at 50% 52%,#f5f5f5 0 60%,#d6d9de 61% 70%,transparent 71%),linear-gradient(180deg,#e8e8e8,#9aa3b2)}
+.t3{background:radial-gradient(circle at 60% 40%,#fff1d6 0 7%,transparent 8%),linear-gradient(180deg,#ffd6a5 0%,#d4a373 55%,#6d4c3d 100%)}
+.hills{position:absolute;inset:auto 0 0 0;height:46%;background:radial-gradient(ellipse 60% 70% at 25% 100%,#1b2b34 0 70%,transparent 71%),radial-gradient(ellipse 55% 60% at 80% 100%,#22343f 0 70%,transparent 71%)}
+.item{transition:background .15s,border-color .15s}.item:hover{border-color:#22d3ee !important}
+input[type=range]{accent-color:#22d3ee}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0f1115; color: #e6e8ec; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid #2a2f3a; background: #13161c">
+<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
+<a href="Main.dc.html" aria-label="Back to scalir.org" style="display: flex; align-items: center; gap: 9px; color: #e6e8ec; font-weight: 800; font-size: 17px; text-decoration: none"><span style="width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, #22d3ee, #38c172)"></span>Scalir <span style="font-weight: 500; font-size: 13px; color: #9aa3b2">app.scalir.org</span></a>
+<div role="group" aria-label="Tool" style="display: flex; border: 1px solid #2a2f3a; border-radius: 9px; overflow: hidden; font-size: 13.5px; font-weight: 600">
+<button type="button" aria-pressed="true" style="font: inherit; border: 0; padding: 7px 12px; background: #22d3ee; color: #08303a">Images</button>
+<button type="button" aria-pressed="false" disabled style="font: inherit; border: 0; padding: 7px 12px; background: transparent; color: #9aa3b2">PDFs (soon)</button>
+</div>
+</div>
+<p style="margin: 0; color: #9aa3b2">4 images, <strong style="color: #e6e8ec">21.6 MB</strong> to <strong style="color: #38c172">2.9 MB</strong>, 0 bytes uploaded</p>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<a href="https://www.paypal.com/" style="display: flex; align-items: center; gap: 7px; color: #e6e8ec; border: 1px solid #2a2f3a; padding: 8px 14px; border-radius: 9px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f6c343" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"></path></svg>Donate</a>
+<button type="button" style="cursor: pointer; font: inherit; font-weight: 700; border: 0; padding: 8px 16px; border-radius: 9px; background: #22d3ee; color: #08303a">Download all (ZIP)</button>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<aside aria-label="Queue" style="flex: 1 1 260px; max-width: 300px; border-right: 1px solid #2a2f3a; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 15px">Queue</h2><button type="button" style="cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 600; color: #22d3ee; background: transparent; border: 0; padding: 8px 0">Add files</button></div>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="4">
+<button class="item" type="button" aria-pressed="{{it.pressed}}" onClick="{{it.pick}}" style="{{it.style}}">
+<span class="{{it.tint}}" style="width: 44px; height: 34px; border-radius: 7px; flex: none"></span>
+<span style="min-width: 0; text-align: left"><span style="display: block; font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{it.name}}</span><span style="display: block; color: #9aa3b2; font-size: 12.5px">{{it.sizes}} <span style="color: #4ade80">{{it.pct}}</span></span></span>
+</button>
+</sc-for>
+<p style="margin: auto 0 0; padding: 14px; border: 1px dashed #2a2f3a; border-radius: 10px; color: #9aa3b2; font-size: 13px; text-align: center">Drop more images anywhere</p>
+</aside>
+
+<section aria-label="Before and after" style="flex: 999 1 520px; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box">
+<div style="position: relative; border-radius: 14px; overflow: hidden; height: 520px; border: 1px solid #2a2f3a">
+<div class="{{sel.tint}}" style="position: absolute; inset: 0"><div class="hills"></div></div>
+<div class="{{sel.tint}}" style="position: absolute; inset: 0; clip-path: inset(0 {{clipRight}}% 0 0); filter: saturate(1.04)"><div class="hills"></div></div>
+<div style="position: absolute; top: 0; bottom: 0; left: {{split}}%; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3)"></div>
+<span style="position: absolute; top: 12px; left: 12px; background: rgba(15,17,21,.8); padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600">Original, {{sel.before}}</span>
+<span style="position: absolute; top: 12px; right: 12px; background: rgba(15,17,21,.8); padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #4ade80">{{sel.fmt}}, {{sel.after}}</span>
+</div>
+<label style="display: flex; align-items: center; gap: 12px; color: #9aa3b2; font-size: 13.5px">Before<input type="range" min="0" max="100" value="{{split}}" onChange="{{setSplit}}" aria-label="Move the before and after divider" style="flex: 1">After</label>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<div style="background: #181b22; border: 1px solid #2a2f3a; border-radius: 10px; padding: 10px 12px"><span style="display: block; color: #9aa3b2; font-size: 12.5px">Dimensions</span><strong>{{sel.dims}}</strong></div>
+<div style="background: #181b22; border: 1px solid #2a2f3a; border-radius: 10px; padding: 10px 12px"><span style="display: block; color: #9aa3b2; font-size: 12.5px">File size</span><strong>{{sel.before}} to {{sel.after}}</strong></div>
+<div style="background: #181b22; border: 1px solid #2a2f3a; border-radius: 10px; padding: 10px 12px"><span style="display: block; color: #9aa3b2; font-size: 12.5px">Quality used</span><strong>{{sel.quality}}</strong></div>
+<div style="background: #181b22; border: 1px solid #2a2f3a; border-radius: 10px; padding: 10px 12px"><span style="display: block; color: #9aa3b2; font-size: 12.5px">This image only</span><button type="button" style="cursor: pointer; font: inherit; font-weight: 700; color: #22d3ee; background: transparent; border: 0; padding: 0">Adjust quality</button></div>
+</div>
+</section>
+
+<aside aria-label="Settings" style="flex: 1 1 320px; max-width: 380px; border-left: 1px solid #2a2f3a; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; background: #13161c">
+<sc-for list="{{groups}}" as="gr" hint-placeholder-count="4">
+<div style="border-bottom: 1px solid #2a2f3a; padding-bottom: 6px">
+<button type="button" aria-expanded="{{gr.open}}" onClick="{{gr.toggle}}" style="cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; font: inherit; font-weight: 700; color: #e6e8ec; background: transparent; border: 0; padding: 10px 0">{{gr.title}}<span style="color: #9aa3b2; font-weight: 500; font-size: 13px">{{gr.summary}}</span></button>
+<sc-if value="{{gr.isGoal}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px"><sc-for list="{{goals}}" as="g"><button type="button" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}" style="{{g.style}}">{{g.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{gr.isSize}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px">
+<div role="group" aria-label="Resize by" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{modes}}" as="m"><button type="button" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}" style="{{m.style}}">{{m.label}}</button></sc-for></div>
+<label style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">{{modeSentence}} <input type="number" value="{{modeValue}}" aria-label="{{modeUnit}}" style="width: 80px; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 8px; font: inherit"> {{modeUnit}}</label>
+<label style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">Keep each file under <input type="number" step="0.1" value="1" aria-label="Maximum file size in megabytes" style="width: 64px; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 8px; font: inherit"> MB</label>
+</div></sc-if>
+<sc-if value="{{gr.isQuality}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">Save as <select aria-label="Output format" style="background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 8px; font: inherit"><option>Auto</option><option>JPG</option><option>PNG</option><option selected>WebP</option><option>AVIF</option></select></div>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">Never below <select aria-label="Lowest quality" style="background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 8px; font: inherit"><option selected>Good</option><option>Better</option><option>Best</option></select></div>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked>Switch to WebP when it is clearly smaller</label>
+</div></sc-if>
+<sc-if value="{{gr.isNaming}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 12.5px; color: #9aa3b2">
+<label>Prefix<input type="text" value="scaled_" style="width: 100%; box-sizing: border-box; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px"></label>
+<label>New name<input type="text" placeholder="Keep" style="width: 100%; box-sizing: border-box; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px"></label>
+<label>Suffix<input type="text" style="width: 100%; box-sizing: border-box; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px"></label>
+</div>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked>Lower case</label>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked>Web-safe names</label>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox">Number them 1, 2, 3</label>
+<p style="margin: 0; color: #9aa3b2; font-size: 13px">For example <strong style="color: #e6e8ec">scaled_my-photo.webp</strong></p>
+</div></sc-if>
+<sc-if value="{{gr.isPresets}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px">
+<div style="display: flex; justify-content: space-between; padding: 10px 12px; border: 1px solid #2a2f3a; border-radius: 10px"><span><strong>Shop products</strong><span style="display: block; color: #9aa3b2; font-size: 13px">1200 px, under 300 KB, WebP</span></span><button type="button" style="cursor: pointer; font: inherit; font-weight: 600; color: #22d3ee; background: transparent; border: 0">Use</button></div>
+<button type="button" style="cursor: pointer; font: inherit; font-weight: 600; color: #22d3ee; background: transparent; border: 1px dashed #2a2f3a; border-radius: 10px; padding: 10px">Save these settings as a preset</button>
+</div></sc-if>
+</div>
+</sc-for>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 0, split: 50, goal: 'web', mode: 'longest', open: { goal: true, size: true, quality: true, naming: false, presets: false } };
+  }
+  renderVals() {
+    const s = this.state;
+    const FILES = [
+      { name: 'scaled_lake-sunrise.webp', before: '6.2 MB', after: '0.84 MB', pct: '86%', dims: '4032 × 3024 to 1920 × 1440', q: '78', fmt: 'WebP' },
+      { name: 'scaled_img_4821.jpg', before: '3.1 MB', after: '0.52 MB', pct: '83%', dims: '4032 × 3024 to 1920 × 1440', q: '82', fmt: 'JPG' },
+      { name: 'scaled_product-shot.webp', before: '7.4 MB', after: '0.91 MB', pct: '88%', dims: '3000 × 3000 to 1920 × 1920', q: '74', fmt: 'WebP' },
+      { name: 'scaled_team-photo.webp', before: '4.9 MB', after: '0.63 MB', pct: '87%', dims: '5472 × 3648 to 1920 × 1280', q: '76', fmt: 'WebP' },
+    ];
+    const pill = (on) => 'cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 11px; border-radius: 99px; border: 1px solid ' + (on ? '#22d3ee' : '#2a2f3a') + '; background: ' + (on ? '#22d3ee' : 'transparent') + '; color: ' + (on ? '#08303a' : '#e6e8ec');
+    const items = FILES.map((f, i) => ({
+      name: f.name, sizes: f.before + ' to ' + f.after, pct: f.pct + ' smaller', tint: 't' + i, pressed: String(i === s.sel),
+      style: 'cursor: pointer; display: flex; gap: 10px; align-items: center; width: 100%; font: inherit; color: #e6e8ec; padding: 8px; border-radius: 10px; border: 1px solid ' + (i === s.sel ? '#22d3ee' : '#2a2f3a') + '; background: ' + (i === s.sel ? '#132a31' : '#181b22'),
+      pick: () => this.setState({ sel: i, split: 50 }),
+    }));
+    const f = FILES[s.sel];
+    const GOALS = [['web', 'Website'], ['email', 'Email'], ['social', 'Social'], ['tiny', 'Smallest'], ['best', 'Best quality']];
+    const goals = GOALS.map(([id, label]) => ({ label, pressed: String(id === s.goal), style: pill(id === s.goal), pick: () => this.setState({ goal: id }) }));
+    const MODES = [['longest', 'Longest side', 'Fit within', 'px', 1920], ['width', 'Width', 'Make them', 'px wide', 1600], ['height', 'Height', 'Make them', 'px tall', 1080], ['percent', 'Percent', 'Scale to', '% of the original', 50], ['none', 'Keep size', 'Keep the original size', '', '']];
+    const m = MODES.find((x) => x[0] === s.mode);
+    const modes = MODES.map(([id, label]) => ({ label, pressed: String(id === s.mode), style: pill(id === s.mode), pick: () => this.setState({ mode: id }) }));
+    const GROUPS = [['goal', 'What they are for', 'Website'], ['size', 'Size', '1920 px, 1 MB'], ['quality', 'Format and quality', 'WebP, Good'], ['naming', 'File names', 'scaled_'], ['presets', 'My presets', '1 saved']];
+    const groups = GROUPS.map(([id, title, summary]) => {
+      const open = !!s.open[id];
+      return {
+        title, summary: open ? '' : summary, open: String(open),
+        toggle: () => this.setState({ open: Object.assign({}, s.open, { [id]: !open }) }),
+        isGoal: open && id === 'goal', isSize: open && id === 'size', isQuality: open && id === 'quality', isNaming: open && id === 'naming', isPresets: open && id === 'presets',
+      };
+    });
+    return {
+      items, goals, modes, groups,
+      sel: { tint: 't' + s.sel, before: f.before, after: f.after, fmt: f.fmt, dims: f.dims, quality: f.q + ' of 100' },
+      split: s.split, clipRight: 100 - s.split,
+      setSplit: (e) => this.setState({ split: Number(e.target.value) }),
+      modeSentence: m[2], modeUnit: m[3], modeValue: m[4],
+    };
+  }
+}
+</script>
+</body>
+</html>

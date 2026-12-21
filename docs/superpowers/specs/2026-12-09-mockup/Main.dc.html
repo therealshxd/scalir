@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scalir landing page with the tool as hero</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1115}
+a{color:#22d3ee}a:hover{color:#7af0ff}
+.chip,.seg{transition:background .18s,border-color .18s,color .18s}
+.chip:hover,.seg:hover{border-color:#22d3ee !important}
+.bar{transition:width .12s linear}
+.row{animation:rowin .35s ease both}
+@keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.drop{transition:border-color .2s,background .2s}.drop:hover{border-color:#22d3ee !important;background:#141d24 !important}
+.t0{background:linear-gradient(160deg,#f4a259 0%,#c8553d 45%,#2b3a55 100%)}
+.t1{background:linear-gradient(160deg,#9bc4cb 0%,#5b8e7d 60%,#2f4f4f 100%)}
+.t2{background:linear-gradient(160deg,#e8e8e8 0%,#b8c0cc 50%,#6b7280 100%)}
+.t3{background:linear-gradient(160deg,#ffd6a5 0%,#d4a373 55%,#6d4c3d 100%)}
+@media (prefers-reduced-motion:reduce){.row{animation:none}.bar{transition:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: radial-gradient(1100px 520px at 70% -10%, #13303a 0%, #0f1115 60%); color: #e6e8ec; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.55">
+<nav style="border-bottom: 1px solid #2a2f3a; background: rgba(15,17,21,.85)">
+<div style="max-width: 1180px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<a href="#" style="display: flex; align-items: center; gap: 10px; color: #e6e8ec; font-weight: 800; font-size: 19px; text-decoration: none"><span style="width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #22d3ee, #38c172)"></span>Scalir</a>
+<div style="display: flex; gap: 22px; align-items: center; font-size: 14.5px; font-weight: 600; flex-wrap: wrap">
+<a href="#" style="color: #e6e8ec; text-decoration: none">Image optimiser</a>
+<a href="#" style="color: #9aa3b2; text-decoration: none">PDF compressor <span style="font-size: 11px; color: #08303a; background: #f6c343; padding: 2px 7px; border-radius: 99px; margin-left: 4px">Soon</span></a>
+<a href="#" style="color: #9aa3b2; text-decoration: none">Features</a>
+<a href="#" style="color: #9aa3b2; text-decoration: none">Roadmap</a>
+<a href="#" style="color: #9aa3b2; text-decoration: none">Download</a>
+<a href="App.dc.html" style="color: #08303a; background: #22d3ee; padding: 8px 14px; border-radius: 9px; text-decoration: none">Open full app</a>
+</div>
+</div>
+</nav>
+
+<main style="max-width: 1180px; margin: 0 auto; padding: 44px 24px 80px">
+<div style="text-align: center; margin-bottom: 28px">
+<h1 style="margin: 0 0 10px; font-size: 44px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em">Make images smaller without uploading them</h1>
+<p style="margin: 0 auto; max-width: 620px; color: #9aa3b2; font-size: 18px">Resize, compress and convert a whole folder in your browser. Free, open source, and nothing leaves your device.</p>
+</div>
+
+<section aria-label="Scalir image optimiser" style="background: #181b22; border: 1px solid #2a2f3a; border-radius: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.45); overflow: hidden">
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid #2a2f3a">
+<p style="margin: 0 0 12px; font-weight: 700; font-size: 15px">What are these images for?</p>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="5">
+<button class="chip" type="button" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}" style="{{g.style}}">{{g.label}}</button>
+</sc-for>
+</div>
+<p style="margin: 12px 0 0; color: #9aa3b2; font-size: 14px"><strong style="color: #e6e8ec">{{goalHint}}.</strong> {{goalSummary}}</p>
+</div>
+
+<div style="padding: 22px 24px">
+<sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+<div class="drop" style="border: 2px dashed #2a2f3a; border-radius: 16px; padding: 44px 20px; text-align: center; background: #13161c">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+<p style="margin: 10px 0 4px; font-size: 22px; font-weight: 700">Drop images anywhere on this page</p>
+<p style="margin: 0 0 18px; color: #9aa3b2">They start shrinking the moment they land.</p>
+<div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap">
+<label style="cursor: pointer; background: #22d3ee; color: #08303a; font-weight: 700; padding: 12px 20px; border-radius: 10px">Choose files<input type="file" accept="image/*" multiple hidden onChange="{{start}}"></label>
+<button type="button" onClick="{{start}}" style="cursor: pointer; background: transparent; color: #e6e8ec; border: 1px solid #2a2f3a; font: inherit; font-weight: 600; padding: 12px 20px; border-radius: 10px">Try with sample photos</button>
+</div>
+<p style="margin: 16px 0 0; color: #9aa3b2; font-size: 13px">JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF, BMP</p>
+</div>
+</sc-if>
+
+<sc-if value="{{busy}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px">
+<div>
+<p style="margin: 0; color: #9aa3b2; font-size: 14px">{{statusLine}}</p>
+<p style="margin: 2px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.01em">{{beforeTotal}} MB <span style="color: #9aa3b2; font-weight: 500">to</span> <span style="color: #38c172">{{afterTotal}} MB</span></p>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" onClick="{{reset}}" style="cursor: pointer; background: transparent; color: #e6e8ec; border: 1px solid #2a2f3a; font: inherit; font-weight: 600; padding: 11px 16px; border-radius: 10px">Add more</button>
+<button type="button" disabled="{{notDone}}" style="cursor: pointer; background: #22d3ee; color: #08303a; border: 0; font: inherit; font-weight: 700; padding: 11px 18px; border-radius: 10px">Download all (ZIP)</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div class="row" style="display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: #13161c; border: 1px solid #2a2f3a; border-radius: 12px; padding: 10px 14px">
+<div class="{{r.tint}}" style="width: 52px; height: 40px; border-radius: 8px"></div>
+<div style="min-width: 0">
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px"><span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.outName}}</span><span style="color: #9aa3b2; white-space: nowrap">{{r.sizes}}</span></div>
+<div style="height: 5px; background: #2a2f3a; border-radius: 99px; margin-top: 8px; overflow: hidden"><div class="bar" style="height: 100%; background: #22d3ee; border-radius: 99px; width: {{r.bar}}%"></div></div>
+</div>
+<span style="{{r.badgeStyle}}">{{r.badge}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<div style="padding: 14px 24px; border-top: 1px solid #2a2f3a; background: #15181e; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<span style="font-size: 14px; color: #9aa3b2">Save as</span>
+<div role="group" aria-label="Output format" style="display: flex; border: 1px solid #2a2f3a; border-radius: 10px; overflow: hidden">
+<sc-for list="{{formats}}" as="f" hint-placeholder-count="5">
+<button class="seg" type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+</sc-for>
+</div>
+<button type="button" aria-expanded="{{fineOpen}}" onClick="{{toggleFine}}" style="cursor: pointer; background: transparent; border: 0; color: #22d3ee; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 4px">{{fineLabel}}</button>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 14px">
+<span style="display: flex; align-items: center; gap: 7px; color: #9aa3b2"><span style="width: 8px; height: 8px; border-radius: 99px; background: #38c172"></span>0 bytes uploaded</span>
+<a href="App.dc.html" style="font-weight: 600">Open full app</a>
+</div>
+</div>
+
+<sc-if value="{{fineOpen}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 24px 22px; border-top: 1px solid #2a2f3a; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+<label style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">Fit within <input type="number" value="{{dim}}" onChange="{{setDim}}" aria-label="Longest side in pixels" style="width: 84px; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 7px 9px; font: inherit"> px on the longest side</label>
+<label style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">Keep each file under <input type="number" step="0.1" value="{{mb}}" onChange="{{setMb}}" aria-label="Maximum file size in megabytes" style="width: 70px; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 7px 9px; font: inherit"> MB</label>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">Never let quality drop below
+<sc-for list="{{qualities}}" as="q" hint-placeholder-count="3"><button class="seg" type="button" aria-pressed="{{q.pressed}}" onClick="{{q.pick}}" style="{{q.style}}">{{q.label}}</button></sc-for>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">Start file names with <input type="text" value="{{prefix}}" onChange="{{setPrefix}}" aria-label="File name prefix" style="width: 110px; background: #0f1115; color: #e6e8ec; border: 1px solid #2a2f3a; border-radius: 8px; padding: 7px 9px; font: inherit"><span style="color: #9aa3b2">for example {{namePreview}}</span></label>
+</div>
+</sc-if>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 28px">
+<div style="flex: 1 1 260px; padding: 18px; border: 1px solid #2a2f3a; border-radius: 14px"><p style="margin: 0 0 4px; font-weight: 700">Private by design</p><p style="margin: 0; color: #9aa3b2; font-size: 14px">Your images are processed in this tab. Turn off your wifi and it still works.</p></div>
+<div style="flex: 1 1 260px; padding: 18px; border: 1px solid #2a2f3a; border-radius: 14px"><p style="margin: 0 0 4px; font-weight: 700">Whole folders at once</p><p style="margin: 0; color: #9aa3b2; font-size: 14px">Drop hundreds of photos. They run in parallel and download as one ZIP.</p></div>
+<div style="flex: 1 1 260px; padding: 18px; border: 1px solid #2a2f3a; border-radius: 14px"><p style="margin: 0 0 4px; font-weight: 700">Free and open source</p><p style="margin: 0; color: #9aa3b2; font-size: 14px">No sign-up, no limits. Self-host it with Docker or install the desktop app.</p></div>
+</div>
+
+<section style="margin-top: 56px">
+<h2 style="margin: 0 0 6px; font-size: 26px; font-weight: 800">Roadmap</h2>
+<p style="margin: 0 0 18px; color: #9aa3b2">A roadmap section, filled from entries you edit in the admin.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 260px; padding: 18px; background: #181b22; border: 1px solid #2a2f3a; border-radius: 14px"><span style="font-size: 12px; font-weight: 700; color: #38c172">SHIPPED</span><p style="margin: 6px 0 4px; font-weight: 700">AVIF output</p><p style="margin: 0; color: #9aa3b2; font-size: 14px">Save as AVIF for the smallest files modern browsers can open.</p></div>
+<div style="flex: 1 1 260px; padding: 18px; background: #181b22; border: 1px solid #22d3ee; border-radius: 14px"><span style="font-size: 12px; font-weight: 700; color: #22d3ee">NEXT</span><p style="margin: 6px 0 4px; font-weight: 700">PDF compressor</p><p style="margin: 0; color: #9aa3b2; font-size: 14px">Shrink PDFs in your browser, the same private way.</p></div>
+<div style="flex: 1 1 260px; padding: 18px; background: #181b22; border: 1px solid #2a2f3a; border-radius: 14px"><span style="font-size: 12px; font-weight: 700; color: #9aa3b2">LATER</span><p style="margin: 6px 0 4px; font-weight: 700">Drag to reorder the queue</p><p style="margin: 0; color: #9aa3b2; font-size: 14px">Put files in the order you want before you save them.</p></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { goal: 'web', fmt: null, stage: 'idle', progress: 0, fine: false, dim: null, mb: null, q: null, prefix: 'scaled_' };
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  start() {
+    clearInterval(this.timer);
+    this.setState({ stage: 'working', progress: 0 });
+    this.timer = setInterval(() => {
+      const p = Math.min(100, this.state.progress + 3);
+      this.setState({ progress: p, stage: p >= 100 ? 'done' : 'working' });
+      if (p >= 100) clearInterval(this.timer);
+    }, 50);
+  }
+  renderVals() {
+    const s = this.state;
+    const GOALS = [
+      { id: 'web', label: 'Website', hint: 'Website', dim: 1920, mb: 1, q: 'Good', fmt: 'webp', save: 0.86 },
+      { id: 'email', label: 'Email', hint: 'Email', dim: 1600, mb: 1, q: 'Good', fmt: 'jpg', save: 0.78 },
+      { id: 'social', label: 'Social', hint: 'Social', dim: 1080, mb: 0.5, q: 'Good', fmt: 'jpg', save: 0.88 },
+      { id: 'tiny', label: 'Smallest', hint: 'Smallest', dim: 1000, mb: 0.3, q: 'Good', fmt: 'webp', save: 0.94 },
+      { id: 'best', label: 'Best quality', hint: 'Best quality', dim: null, mb: 3, q: 'Best', fmt: 'auto', save: 0.45 },
+    ];
+    const FMTS = [['auto', 'Auto'], ['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'], ['avif', 'AVIF']];
+    const g = GOALS.find((x) => x.id === s.goal);
+    const fmt = s.fmt || g.fmt;
+    const dim = s.dim ?? g.dim;
+    const mb = s.mb ?? g.mb;
+    const q = s.q || g.q;
+    const rerun = () => { if (s.stage !== 'idle') setTimeout(() => this.start(), 0); };
+    const pill = (on) => 'cursor: pointer; font: inherit; font-size: 14.5px; font-weight: 600; padding: 10px 16px; border-radius: 99px; border: 1px solid ' + (on ? '#22d3ee' : '#2a2f3a') + '; background: ' + (on ? '#22d3ee' : 'transparent') + '; color: ' + (on ? '#08303a' : '#e6e8ec');
+    const seg = (on) => 'cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 600; padding: 8px 13px; border: 0; border-right: 1px solid #2a2f3a; background: ' + (on ? '#22d3ee' : 'transparent') + '; color: ' + (on ? '#08303a' : '#e6e8ec');
+    const goals = GOALS.map((x) => ({ label: x.label, pressed: String(x.id === s.goal), style: pill(x.id === s.goal),
+      pick: () => { this.setState({ goal: x.id, fmt: null, dim: null, mb: null, q: null }); rerun(); } }));
+    const formats = FMTS.map(([id, label]) => ({ label, pressed: String(id === fmt), style: seg(id === fmt),
+      pick: () => { this.setState({ fmt: id }); rerun(); } }));
+    const qualities = ['Good', 'Better', 'Best'].map((label) => ({ label, pressed: String(label === q),
+      style: seg(label === q) + '; border: 1px solid #2a2f3a; border-radius: 8px', pick: () => this.setState({ q: label }) }));
+    const fmtName = { auto: 'best format per image', jpg: 'JPG', png: 'PNG', webp: 'WebP', avif: 'AVIF' }[fmt];
+    const goalSummary = (dim ? 'Up to ' + dim + ' px' : 'Full size') + ', under ' + mb + ' MB each, saved as ' + fmtName + '.';
+    const FILES = [
+      { base: 'lake-sunrise', ext: 'jpg', mb: 6.2, k: 1.0 },
+      { base: 'IMG_4821', ext: 'heic', mb: 3.1, k: 0.96 },
+      { base: 'product-shot', ext: 'png', mb: 7.4, k: 1.04 },
+      { base: 'team-photo', ext: 'jpg', mb: 4.9, k: 0.98 },
+    ];
+    let save = g.save * (fmt === 'png' ? 0.45 : fmt === 'avif' ? 1.04 : 1);
+    let beforeT = 0, afterT = 0, doneCount = 0;
+    const rows = FILES.map((f, i) => {
+      const bar = Math.max(0, Math.min(100, (s.progress - i * 22) * 3.4));
+      const done = bar >= 100;
+      const after = +(f.mb * (1 - Math.min(0.96, save * f.k))).toFixed(2);
+      const ext = fmt === 'auto' ? (f.ext === 'png' ? 'webp' : f.ext === 'heic' ? 'jpg' : 'webp') : fmt;
+      beforeT += f.mb; afterT += done ? after : f.mb; if (done) doneCount++;
+      return {
+        tint: 't' + i, bar: Math.round(bar),
+        outName: s.prefix + f.base.toLowerCase() + '.' + ext,
+        sizes: done ? f.mb + ' MB to ' + after + ' MB' : f.mb + ' MB',
+        badge: done ? Math.round((1 - after / f.mb) * 100) + '% smaller' : bar > 0 ? 'Working' : 'Waiting',
+        badgeStyle: 'font-size: 13px; font-weight: 700; white-space: nowrap; padding: 5px 10px; border-radius: 99px; ' + (done ? 'background: #12301f; color: #4ade80' : 'background: #1f2430; color: #9aa3b2'),
+      };
+    });
+    const pct = Math.round((1 - afterT / beforeT) * 100);
+    return {
+      goals, formats, qualities,
+      goalHint: g.hint, goalSummary,
+      idle: s.stage === 'idle', busy: s.stage !== 'idle', notDone: s.stage !== 'done',
+      rows,
+      statusLine: s.stage === 'done' ? '4 images done, ' + pct + '% smaller in total' : 'Working on ' + Math.min(4, doneCount + 1) + ' of 4, on your device',
+      beforeTotal: beforeT.toFixed(1), afterTotal: afterT.toFixed(1),
+      start: () => this.start(),
+      reset: () => { clearInterval(this.timer); this.setState({ stage: 'idle', progress: 0 }); },
+      fineOpen: s.fine, fineLabel: s.fine ? 'Hide fine-tune' : 'Fine-tune',
+      toggleFine: () => this.setState({ fine: !s.fine }),
+      dim: dim ?? '', mb, prefix: s.prefix,
+      setDim: (e) => this.setState({ dim: Number(e.target.value) || null }),
+      setMb: (e) => this.setState({ mb: Number(e.target.value) || null }),
+      setPrefix: (e) => this.setState({ prefix: e.target.value }),
+      namePreview: s.prefix + 'my-photo.' + (fmt === 'auto' ? 'webp' : fmt),
+    };
+  }
+}
+</script>
+</body>
+</html>

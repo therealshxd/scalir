@@ -7,7 +7,7 @@ version: 2
 updates:
   # Frontend app (Svelte/Vite + jSquash codecs)
   - package-ecosystem: npm
-    directory: /
+    directory: /apps/image-optimiser
     schedule:
       interval: weekly
       day: monday
@@ -26,7 +26,7 @@ updates:
 
   # Tauri desktop backend (Rust)
   - package-ecosystem: cargo
-    directory: /src-tauri
+    directory: /apps/image-optimiser/src-tauri
     schedule:
       interval: weekly
       day: monday

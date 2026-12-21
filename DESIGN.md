@@ -1,0 +1,654 @@
+---
+name: Scalir
+description: Free, private, in-browser bulk image optimiser. The tool is the page.
+colors:
+  ground: "#0f1115"
+  sunken: "#13161c"
+  panel: "#181b22"
+  hover: "#1c2029"
+  raised: "#1f2430"
+  line: "#2a2f3a"
+  control-border: "#6b768a"
+  text: "#e6e8ec"
+  muted: "#9aa3b2"
+  accent: "#22d3ee"
+  accent-hover: "#7af0ff"
+  accent-ink: "#08303a"
+  selected-wash: "#0e2a33"
+  ok: "#38c172"
+  ok-text: "#4ade80"
+  ok-wash: "#12301f"
+  warn: "#f6c343"
+  warn-wash: "#2e2614"
+  error: "#ef5350"
+  error-text: "#ff8a80"
+  error-wash: "#3a1618"
+typography:
+  display:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "2.75rem"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  heading:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.25
+  title:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.25
+  lead:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: 1.5
+  body:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  small:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: "0.01em"
+  figures:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 600
+    lineHeight: 1.25
+  total:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 700
+    lineHeight: 1.25
+rounded:
+  sm: "6px"
+  md: "10px"
+  lg: "14px"
+  xl: "20px"
+  pill: "999px"
+spacing:
+  3xs: "2px"
+  2xs: "4px"
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+  2xl: "48px"
+  3xl: "64px"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+    rounded: "{rounded.md}"
+    height: "44px"
+    padding: "0 20px"
+  button-primary-hover:
+    backgroundColor: "{colors.accent-hover}"
+  button-secondary:
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+    height: "44px"
+    padding: "0 18px"
+  pill:
+    textColor: "{colors.text}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+    padding: "0 18px"
+  pill-selected:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+  segment-selected:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+  input:
+    backgroundColor: "{colors.ground}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.sm}"
+    height: "44px"
+  dropzone:
+    backgroundColor: "{colors.sunken}"
+    rounded: "{rounded.lg}"
+  badge-saved:
+    backgroundColor: "{colors.ok-wash}"
+    textColor: "{colors.ok-text}"
+    rounded: "{rounded.pill}"
+---
+
+# Design System: Scalir
+
+The visual system for the image optimiser's two surfaces (the embed on every scalir.org landing
+page, and the full app at app.scalir.org, the desktop app and the self-host image) and for the
+Payload site around the embed (Plan 2). Product truth lives in `PRODUCT.md`; per-surface direction
+contracts in `.impeccable/surfaces/`.
+
+**Sources of truth.** `design/tokens.json` (W3C Design Tokens 2025.10, three tiers) is normative.
+`apps/image-optimiser/scripts/tokens-css.mjs` (`npm run tokens`) generates
+`apps/image-optimiser/src/tool/ui/tokens.css`: `--sc-*` custom properties on `.scalir-tool`, semantic
+and component tiers only, primitives resolved to literal values, component tokens as `var()` of
+semantic ones. Components read `--sc-*` variables and never a literal colour, size or duration.
+The frontmatter above is the same palette in the DESIGN.md format for tools that read it.
+
+Token names in this file are tier-less paths: `text.muted` is `semantic.text.muted` in the JSON and
+`--sc-text-muted` in CSS; `pill.bg-selected` is `component.pill.bg-selected` and
+`--sc-pill-bg-selected`.
+
+## Overview
+
+**Creative North Star: "The statement".** Scalir tells you what happened to your files, in numbers,
+like a well-set bank statement: the recipe in one line, then every file on its own line with
+before, after and saving lined up in columns, and the total under a rule. The dark ground, the cyan
+accent and the gradient mark are the incumbent identity and stay; this system refines them. It does
+not add a new world.
+
+The embed is an Operate surface inside a Persuade page: the landing page around it may persuade
+(Plan 2), the tool itself behaves like a working instrument. The full app is Operate throughout.
+Ambition shows as precision: aligned figures, one shadow, colour that does a job.
+
+**Key Characteristics:**
+
+- Dark, cool ground with three surface steps; structure from 1px hairlines, never nested boxes.
+- Cyan means "act, selected or in progress". Green means "saved". Amber means "soon or careful".
+  Red means "failed". Nothing else is coloured.
+- One family, Atkinson Hyperlegible Next, for words and figures; every figure in tabular numerals.
+- Controls are the standard ones (buttons, pills, segmented control, inputs, range, disclosure),
+  44 px tall, with a 2 px cyan focus ring.
+- Motion only reports state: rows arrive, bars fill, the total counts down. All of it off under
+  reduced motion.
+
+## Colors
+
+Restrained strategy on a tinted dark ground: neutrals carry the surface, one accent carries action,
+and three state colours each own one meaning. The physical scene decides dark: people reach the
+tool from search on laptops and phones, often in the evening, and the incumbent brand is dark; the
+photos they drop read best on a dark neutral surround.
+
+### Primary
+
+- **Scalir Cyan** (`action.primary`, #22d3ee): primary buttons, the selected goal pill and format
+  segment, progress bars that are filling, links, the drop zone's drag-over edge. Text on it is
+  **Accent Ink** (`text.on-action`, #08303a, 7.8:1).
+- **Cyan Hover** (`action.primary-hover`, #7af0ff): hover on cyan fills, link hover, and the focus
+  ring (`border.focus`).
+- **Selected Wash** (`surface.selected`, #0e2a33): the selected queue row and the drop zone while
+  files are dragged over it.
+
+### Secondary
+
+- **Saved Green**: `state.done` (#38c172) fills finished bars and the "0 bytes uploaded" dot;
+  `text.ok` (#4ade80) sets saved figures and percentages; `surface.ok` (#12301f) is the saved badge
+  ground.
+
+### Tertiary
+
+- **Amber** (`state.warn`, #f6c343): the "Soon" tag and warning icons only. Warning notices sit on
+  `surface.warn` (#2e2614) with primary text.
+- **Red** (`state.error`, #ef5350) for error icons, the invalid input border and the one
+  destructive button ("Clear the queue" in its confirmation dialog: `state.error` ground with
+  `text.on-warn`, hovered to `text.error`); error text is `text.error` (#ff8a80) because the
+  incumbent red is too dark for text on raised surfaces.
+
+### Neutral
+
+- **Ground** `surface.ground` #0f1115: the landing page and the full app's centre pane.
+- **Sunken** `surface.sunken` #13161c: the embed's bands, the drop zone, the full app's side panes
+  and top bar.
+- **Panel** `surface.panel` #181b22: the embed panel.
+- **Hover** `surface.hover` #1c2029 and **Raised** `surface.raised` #1f2430: hover, pending badges,
+  chips.
+- **Hairline** `border.subtle` #2a2f3a: decorative dividers between bands, rows and panes. Never the
+  edge of a control.
+- **Control edge** `border.control` #6b768a: the boundary of every input, secondary button, pill,
+  segmented control and the drop zone (3:1 or better on every surface).
+- **Text** `text.primary` #e6e8ec and **Muted** `text.muted` #9aa3b2 (6.1:1 or better everywhere).
+- **Disabled** `text.disabled` #6b768a: disabled controls only, exempt from contrast.
+
+### Named Rules
+
+**The One Job Rule.** Each colour owns one meaning: cyan acts and selects, green has saved, amber
+warns, red failed. A colour never decorates. If a new element wants colour, it must be one of those
+four states.
+
+**The Mark Rule.** The cyan-to-green gradient exists only inside the Scalir mark
+(`apps/image-optimiser/public/pwa-192.png` and its siblings). No gradient text, gradient buttons or
+gradient backgrounds.
+
+**The Hairline Rule.** Lines that separate (`border.subtle`) are decorative and may be faint. Lines
+that bound something you can press or type into use `border.control` and meet 3:1.
+
+### Contrast pairs
+
+Checked by `apps/image-optimiser/test/tokens.test.ts`, which reads the table between the markers
+below and computes each ratio from `design/tokens.json`.
+
+**Format** (keep it parseable): one Markdown table between `<!-- contrast-pairs:start -->` and
+`<!-- contrast-pairs:end -->`; columns Foreground, Background, Kind, Use; the first two cells are
+tier-less token paths in backticks (semantic, else component; both must be opaque colours); Kind is
+`text` (4.5:1), `large text` (3:1, 24 px and up, or 18.66 px bold and up) or `boundary` (3:1, control
+edges, focus rings and state graphics). Every semantic `text.*` colour except `text.disabled` must
+appear as a foreground at least once. Add a row whenever a new foreground and background meet.
+
+<!-- contrast-pairs:start -->
+| Foreground | Background | Kind | Use |
+|---|---|---|---|
+| `text.primary` | `surface.ground` | text | Page and centre pane text |
+| `text.primary` | `surface.sunken` | text | Bands, drop zone, side panes |
+| `text.primary` | `surface.panel` | text | The embed panel |
+| `text.primary` | `surface.raised` | text | Chips, pending badges |
+| `text.primary` | `surface.hover` | text | Hovered rows and controls |
+| `text.primary` | `surface.selected` | text | Selected queue row, drag-over drop zone |
+| `text.primary` | `surface.warn` | text | Warning notice |
+| `text.primary` | `surface.error` | text | Error notice |
+| `text.muted` | `surface.ground` | text | Secondary text on the page |
+| `text.muted` | `surface.sunken` | text | Recipe line, summaries, format list |
+| `text.muted` | `surface.panel` | text | Before figures, status line |
+| `text.muted` | `surface.raised` | text | Pending badge |
+| `text.muted` | `surface.hover` | text | Summaries on hovered rows |
+| `text.muted` | `surface.selected` | text | Before figure in a selected row |
+| `text.on-action` | `action.primary` | text | Primary button, selected pill and segment |
+| `text.on-action` | `action.primary-hover` | text | The same, hovered |
+| `text.on-warn` | `state.warn` | text | The Soon tag |
+| `text.on-warn` | `state.error` | text | Clear the queue, the destructive button in its dialog |
+| `text.on-warn` | `text.error` | text | The same, hovered |
+| `text.link` | `surface.ground` | text | Links on the page |
+| `text.link` | `surface.panel` | text | Fine-tune, Open full app |
+| `text.link` | `surface.sunken` | text | Add files, quiet actions in bands |
+| `text.link-hover` | `surface.panel` | text | Hovered link |
+| `text.ok` | `surface.ground` | text | Saved figure in the compare pane |
+| `text.ok` | `surface.sunken` | text | Saved figure in the queue |
+| `text.ok` | `surface.panel` | text | Saved figure in the ledger |
+| `text.ok` | `surface.ok` | text | Saved badge |
+| `text.ok` | `surface.selected` | text | Saved figure in a selected row |
+| `text.warn` | `surface.panel` | text | Warning words in the ledger |
+| `text.warn` | `surface.warn` | text | Warning notice heading |
+| `text.error` | `surface.panel` | text | Error row in the ledger |
+| `text.error` | `surface.sunken` | text | Field error under a fine-tune input |
+| `text.error` | `surface.error` | text | Error notice heading |
+| `text.error` | `surface.raised` | text | Error inside a chip |
+| `badge.pending.text` | `badge.pending.bg` | text | Waiting and working badges |
+| `badge.soon.text` | `badge.soon.bg` | text | Soon tag |
+| `compare.label-text` | `compare.label-bg` | text | Original label on the image |
+| `compare.label-after` | `compare.label-bg` | text | Output label on the image |
+| `input.text` | `input.bg` | text | Typed values |
+| `ledger.before` | `panel.bg` | text | Before column |
+| `ledger.after` | `panel.bg` | text | After column |
+| `border.control` | `surface.ground` | boundary | Inputs on the page and centre pane |
+| `border.control` | `surface.sunken` | boundary | Controls in bands and side panes |
+| `border.control` | `surface.panel` | boundary | Controls on the embed panel |
+| `border.control` | `surface.hover` | boundary | Hovered secondary button |
+| `border.focus` | `surface.ground` | boundary | Focus ring |
+| `border.focus` | `surface.sunken` | boundary | Focus ring |
+| `border.focus` | `surface.panel` | boundary | Focus ring |
+| `border.selected` | `surface.sunken` | boundary | Selected queue row edge |
+| `action.primary` | `surface.panel` | boundary | Selected pill and segment fill edge |
+| `action.primary` | `surface.sunken` | boundary | Selected segment in a band |
+| `dropzone.border-active` | `dropzone.bg-active` | boundary | Drop zone while dragging |
+| `progress.fill` | `progress.track` | boundary | Bar while working |
+| `progress.fill-done` | `progress.track` | boundary | Bar when done |
+| `border.error` | `surface.sunken` | boundary | Invalid input edge |
+<!-- contrast-pairs:end -->
+
+## Typography
+
+**One family:** Atkinson Hyperlegible Next (Braille Institute, SIL OFL 1.1), variable 200 to 800,
+for text, controls, figures and display. Self-hosted from `design/fonts/` (latin subset, 34 KB woff2,
+licence in `design/fonts/OFL.txt`).
+
+**Why this face** (impeccable `typeset`, Operate register). Scalir's content is file names and
+numbers: `IMG_1101.HEIC`, `0.5 MB`, `1000 × 667`. Atkinson was drawn so that I, l and 1, O and 0,
+rn and m cannot be confused; that is the job here, and it carries the product's accessibility
+principle in the letterforms rather than in a claim. Its open, slightly wide forms hold up as light
+text on a dark ground, and at 800 it has enough character for the landing page's headline without a
+display face. Inter was rejected as the AI default (Shad Digital Wave 4 rules); Plex, DM Sans and
+Space Grotesk as training-data defaults.
+
+**Why one family, not a pairing.** The brief asked for a pairing, and the first direction paired
+Next with Atkinson Hyperlegible Mono for every figure. Rendered, the Mono's slashed zeros and wide
+set made the totals read as a terminal (a costume, in impeccable's terms), and Next turned out to
+carry true tabular figures (`font-variant-numeric: tabular-nums`: every digit the same advance), so
+columns align without a second voice. typeset's rule decided it: no second family without a role
+only it can perform. The pairing is therefore one family in two registers: proportional text, and
+tabular figures at one weight step up. Plan 2 may add a display face for the site if Shad wants one
+(see PRODUCT.md, "Decisions": Atkinson Hyperlegible Next approved by Shad on 2026-12-09, a display
+face for the site left open).
+
+**Loading.** `@font-face` with `font-display: swap`, `font-weight: 200 800` and the latin
+`unicode-range`. Preload the file only where the tool is above the fold. Declare an
+`Atkinson Next Fallback` face on a local system sans with `size-adjust`, `ascent-override` and
+`descent-override` computed once from the font's metrics, so the swap does not move the drop zone.
+One 34 KB file is the whole type budget.
+
+### Hierarchy
+
+| Role | Token | Size | Weight | Line height | Use |
+|---|---|---|---|---|---|
+| Display | `font.size.display` | 44 px (2.75rem), 32 px under 600 px | 800 | 1.1, tracking -0.02em | Landing h1 only (Plan 2). Never inside the tool. |
+| Heading | `font.size.heading` | 24 px (1.5rem) | 700 | 1.25 | Drop zone heading, landing h2 |
+| Title | `font.size.title` | 20 px (1.25rem) | 700 | 1.25 | The two dialog titles: the embed's compare dialog (`ui/Compare.svelte`) and "Clear the queue?" (`full/QueuePane.svelte`) |
+| Lead | `font.size.lead` | 18 px (1.125rem) | 600 | 1.5 | "What are these images for?", landing lead (400) |
+| Body | `font.size.body` | 16 px (1rem) | 400; 600 for names and labels | 1.5 | Everything read, every control |
+| Small | `font.size.small` | 14 px (0.875rem) | 400 to 600 | 1.45, tracking 0.01em | Metadata, badges, the format list, summaries. Never prose. |
+| Figures | `font.family.text` with `tabular-nums` | 16 or 14 px | 600 | 1.25 | Sizes, dimensions, percentages, numeric inputs |
+| Total | `font.size.total` | 32 px (2rem) | 700, `tabular-nums` | 1.25 | The running total |
+
+**Documented exception: pane titles.** The full app's pane titles (Queue, Settings, the selected
+file's name) are Body at 700 (16 px), not Title. Rank comes from the 48 px header band
+(`size.pane-header`) and its rule, as in the approved comps, not from size.
+
+Ratio about 1.125 to 1.25 between steps, fixed rem sizes inside the tool (no fluid type). Prose on
+the landing page sits at 16 to 18 px, 50 to 75 characters a line (`max-width: 65ch`).
+`font-variant-numeric: tabular-nums` on any figure set in Next. `text-wrap: balance` on headings,
+`pretty` on prose.
+
+### Named Rules
+
+**The Figure Rule.** Every number a visitor compares (bytes, pixels, percentages, counts in the
+total) is set with `font-variant-numeric: tabular-nums` at semibold, so columns align and totals
+change without the line jumping. Units ("MB", "px") stay in the same run at the same weight.
+
+**The 16 px Floor.** Anything a visitor reads to act is at least 16 px. 14 px is for metadata that
+repeats something already said.
+
+## Layout
+
+**Spacing scale** (4 px base): `space.3xs` 2, `space.2xs` 4, `space.xs` 8, `space.sm` 12, `space.md`
+16, `space.lg` 24, `space.xl` 32, `space.2xl` 48, `space.3xl` 64 px. Tight inside groups (8 to 12),
+generous between them (24 to 32), more above a heading than below it.
+
+### The embed
+
+`.scalir-tool` is a size container (`container-type: inline-size`): it adapts to the section it is
+placed in, not the viewport. Max width 1080 px, centred by the page.
+
+- **Wide (860 px and up):** bands padded `space.lg` 24 px. Pills in one row. Footer band: Save as
+  and Fine-tune left, "0 bytes uploaded" and Open full app right. Ledger as five columns: thumbnail
+  and name, Before, After, Saved, actions.
+- **Medium (560 to 859 px):** pills wrap if they must; the footer band wraps its right group below.
+  Ledger columns File, Before, After; the saving moves under the After figure ("77% smaller", small,
+  green) and Compare and Download become 44 px icon buttons with accessible names.
+- **Compact (under 560 px):** bands padded `space.md` 16 px. Pills wrap; the segmented control
+  scrolls horizontally inside its own frame if it must (it fits at 343 px). Ledger rows become two
+  lines: thumbnail and name across the full width, then "1.77 MB to 418 KB, 77% smaller" with the
+  two 44 px icon buttons at its right. The column header row is hidden. Download all (ZIP) is full
+  width.
+
+Order in every state: goal band, body (drop zone or results), footer band, fine-tune (when open).
+The tool never renders an `h1`; the page owns it.
+
+### The full app
+
+Viewport-based, the app owns the window.
+
+- **Three panes (1120 px and up):** top bar `size.bar` 56 px; queue 320 px left, compare fluid
+  centre, settings 360 px right. All three pane headers are `size.pane-header` 48 px tall so their
+  rules align. Panes scroll independently below the top bar.
+- **Two columns (720 to 1119 px):** queue 280 px left, compare right; settings drop below both,
+  full width. The top bar drops the "app.scalir.org" label and wraps totals to a second line.
+- **Stacked (under 720 px):** top bar (mark, totals line, then Donate, Save all to folder and
+  Download all sharing the width), then queue, compare and settings in that order, each full width.
+  The actions keep their order; where all three do not fit on one line (375 px), Donate and Save
+  all to folder share the first line and Download all takes the full width under them.
+
+## Elevation & Depth
+
+Depth is mostly tonal: ground, sunken, panel, raised, each a step lighter. Hairlines separate.
+
+- `shadow.raised`: `0 24px 64px -16px rgba(0,0,0,.55)`. The embed panel lifting off the landing
+  page. The only shadow at rest anywhere.
+- `shadow.overlay`: `0 8px 24px rgba(0,0,0,.45)`. The compare handle, the compare dialog and the
+  "Clear the queue?" dialog.
+
+### Named Rules
+
+**The One Shadow Rule.** One resting shadow per page, on the embed panel. Rows, pills, panes and
+cards are flat; hairlines and tone do the separating. No glow, no coloured shadow, no glass.
+
+## Shapes
+
+Gently rounded, consistent by size: `radius.sm` 6 px (inputs, thumbnails, segment insets),
+`radius.md` 10 px (buttons, segmented control, notices), `radius.lg` 14 px (drop zone, compare frame),
+`radius.xl` 20 px (the embed panel), `radius.pill` (goal pills, badges, tags). Nested radii step down
+so inner corners sit concentric with outer ones.
+
+## Components
+
+Every interactive component has default, hover, focus-visible, active, disabled, loading and error
+states. Measurements below are tokens; build from them, never from the numbers.
+
+### Goal pills
+
+The question "What are these images for?" (lead, 600) then five pills in a `role="group"` with
+`aria-label="What are these images for?"`: Website, Email, Social, Smallest, Best quality. Each is a
+`button` with `aria-pressed`. Height `pill.height` (44 px), radius pill, 1px `pill.border`, body
+600. Selected: `pill.bg-selected` fill and `pill.text-selected` text, border the same cyan. Hover:
+`pill.bg-hover`. Under the pills, the recipe line in `text.muted`: the goal name in
+`text.primary` 600, then `describeSettings` ("Up to 1000 px, under 0.5 MB each, saved as WebP.").
+The recipe line re-renders after every change, including fine-tune edits.
+
+### Format segmented control
+
+"Save as" label (small, muted) then one bordered group (`role="group"`, `aria-label="Save as"`) of
+five `aria-pressed` buttons: Auto, JPG, PNG, WebP, AVIF. Height `segmented.height` 44 px, radius md
+on the group, 1px `segmented.border` dividers between segments. Selected segment:
+`segmented.bg-selected` with `segmented.text-selected`. Segments are at least 48 px wide.
+
+### Drop zone
+
+In the body of the idle embed: `dropzone.bg` with a 1px dashed `dropzone.border`, radius lg,
+vertical padding `space.2xl`. Centred: upload icon (24 px stroke icon, cyan), "Drop images anywhere on
+this page" (heading), "They start shrinking the moment they land." (body, muted), then Choose files
+(primary, `size.control-lg` 48 px), Choose folder… where supported, and Try with sample photos
+(secondary), then the accepted formats (small, muted). Dragging files
+anywhere over the page: `dropzone.bg-active`, solid `dropzone.border-active`, heading changes to "Drop
+to start". The zone is a real `label`/`input type=file` pair, usable from the server-rendered HTML.
+
+### Result rows with progress (the ledger)
+
+Results replace the drop zone. A header row in small muted text (File, Before, After, Saved), then
+one row per file in queue order, separated by `ledger.rule` hairlines. No boxes around rows.
+
+- Thumbnail 48 x 36 px, radius `ledger.thumb-radius`, `object-fit: cover` (real image, decoded
+  preview).
+- Name: output name in body 600 (`scaled_lake-autumn.webp`), ellipsis on overflow, original name
+  below in small muted.
+- Before in figures `ledger.before`; After in figures `ledger.after` once done. Under the name,
+  the original name and dimensions ("lake-autumn.jpg, 3600 × 2400 to 1000 × 667") in small muted.
+- Progress: a 4 px bar (`progress.height`) under the After and Saved cells, `progress.fill` while
+  working, settling to `progress.fill-done` over `duration.slow`, then fading out; the row keeps a
+  hairline.
+- Badge: Waiting / Working (`badge.pending`), then "77% smaller" (`badge.ok`). A file that failed
+  shows the reason in `text.error` and how to fix it ("Could not read this HEIC. Try exporting it as
+  JPG.").
+- Actions: Compare and Download, secondary small buttons with text labels on wide containers: 44 px
+  by default, 36 px only under `(pointer: fine)`. On medium and compact containers they are 44 px
+  icon buttons with accessible names.
+- Loading: before a file is decoded the row renders at final height with a sunken thumbnail and a
+  0% bar. No spinner.
+
+### Totals
+
+Above the ledger, left: the status line (small, muted: "4 images done, 74% smaller in total" or
+"Working on 3 of 4, on your device") and the total at `font.size.total`, 700, tabular: "3.24 MB to 0.85 MB",
+"to" in body muted, the after figure in `text.ok`. Right: Add more (secondary) and Download all (ZIP)
+(primary), Save all to folder where supported. Under the last row, a total line under a
+`ledger.total-rule` rule repeats Before, After and Saved in figures at 700. The after figure counts down to
+its new value over `duration.count` with `easing.out` each time a file lands; it is an `aria-live`
+polite region announcing the final total only.
+
+### Fine-tune sentences with inline inputs
+
+Opened by the Fine-tune disclosure (quiet link button, `aria-expanded`, "Fine-tune" / "Hide
+fine-tune"). Four sentences, body size, each a `label` wrapping its input so the sentence is the
+label: "Fit within [1000] px on the longest side", "Keep each file under [0.5] MB", "Never let quality
+drop below [Good | Better | Best]" (a small segmented control, 36 px on fine pointers, 44 px on
+coarse), "Start file names with [scaled_], for example scaled_my-photo.webp". Inputs: `input.bg`,
+1px `input.border`, radius sm, height 44 px, tabular figures for numbers, right-aligned, width fitted to the value (6ch to 8ch).
+Invalid: `input.border-error` and a line under the sentence in `text.error` saying what to type; the
+last valid value stays in use.
+
+### Full app top bar
+
+`topbar.bg`, 56 px, hairline under it. Left: the mark (24 px) and "Scalir" (body 700) as one link
+"Back to scalir.org", then "app.scalir.org" in small muted, then the tool switch: a segmented control
+with Images (pressed) and "PDFs" with a `badge.soon` "Soon" tag (disabled, `aria-disabled`). Centre:
+totals, "4 images, 3.24 MB to 0.85 MB, 0 bytes uploaded", figures tabular, updating in place with no
+reflow (fixed-width figure slots). Right, in this order: **Donate** (secondary button with a 16 px
+heart icon in `text.primary`, opens PayPal in a new tab, `rel="noreferrer"`), **Save all to
+folder** (secondary button with the folder icon, only where the browser can write to a folder,
+`data-track="save-folder"`; off until there are finished files and nothing is running) and
+**Download all (ZIP)** (primary). Not sticky over content: panes scroll beneath it, so focus is
+never covered.
+
+### Queue pane
+
+`pane.bg`, header "Queue" (pane title, body 700) with the count in muted figures, then "Add files"
+and "Clear" side by side (both quiet; Clear's accessible name is "Clear the queue", and it is off,
+in `text.disabled`, while the queue is empty). Clear asks first in the "Clear the queue?" dialog
+(below); there is no undo afterwards. Rows are buttons in a roving-tabindex list (`aria-current` marks the selected one):
+48 x 36 thumbnail, name (body 600, ellipsis), then a two-cell line in small text: the figures
+("1.77 MB to 418 KB", muted, tabular) left and the saving in a right-aligned tabular column, "45%" in
+`text.ok` with " smaller" visually hidden for screen readers. Word states ("Waiting", "Working" as a
+pending badge; "Already small, kept as is"; errors) take the full line under the figures. Hover `queue.item.bg-hover`;
+selected `queue.item.bg-selected` with a 1px `queue.item.border-selected` edge. A working row carries
+the 4 px progress bar along its bottom. The pane ends with "Drop more images anywhere" in a dashed
+`border.control` box, and Stop under it while a run is going. Save all to folder lives in the top
+bar.
+
+### Clear the queue dialog (full app)
+
+Clear in the queue header opens a native `dialog` with `showModal()`, the second modal in the
+system (Shad's call, 2026-12-10): clearing drops every result, and a confirmation replaces the
+earlier inline "Queue cleared. Undo" notice. Panel ground, `panel.radius`, `shadow.overlay`,
+backdrop `surface.ground` at 85%, 448 px wide at most, `space.lg` padding (`space.md` under
+560 px). Title "Clear the queue?" (Title, 20 px, 700), then in `text.muted`: "This removes all N
+images and their results. Your original files aren't affected." (for one image: "This removes 1
+image and its result. Your original file isn't affected."). Actions, right-aligned (sharing the
+width under 560 px): **Cancel** (secondary, focused when the dialog opens) and **Clear the queue**
+(the destructive button: `state.error` ground, `text.on-warn` text, `text.error` on hover).
+Cancel, Escape and a press on the backdrop leave the queue as it is and put focus back on Clear;
+confirming empties the queue and puts focus on Add files, since Clear is then off.
+
+### Before/after compare with divider
+
+Centre pane on `surface.ground`. Frame radius `compare.frame-radius`, image `object-fit: contain`
+over a checkerboard of `media.checker-a` and `media.checker-b` (transparent PNGs; the same
+12 px checkerboard sits behind transparent thumbnails). The checkerboard is the one repeating
+pattern allowed: it means "transparent", it is never decoration. The original on
+the left of the divider, the output on the right. Divider: 2px `compare.divider` line with a 40 px
+round handle (`compare.handle`, chevrons in `compare.handle-icon`, `shadow.overlay`). The handle is
+the control, with nothing under the frame: `role="slider"`, "Before and after divider", values 0 to
+100 with `aria-valuetext` "Showing 50% original". It takes focus (the 2px `focus.ring` with its
+`focus.offset`), and Left and Right or Down and Up move it by 5, Page Down and Page Up by 10, Home
+and End to 0 and 100. Its target reaches 44 px (`size.control-md`) around the 40 px circle. At the
+far ends the handle stops short of the frame's edge so it and its ring are never clipped; the line
+still goes all the way. Dragging the handle grabs it where it is. A press anywhere else on the
+picture (or a tap, on touch) moves the divider there, so one pointer never has to drag (WCAG
+2.5.7). The frame keeps `touch-action: pan-y`: a sideways drag moves the divider, a vertical swipe
+scrolls the page. Labels on the image: "Original, 1.77 MB" in
+`compare.label-text` and "WebP, 418 KB" in `compare.label-after`, both on `compare.label-bg` chips,
+radius sm. Below: a facts row (Dimensions, File size, Quality used, This image only: Adjust quality)
+separated by hairlines, not boxed.
+
+In the full app the pane header holds the selected file's name (the pane title, body 700, ellipsis),
+"N of M" in small muted figures and a quiet Download button (44 px). "Adjust quality" in the facts
+row is a quiet disclosure that opens the per-image quality controls and "Use this quality".
+
+### Compare dialog (embed)
+
+In the embed, Compare on a ledger row opens a native `dialog` opened with `showModal()` (the page
+behind is inert, focus cannot leave it, Escape and the backdrop close it). It is one of the two
+modals in the system (the other is the full app's "Clear the queue?" confirmation), because the
+embed has no pane to show a large before and after in. Panel ground, `radius.xl`
+(`panel.radius`), `shadow.overlay`, backdrop `surface.ground` at 85%. Head: "Compare" plus the output
+name as the Title (20 px, 700, ellipsis) and a 44 px close button. Then the compare frame, a three-cell
+facts row (Original, Optimised, Format) separated by hairlines, the quality control, and actions: Use
+this quality (primary), Reset and Close (secondary).
+
+### Settings groups
+
+`pane.bg`. Each group is a disclosure: a full-width `button` with `aria-expanded`, the group name
+(body 700, `settings.group.title`) and, when closed, its current value as a sentence
+(`settings.group.summary`, small): "Up to 1000 px, under 0.5 MB", "WebP, never below Good",
+"scaled_lake-autumn.webp", "2 saved". A chevron rotates over `duration.fast`. Groups are separated
+by `settings.group.rule`. "What they are for" (the goal pills) is open by default; Size, Format and
+quality, File names and My presets fold. Inside, controls use the same pills, segmented controls,
+sentences and checkboxes as the embed (checkbox 20 px with a 44 px label target).
+
+### Notices
+
+Inline, never modal: `notice.warn` or `notice.error` ground, radius md, 20 px icon in
+`notice.*.icon`, text says what happened and what to do ("1 non-image file ignored."; "Your files
+stay here. Add them again in the full app.").
+
+### Focus and targets
+
+- **Focus:** every interactive element shows `:focus-visible` as a 2px `focus.ring` outline with a
+  2px `focus.offset`, following the element's radius. Never removed, never replaced by colour alone.
+  Nothing sticky may cover a focused element (WCAG 2.4.11); the full app's top bar is not sticky
+  over scrolling panes, and the landing page's sticky nav (Plan 2) must use `scroll-padding-top`.
+- **Targets:** main controls (pills, segments, buttons, inputs, the drop zone action) are
+  `size.control-md` 44 px or more. Dense controls may be `size.control-sm` 36 px on
+  `(pointer: fine)` only: ledger Compare and Download, small buttons, notice links, the compact goal
+  pills and resize-by pills, the quality segments in Fine-tune and settings, and the top bar's tool
+  switch (34 px plus its 1 px borders). Every one of them is 44 px on touch. The compare handle is
+  drawn at 40 px with a 44 px target everywhere. Nothing is smaller than `size.target-min` 24 px, with spacing so 24 px
+  circles do not overlap.
+- **Names:** every input has a label (the sentence or a visible label); every icon-only button and
+  link has an accessible name.
+- **Browser surfaces:** `::selection` in `surface.selected` with `text.primary`; `accent-color`
+  cyan on checkboxes and range; `caret-color` cyan; thin scrollbars in `border.subtle` on
+  `surface.sunken`.
+
+### Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `duration.instant` | 80 ms | Hover colour |
+| `duration.fast` | 150 ms | Press, toggles, chevrons, focus |
+| `duration.base` | 220 ms | A row arriving (6 px rise and fade), a fold opening |
+| `duration.slow` | 400 ms | A bar settling from progress to done |
+| `duration.count` | 700 ms | The total counting down |
+| `easing.out` | cubic-bezier(0.16, 1, 0.3, 1) | Arrivals and counts |
+| `easing.standard` | cubic-bezier(0.2, 0, 0, 1) | State changes |
+
+Motion reports state and nothing else: no entrance choreography on load, no hover lifts, no
+parallax. Bars animate `transform: scaleX`, not width.
+
+**The Reduced Motion Rule.** Every transition and animation reads its time from a `--sc-duration-*`
+variable. Under `@media (prefers-reduced-motion: reduce)` the generated `tokens.css` sets every
+`--sc-duration-*` to `0ms`, so the whole tool goes still at once: rows appear, bars jump, the total
+shows its final value. No component may hard-code a duration.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** read every colour, size and duration from `--sc-*` variables; run `npm run tokens` after
+  editing `design/tokens.json`.
+- **Do** show real numbers: before, after, percentage, dimensions, from the engine.
+- **Do** use the real sample photos (`apps/image-optimiser/public/samples/`) wherever an image is
+  shown in docs, screenshots and empty states.
+- **Do** keep the core controls (goal, format, drop) first and everything else behind Fine-tune or
+  in the full app.
+- **Do** write copy in British English, sentence case, no em dashes, in the visitor's words.
+- **Do** prefix every class `sc-`; the old site's global classes (`.section`, `.card`, `.wrap`,
+  `.cta`, `.grid`) are off limits.
+
+### Don't:
+
+- **Don't** use gradients anywhere but the mark, or gradient text, glass, glow or coloured shadows.
+- **Don't** box rows in cards or nest cards; separate with hairlines.
+- **Don't** use a spinner for loading; render rows at their final size.
+- **Don't** use colour as decoration; each colour is a state.
+- **Don't** use Inter or another default face, or a monospace for figures; tabular numerals do
+  that job.
+- **Don't** put an eyebrow label above a heading or number sections 01 / 02 / 03.
+- **Don't** open a modal for anything the tool does except the embed's compare dialog and the full
+  app's "Clear the queue?" confirmation (added at Shad's request, 2026-12-10); notices and
+  disclosures are inline.
