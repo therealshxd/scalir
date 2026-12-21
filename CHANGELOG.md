@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   app).
 
 ### Changed
+- **"Launch full app" is a proper button** in the landing pages' tool, in place of a text link.
 - **The "0 bytes uploaded" line is gone.** The privacy promise stays in the drop zone.
 - **A new look, shared with Shad Digital**: violet on near-black, Manrope headings and Inter text,
   both self-hosted. Scalir keeps its name and mark.

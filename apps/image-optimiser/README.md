@@ -26,7 +26,7 @@ src/tool/              the new tool (embed and full app)
                        compare frame, icons), plus tokens.css (generated) and tool.css
   full/                full-app panes (TopBar, QueuePane, ComparePane, CompareView, SettingsPane …)
   start.ts             start settings from the URL or the page, FULL_APP_URL, HANDOVER_ORIGINS
-  fullapp.ts           "Open full app" from the embed (plain link, or the handover with files)
+  fullapp.ts           "Launch full app" from the embed (plain link, or the handover with files)
   handover.ts          the tab-to-tab handover protocol (postMessage, origin checks)
   presets.ts           preset validation (storage is shared with older builds)
   files.ts drop.svelte.ts notice.svelte.ts samples.ts   files in and out, page-wide drop, notices, samples
@@ -105,7 +105,7 @@ const handle = mount(document.getElementById('tool'), {
   format: 'jpeg',         // 'auto' | 'jpeg' | 'png' | 'webp' | 'avif'; default: the goal's format
   settings: { maxDim: 100000, maxMB: 10, qualityFloor: 50 }, // page presets, each optional; maxDim 100000 means full size; null or invalid values are ignored; any that differs from the goal's clears the goal
   persist: false,         // true only on the home page: load and save settings and presets; default false
-  showFullApp: true,      // show "Open full app"; default true
+  showFullApp: true,      // show "Launch full app"; default true
   anchor: 'tool',         // the root element's id, for in-page links; default 'tool'
   initialFiles: [],       // File[] dropped on the shell before the bundle loaded; they run at once
   track: (event, data) => {}, // analytics callback; default none; if it throws, the tool carries on
@@ -174,9 +174,9 @@ so `connect-src` never needs another origin.
 - The app build ships its own `robots.txt` (crawling allowed, no Sitemap line, because the app is
   `noindex`) and none of the old landing site's `sitemap.xml`, `llms.txt` or `img/` (`vite.config.app.ts`).
 
-## The handover ("Open full app" with files)
+## The handover ("Launch full app" with files)
 
-With no files, "Open full app" is a plain link with `?goal=…&format=…`. With files:
+With no files, "Launch full app" is a plain link with `?goal=…&format=…`. With files:
 
 1. The embed opens `FULL_APP_URL?goal=…&format=…&handover=1&from=<the page's origin>` in a new tab
    (not `noopener`: the app needs `window.opener`).
@@ -195,7 +195,7 @@ Build-time settings (Vite env, set when building):
 
 | Variable | Used by | Default |
 |---|---|---|
-| `VITE_FULL_APP_URL` | the embed: where "Open full app" goes | `https://app.scalir.org/` |
+| `VITE_FULL_APP_URL` | the embed: where "Launch full app" goes | `https://app.scalir.org/` |
 | `VITE_SIGNUP_URL` | the sign-up link in the converted tally's second sentence; empty (default) leaves the sentence out of the bundle | empty |
 | `VITE_HANDOVER_ORIGINS` | the full app: comma-separated origins allowed to hand files over | `https://scalir.org,https://staging.scalir.org` |
 | `EMBED_BASE` | `build:embed`: the bundle's base path | `/apps/image-optimiser/` |

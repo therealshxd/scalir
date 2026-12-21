@@ -1,4 +1,4 @@
-// "Open full app" with files: the embed (on the site, http://localhost:4401) opens the full app
+// "Launch full app" with files: the embed (on the site, http://localhost:4401) opens the full app
 // (http://127.0.0.1:4402) in a new tab and hands it the original files, the settings and the
 // visitor's own presets by postMessage, tab to tab. test:e2e builds the embed pointing at that
 // full app, and the full app accepting handovers from http://localhost:4401 only.
@@ -83,7 +83,7 @@ describe('handover to the full app', () => {
     await page.getByLabel('Start file names with').fill('shop-');
     await addTwo(page);
 
-    const link = page.getByRole('link', { name: 'Open full app' });
+    const link = page.getByRole('link', { name: 'Launch full app' });
     const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
     await popup.locator('.sc-app').waitFor({ timeout: 10_000 });
 
@@ -142,7 +142,7 @@ describe('handover to the full app', () => {
     const tabs: Page[] = [];
     context.on('page', (p) => { if (p !== page) tabs.push(p); });
 
-    const link = page.getByRole('link', { name: 'Open full app' });
+    const link = page.getByRole('link', { name: 'Launch full app' });
     await link.click();
     expect(await opens()).toBe(1);
     expect(await link.getAttribute('aria-disabled')).toBe('true');
@@ -229,7 +229,7 @@ describe('handover to the full app', () => {
     const page = await openEmbed(context, (p) => p.addInitScript(() => { window.open = () => null; }));
     await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
     await addTwo(page);
-    await page.getByRole('link', { name: 'Open full app' }).click();
+    await page.getByRole('link', { name: 'Launch full app' }).click();
 
     const notice = page.locator('.scalir-tool .sc-notice');
     await expect.poll(() => notice.innerText()).toContain(FALLBACK);
@@ -255,7 +255,7 @@ describe('handover to the full app', () => {
 
     const [popup] = await Promise.all([
       page.waitForEvent('popup'),
-      page.getByRole('link', { name: 'Open full app' }).click(),
+      page.getByRole('link', { name: 'Launch full app' }).click(),
     ]);
     await popup.waitForLoadState();
     expect(new URL(popup.url()).searchParams.get('from')).toBe(SITE);

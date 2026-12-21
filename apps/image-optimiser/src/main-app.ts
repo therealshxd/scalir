@@ -24,7 +24,7 @@ const session = createSession({
 });
 
 /**
- * The with-files handover from a landing page ("Open full app" with files opens
+ * The with-files handover from a landing page ("Launch full app" with files opens
  * `?handover=1&from=<origin>`). Only an origin in HANDOVER_ORIGINS is answered: the app tells
  * that origin it is ready (via window.opener), then takes one handover message whose origin is
  * `from` and whose source is the opener (handover.ts), and imports its files, settings and presets.
