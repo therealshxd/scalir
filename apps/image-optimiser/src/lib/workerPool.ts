@@ -5,6 +5,16 @@
 // with a fake worker — no real Worker or WASM needed.
 import type { WorkerRequest, WorkerResponse } from './optimise.worker';
 import type { OptimiseResult } from '../core/types';
+import { detectFormat } from '../core/rules';
+import { megapixels } from '../core/dimensions';
+
+// An image this big takes hundreds of megabytes to decode: only one such image is decoded at a time.
+export const BIG_MEGAPIXELS = 40;
+
+function isBig(job: { name: string; bytes: Uint8Array }): boolean {
+  const fmt = detectFormat(job.name, job.bytes);
+  return !!fmt && megapixels(fmt, job.bytes) > BIG_MEGAPIXELS;
+}
 
 /** Minimal structural type satisfied by both the DOM `Worker` and the test fake. */
 export interface WorkerLike {
@@ -30,7 +40,7 @@ export function createOptimiseWorker(): WorkerLike {
 
 export type PoolJob = Omit<WorkerRequest, 'id'>; // { name, bytes, opts, mode? }
 
-type Task = { job: PoolJob; resolve: (r: OptimiseResult | null) => void };
+type Task = { job: PoolJob; big?: boolean; resolve: (r: OptimiseResult | null) => void };
 
 type Active = {
   id: number;
@@ -61,7 +71,7 @@ export class WorkerPool {
   submit(job: PoolJob): Promise<OptimiseResult | null> {
     return new Promise((resolve) => {
       if (this.stopped) { resolve(null); return; }
-      this.waiting.push({ job, resolve });
+      this.waiting.push({ job, big: isBig(job), resolve });
       this.pump();
     });
   }
@@ -85,8 +95,12 @@ export class WorkerPool {
 
   private pump(): void {
     while (!this.stopped && this.idle.length && this.waiting.length) {
+      // Skip a big image while another is being decoded; smaller ones behind it can go ahead.
+      const bigBusy = [...this.active.values()].some((a) => a.task.big);
+      const at = this.waiting.findIndex((t) => !(t.big && bigBusy));
+      if (at < 0) return;
       const w = this.idle.shift()!;
-      const task = this.waiting.shift()!;
+      const [task] = this.waiting.splice(at, 1);
       this.dispatch(w, task);
     }
   }

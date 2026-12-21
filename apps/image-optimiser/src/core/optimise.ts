@@ -3,6 +3,8 @@ import { DEFAULT_OPTIONS } from './types';
 import { detectFormat, computeResize, bestQualityUnder, mimeOf, extForFmt, QUALITY_LADDER } from './rules';
 import { makeOutName } from './naming';
 import { readJpegOrientation, applyOrientation } from './exif';
+import { stripMetadata } from './metadata';
+import { tooLarge } from './dimensions';
 
 /**
  * Optimise a single image per the three rules:
@@ -27,6 +29,10 @@ export async function optimise(
   const inputFmt: InputFmt | null = detectFormat(name, bytes);
   if (!inputFmt) { res.status = 'skipped'; res.message = 'unsupported format'; return res; }
 
+  // A small file can declare a huge picture: refuse it before anything is decoded.
+  const big = tooLarge(inputFmt, bytes);
+  if (big) { res.status = 'error'; res.message = big; return res; }
+
   let img: ImageDataLike;
   try {
     img = await codecs.decode(inputFmt, bytes);
@@ -37,7 +43,7 @@ export async function optimise(
   }
 
   // Rule 1a: honour EXIF orientation for JPEGs (codecs don't auto-rotate).
-  if (inputFmt === 'jpeg') {
+  if (inputFmt === 'jpeg' && !img.orientationApplied) {
     const o = readJpegOrientation(bytes);
     if (o > 1) img = applyOrientation(img, o);
   }
@@ -87,10 +93,13 @@ export async function optimise(
 
   // Copy-through: already within both caps and not converting → emit the original bytes
   // unchanged rather than re-encoding (which can needlessly enlarge or rewrite a fine file).
-  if (!res.resized && !res.converted && bytes.length <= opts.maxBytes) {
+  // The bytes are the original's picture, without its metadata (EXIF, GPS, XMP, comments). A file
+  // that cannot be stripped safely is not passed through: it is re-encoded below.
+  const clean = !res.resized && !res.converted && bytes.length <= opts.maxBytes ? stripMetadata(inputFmt, bytes) : null;
+  if (clean && clean.length <= opts.maxBytes) {
     res.copied = true;
-    res.outBytes = bytes;                                  // original bytes, untouched
-    res.newBytes = bytes.length;
+    res.outBytes = clean;                                  // the original picture, metadata removed
+    res.newBytes = clean.length;
     res.outName = makeOutName(name, opts, null);           // keep original name + extension
     res.outType = mimeOf(baseFmt);                         // == input mime (not converted)
     res.action = `copied · already under ${Math.round(opts.maxBytes / 1024)}KB`;

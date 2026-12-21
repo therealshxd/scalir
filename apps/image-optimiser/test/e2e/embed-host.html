@@ -9,6 +9,7 @@
     <!-- Stands in for a Plan 2 landing page: the page owns the h1 and server-renders a shell that
          mount() replaces. Options come from the query string:
          ?goal=email&format=jpeg  start settings
+         &settings=<json>         settings option, e.g. {"maxDim":100000,"maxMB":10}
          &persist=1               persist: true
          &fullapp=0               showFullApp: false
          &initial=1               pass one sample JPG as initialFiles
@@ -32,6 +33,7 @@
       if (q.has('fullappurl')) options.fullAppUrl = q.get('fullappurl');
       if (q.get('goal')) options.goal = q.get('goal');
       if (q.get('format')) options.format = q.get('format');
+      if (q.get('settings')) options.settings = JSON.parse(q.get('settings'));
       if (q.get('persist') === '1') options.persist = true;
       if (q.get('fullapp') === '0') options.showFullApp = false;
       if (q.get('initial') === '1') {

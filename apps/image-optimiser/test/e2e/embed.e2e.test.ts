@@ -95,6 +95,13 @@ describe('embed bundle', () => {
     expect(await page.locator('.sc-lrow').count()).toBe(1);
   });
 
+  test('starts on the page settings: PNG at full size', async () => {
+    const page = await open('?format=png&settings=' + encodeURIComponent('{"maxDim":100000,"maxMB":10}'));
+    const format = page.getByRole('button', { name: 'PNG', exact: true });
+    expect(await format.getAttribute('aria-pressed')).toBe('true');
+    await page.getByText('Full size, under 10 MB each, saved as PNG.').waitFor();
+  });
+
   test('starts on the page goal and format', async () => {
     const page = await open('?goal=email&format=jpeg');
     const goal = page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' });

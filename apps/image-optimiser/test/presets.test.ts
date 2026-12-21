@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isValidPreset } from '../src/tool/presets';
+import { isValidPreset, presetEventValue } from '../src/tool/presets';
 
 const good = {
   id: 'custom-1', name: 'Shop', blurb: '', savings: '', origin: 'custom',
@@ -37,3 +37,9 @@ test('malformed presets are rejected', () => {
   ];
   for (const p of bad) expect(isValidPreset(p), JSON.stringify(p)).toBe(false);
 });
+
+test('analytics: a saved preset is sent as custom, never by its name', () => {
+    expect(presetEventValue({ name: 'My client Jane Doe', origin: 'custom' })).toBe('custom');
+    expect(presetEventValue({ name: 'Email', origin: 'builtin' })).toBe('Email');
+    expect(presetEventValue({ name: 'Email' })).toBe('Email');
+  });
