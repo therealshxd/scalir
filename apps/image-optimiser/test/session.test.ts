@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describeSettings } from '../src/core/goals';
 import { createSession, resultKey, type PoolLike, type Session, type SessionDeps } from '../src/tool/session.svelte';
 import { saveSettings, saveCustomPresets, loadSettings, loadCustomPresets, DEFAULT_UI_OPTS } from '../src/lib/persist';
 import type { PoolJob } from '../src/lib/workerPool';
@@ -760,5 +761,28 @@ describe('session', () => {
       expect(setItem).not.toHaveBeenCalled();
       expect(getItem.mock.calls.filter(([k]) => k === 'scalir:presets:v1')).toHaveLength(1); // the load only
     });
+  });
+});
+
+describe('start settings beyond goal and format', () => {
+  beforeEach(() => { (globalThis as { localStorage?: unknown }).localStorage = new MemStorage(); });
+  test('full size up to 10 MB as JPG clears the goal', () => {
+    const { s } = make({ persist: false, start: { format: 'jpeg', settings: { maxDim: 100000, maxMB: 10 } } });
+    expect(s.opts.outputFormat).toBe('jpeg');
+    expect(s.opts.maxDim).toBe(100000);
+    expect(s.opts.maxMB).toBe(10);
+    expect(s.opts.goal).toBeNull();
+    expect(describeSettings(s.opts)).toBe('Full size, under 10 MB each, saved as JPG.');
+  });
+  test('all three settings apply', () => {
+    const { s } = make({ persist: false, start: { settings: { maxMB: 0.1, maxDim: 1280, qualityFloor: 50 } } });
+    expect(s.opts.maxMB).toBe(0.1);
+    expect(s.opts.maxDim).toBe(1280);
+    expect(s.opts.qualityFloor).toBe(50);
+  });
+  test('null and invalid values are ignored', () => {
+    const { s } = make({ persist: false, start: { settings: { maxMB: null, maxDim: -1 } } });
+    expect(s.opts.maxDim).toBe(1920);
+    expect(s.opts.goal).toBe('web');
   });
 });

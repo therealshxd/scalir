@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`mount()` takes start settings.** `settings: { maxDim, maxMB, qualityFloor }` presets the longest
+  side, size cap and lowest quality a landing page starts with (for example full size up to 10 MB
+  for the convert pages). Null or invalid values are ignored, and a setting that differs from the
+  goal's clears the goal, as changing it by hand does.
 - **A new tool for scalir.org's landing pages (the embed).** Pick what the images are for
   (Website, Email, Social, Smallest or Best quality) and drop them: they start shrinking at once,
   with no Optimise button. Changing the goal or the format runs them again. Fine-tune holds the
