@@ -21,4 +21,16 @@ describe('tauri config', () => {
     expect(build.frontendDist).toBe('../dist-app');
     expect(build.beforeBuildCommand).toBe('npm run build:app');
   });
+
+  it('sets a strict CSP that still lets the Tauri IPC through', () => {
+    const csp = read('src-tauri/tauri.conf.json').app.security.csp as string;
+    expect(typeof csp).toBe('string');
+    const d = Object.fromEntries(csp.split(';').map((x) => x.trim().split(/\s+/)).filter((x) => x[0]).map(([k, ...v]) => [k, v]));
+    expect(d['default-src']).toEqual(["'none'"]);
+    expect(d['script-src']).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    expect(d['connect-src']).toEqual(expect.arrayContaining(["'self'", 'ipc:', 'http://ipc.localhost']));
+    expect(d['object-src']).toBeUndefined();
+    expect(csp).not.toMatch(/'unsafe-eval'|\*/);
+    expect(d['script-src']).not.toContain("'unsafe-inline'");
+  });
 });
