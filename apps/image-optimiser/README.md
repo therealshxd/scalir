@@ -183,7 +183,7 @@ Build-time settings (Vite env, set when building):
 | Variable | Used by | Default |
 |---|---|---|
 | `VITE_FULL_APP_URL` | the embed: where "Open full app" goes | `https://app.scalir.org/` |
-| `VITE_HANDOVER_ORIGINS` | the full app: comma-separated origins allowed to hand files over | `https://scalir.org,https://scalir.shad.digital` |
+| `VITE_HANDOVER_ORIGINS` | the full app: comma-separated origins allowed to hand files over | `https://scalir.org,https://staging.scalir.org` |
 | `EMBED_BASE` | `build:embed`: the bundle's base path | `/apps/image-optimiser/` |
 
 A `Cross-Origin-Opener-Policy: same-origin` header on either site would cut the opener link and

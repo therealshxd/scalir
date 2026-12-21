@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gone, in the embed's compare dialog and in the full app.
 - **"Open full app" takes your files with it.** The landing page hands the original files, the
   settings and your presets to the full app's new tab, tab to tab on your device. Nothing is
-  uploaded. Only scalir.org and scalir.shad.digital can hand files over, and both addresses can be
+  uploaded. Only scalir.org and staging.scalir.org can hand files over, and both addresses can be
   set at build time (`VITE_FULL_APP_URL`, `VITE_HANDOVER_ORIGINS`).
 - **Design tokens** in `design/tokens.json` (W3C format: primitives, semantic and component
   tiers). They generate the tool's CSS variables (`npm run tokens`). Text and control colours are

@@ -31,7 +31,7 @@ export const FULL_APP_URL: string = import.meta.env.VITE_FULL_APP_URL?.trim() ||
 
 export const HANDOVER_ORIGINS: string[] = parseOrigins(import.meta.env.VITE_HANDOVER_ORIGINS, [
   'https://scalir.org',
-  'https://scalir.shad.digital',
+  'https://staging.scalir.org',
 ]);
 
 export function readStart(search: string): StartSettings & { handoverFrom?: string } {
