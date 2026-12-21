@@ -54,3 +54,27 @@ jobs:
 
       - name: Audit (high severity)
         run: npm audit --audit-level=high
+
+  # The desktop release builds the app on Windows, where file names ignore case: Compare.svelte and
+  # compare.svelte.ts are one name there. Build it on every PR so that shows before a release.
+  windows-app-build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/image-optimiser
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+
+      - run: corepack enable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Full app build
+        run: npm run build:app

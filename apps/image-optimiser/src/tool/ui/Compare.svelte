@@ -3,14 +3,14 @@
   // showModal(): the rest of the page is inert while it is open (focus cannot leave it, nothing
   // behind it can be pressed), Escape closes it, and it sits in the top layer above the page.
   // The picture, divider and quality control are shared with the full app's compare pane
-  // (CompareFrame, CompareQuality, compare.svelte.ts). Replaces src/lib/Compare.svelte in the
+  // (CompareFrame, CompareQuality, compareModel.svelte.ts). Replaces src/lib/Compare.svelte in the
   // tool; that one stays as it is for the old site.
   import { untrack } from 'svelte';
   import type { Options, OptimiseResult } from '../../core/types';
   import Icon from './Icon.svelte';
   import CompareFrame from './CompareFrame.svelte';
   import CompareQuality from './CompareQuality.svelte';
-  import { createCompare, type CompareItem } from './compare.svelte';
+  import { createCompare, type CompareItem } from './compareModel.svelte';
   import { fmtBytes, fmtDims } from './format';
 
   interface Props {

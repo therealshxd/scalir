@@ -7,7 +7,7 @@
   import { untrack } from 'svelte';
   import type { Options, OptimiseResult } from '../../core/types';
   import type { RowResult } from '../session.svelte';
-  import { createCompare, type CompareItem } from '../ui/compare.svelte';
+  import { createCompare, type CompareItem } from '../ui/compareModel.svelte';
   import CompareFrame from '../ui/CompareFrame.svelte';
   import CompareQuality from '../ui/CompareQuality.svelte';
   import Icon from '../ui/Icon.svelte';
