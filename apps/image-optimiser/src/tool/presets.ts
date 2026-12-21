@@ -38,3 +38,11 @@ export function validPresets(list: unknown): Preset[] {
   }
   return out;
 }
+
+/**
+ * The value an analytics event carries for a preset: the built-in preset's name, and 'custom' for
+ * one the visitor saved (its name is their own text and is never sent).
+ */
+export function presetEventValue(p: Pick<Preset, 'name' | 'origin'>): string {
+  return p.origin === 'custom' ? 'custom' : p.name;
+}
