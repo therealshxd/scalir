@@ -10,37 +10,37 @@
     assetBase: string;          // where the app's icons are served from, with a trailing slash
     host: string;               // "app.scalir.org", or '' to leave it out (the desktop app)
     totals: Running;
+    processing: boolean;        // a run is going: the totals show how far it is
     canDownload: boolean;       // finished files and nothing running: Save all and Download all
     canSaveFolder: boolean;     // the browser can write to a folder the visitor picks
     onSaveFolder: () => void;
     onDownloadAll: () => void;
   }
-  let { assetBase, host, totals, canDownload, canSaveFolder, onSaveFolder, onDownloadAll }: Props = $props();
+  let { assetBase, host, totals, processing, canDownload, canSaveFolder, onSaveFolder, onDownloadAll }: Props = $props();
 
   const HOME = 'https://scalir.org';
+  const SHAD = 'https://shad.digital';
   const DONATE = 'https://www.paypal.com/ncp/payment/5ZZUTJ98X9E78';
 
   let images = $derived(totals.count === 1 ? '1 image' : `${totals.count} images`);
 </script>
 
 <header class="sc-topbar">
+  <h1 class="sc-vh">Scalir image optimiser</h1>
   <div class="sc-topbar-start">
     <a class="sc-brand" href={HOME} target="_blank" rel="noreferrer">
       <img src="{assetBase}favicon-256.png" alt="" width="24" height="24" />
-      <span>Scalir<span class="sc-vh">, back to scalir.org</span></span>
+      <span class="sc-brand-name">Scalir<span class="sc-vh">, back to scalir.org</span></span>
     </a>
+    <a class="sc-by sc-small" href={SHAD} target="_blank" rel="noopener">by Shad Digital<span class="sc-vh">{" (opens in a new tab)"}</span></a>
     {#if host}<span class="sc-host sc-small">{host}</span>{/if}
-    <div class="sc-seg sc-switch" role="group" aria-label="Tool">
-      <button type="button" aria-pressed="true">Images</button>
-      <button type="button" aria-pressed="false" aria-disabled="true" class="sc-switch-soon">
-        PDFs <span class="sc-badge sc-badge--soon">Soon</span>
-      </button>
-    </div>
   </div>
 
   <p class="sc-totals sc-small">
     {#if totals.count === 0}
       No images yet, <span class="sc-fig sc-totals-fig">0 bytes</span> uploaded
+    {:else if processing}
+      Working: <span class="sc-fig sc-totals-fig">{totals.done} of {totals.count}</span> done, on your device
     {:else}
       {images},
       <span class="sc-fig sc-totals-fig">{fmtTotal(totals.before)}</span> to
@@ -50,7 +50,7 @@
   </p>
 
   <div class="sc-topbar-actions">
-    <a class="sc-btn sc-btn--secondary" href={DONATE} target="_blank" rel="noreferrer">
+    <a class="sc-quiet sc-donate" href={DONATE} target="_blank" rel="noreferrer">
       <Icon name="heart" class="sc-heart" />Donate<span class="sc-vh">{" (opens PayPal in a new tab)"}</span>
     </a>
     {#if canSaveFolder}
@@ -70,6 +70,11 @@
       onclick={onDownloadAll}
     ><Icon name="down" />Download all (ZIP)</button>
   </div>
+  {#if processing && totals.count > 0}
+    <div class="sc-run" role="progressbar" aria-label="Images done" aria-valuemin="0" aria-valuemax={totals.count} aria-valuenow={totals.done}>
+      <i style:transform="scaleX({totals.count ? totals.done / totals.count : 0})"></i>
+    </div>
+  {/if}
 </header>
 
 <style>
@@ -81,6 +86,10 @@
     background: var(--sc-topbar-bg);
     border-block-end: var(--sc-size-hairline) solid var(--sc-topbar-border);
   }
+  .sc-topbar { position: relative; }
+  /* How far the run is: a thin bar on the bar's foot. It fills by scaleX, never by width. */
+  .sc-run { position: absolute; inset-inline: 0; inset-block-end: calc(-1 * var(--sc-size-hairline)); height: var(--sc-progress-height); background: var(--sc-progress-track); }
+  .sc-run i { display: block; height: 100%; background: var(--sc-progress-fill); transform-origin: left center; transition: transform var(--sc-duration-base) var(--sc-easing-out); }
   .sc-topbar-start { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-xs) var(--sc-space-md); }
 
   .sc-brand {
@@ -92,19 +101,16 @@
   .sc-brand:hover { color: var(--sc-text-primary); }
   .sc-brand img { width: var(--sc-space-lg); height: var(--sc-space-lg); border-radius: var(--sc-radius-sm); }
   .sc-host { color: var(--sc-text-muted); }
+  /* The address only where there is room for it beside the totals and the actions. */
+  @media (max-width: 1599px) { .sc-host { display: none; } }
+  /* The family line: quiet, muted, and underlined only on hover and focus so it never competes
+     with the work. */
+  .sc-by {
+    display: inline-flex; align-items: center; min-height: var(--sc-size-control-md);
+    color: var(--sc-text-muted); text-decoration: none;
+  }
+  .sc-by:hover { color: var(--sc-text-primary); text-decoration: underline; text-underline-offset: 0.2em; }
 
-  .sc-topbar .sc-switch > button {
-    min-height: calc(var(--sc-size-control-md) - 2 * var(--sc-size-hairline));
-    min-width: 0;
-    font-size: var(--sc-font-size-small);
-    display: inline-flex; align-items: center; gap: var(--sc-space-2xs);
-  }
-  @media (pointer: fine) {
-    .sc-topbar .sc-switch > button { min-height: calc(var(--sc-size-control-sm) - 2 * var(--sc-size-hairline)); }
-  }
-  .sc-topbar .sc-switch > .sc-switch-soon { color: var(--sc-text-muted); cursor: not-allowed; }
-  .sc-topbar .sc-switch > .sc-switch-soon:hover { background: var(--sc-surface-clear); }
-  .sc-switch .sc-badge { padding-block: 0; background: var(--sc-badge-soon-bg); color: var(--sc-badge-soon-text); }
 
   .sc-totals {
     flex: 1 1 auto; margin: 0; text-align: center;
@@ -115,7 +121,13 @@
   .sc-totals-fig.sc-totals-warn { color: var(--sc-text-warn); }
 
   .sc-topbar-actions { display: flex; gap: var(--sc-space-sm); }
-  .sc-topbar-actions :global(.sc-heart) { color: var(--sc-text-primary); }
+  .sc-topbar-actions { align-items: center; }
+  .sc-donate { color: var(--sc-text-muted); font-weight: var(--sc-font-weight-semibold); text-decoration: none; padding-inline: var(--sc-space-xs); }
+  .sc-donate:hover { color: var(--sc-text-primary); }
+  .sc-topbar-actions :global(.sc-heart) { color: var(--sc-text-link); }
+
+  /* One primary action per state: with nothing added, the drop zone's Choose files is it. */
+  :global(.sc-app--empty) .sc-topbar-actions > :global(.sc-btn) { display: none; }
 
   /* Two columns: no host label, the totals take their own line under the bar's controls. */
   @media (max-width: 1119px) {
@@ -127,9 +139,14 @@
      fit on one line, Download all takes a line of its own under the other two. */
   @media (max-width: 719px) {
     .sc-topbar { padding-inline: var(--sc-space-md); }
-    .sc-topbar .sc-switch { display: none; }
-    .sc-totals { order: 2; padding-block-end: 0; }
-    .sc-topbar-actions { order: 3; flex-basis: 100%; flex-wrap: wrap; margin-inline-start: 0; padding-block-end: var(--sc-space-xs); }
-    .sc-topbar-actions > :global(*) { flex: 1 1 auto; }
+    /* Row one: the mark and the family line, Donate at the end. Row two: the totals. Then the
+       export actions at the full width, the primary one first. */
+    .sc-topbar-start { order: 1; flex: 1 1 auto; }
+    .sc-topbar-actions { display: contents; }
+    .sc-donate { order: 2; margin-inline-start: auto; }
+    .sc-totals { order: 3; padding-block-end: 0; }
+    /* The export actions live in the fixed bar at the foot of the screen (MobileBar). */
+    .sc-topbar-actions > :global(.sc-btn) { display: none; }
+    .sc-topbar { padding-block-end: var(--sc-space-sm); }
   }
 </style>

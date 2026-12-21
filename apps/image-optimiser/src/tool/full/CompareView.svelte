@@ -37,7 +37,7 @@
   <div class="sc-fact">
     <dt class="sc-small">Dimensions</dt>
     <dd>
-      <span class="sc-fig">{fmtDims(row.origDims)}</span>{#if resized}{' to '}<span class="sc-fig">{fmtDims(model.shown.newDims)}</span>{/if}
+      <span class="sc-fig">{fmtDims(row.origDims)}</span>{#if resized}<span class="sc-fact-next"><span class="sc-muted">to</span>{" "}<span class="sc-fig">{fmtDims(model.shown.newDims)}</span></span>{/if}
     </dd>
   </div>
   <div class="sc-fact">
@@ -98,7 +98,9 @@
   .sc-fact:first-child { border-inline-start: 0; padding-inline-start: 0; }
   .sc-fact dt { color: var(--sc-text-muted); }
   .sc-fact dd { margin: 0; text-wrap: pretty; }
+  .sc-fact-next { display: block; }
   .sc-fact-warn { color: var(--sc-text-warn); }
+  .sc-adjust-toggle { white-space: nowrap; }
   .sc-adjust-toggle :global(.sc-chevron) { transition: rotate var(--sc-duration-fast) var(--sc-easing-standard); }
   .sc-adjust-toggle[aria-expanded='true'] :global(.sc-chevron) { rotate: 180deg; }
 
@@ -108,6 +110,7 @@
 
   @container sc-tool (max-width: 559px) {
     .sc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sc-fact { padding-inline: var(--sc-space-sm); }
     .sc-fact:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
     .sc-fact:nth-child(n + 3) { border-block-start: var(--sc-size-hairline) solid var(--sc-border-subtle); }
   }

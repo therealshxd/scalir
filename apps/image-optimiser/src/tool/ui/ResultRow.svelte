@@ -5,6 +5,7 @@
   import type { RowResult } from '../session.svelte';
   import Icon from './Icon.svelte';
   import Thumb from './Thumb.svelte';
+  import FileName from './FileName.svelte';
   import { fmtBytes, fmtDims, rowState, verdict, failReason, savedPct } from './format';
 
   interface Props {
@@ -48,7 +49,7 @@
   <div class="sc-file" role="cell">
     <Thumb name={item.name} bytes={item.bytes} out={result?.outBytes} outType={result?.outType} />
     <div class="sc-name">
-      <span class="sc-name-out">{title}</span>
+      <span class="sc-name-out"><FileName name={title} /></span>
       <span class="sc-name-meta" class:sc-name-meta--error={kind === 'error'}>{meta}</span>
     </div>
   </div>
@@ -90,8 +91,9 @@
   </span>
   <!-- Compact only: the figures as one sentence. Kept on one line of markup so no stray spaces
        sit between the parts. -->
-  <span class="sc-figs" role="cell"><span class="sc-fig sc-before">{fmtBytes(item.size)}</span>{#if result && result.status === 'ok' && !result.kept}{' to '}<span class="sc-fig" class:sc-ok={kind === 'ok'} class:sc-warn={kind === 'larger'}>{fmtBytes(result.newBytes)}</span>{/if}{#if kind === 'ok'}{', '}<span class="sc-nw sc-ok">{pct}% smaller</span>{:else if kind === 'larger'}{', '}<span class="sc-nw sc-warn">{pct}% larger</span>{:else if kind === 'kept'}{', already small, kept as is'}{:else if kind === 'same'}{', same size'}{:else if kind === 'error'}{', '}<span class="sc-error">not done</span>{:else}{' '}<span class="sc-badge sc-badge--pending">{word}</span>{/if}</span>
+  <span class="sc-figs" role="cell"><span class="sc-fig sc-before">{fmtBytes(item.size)}</span>{#if result && result.status === 'ok' && !result.kept}{' to '}<span class="sc-fig" class:sc-ok={kind === 'ok'} class:sc-warn={kind === 'larger'}>{fmtBytes(result.newBytes)}</span>{/if}{#if kind === 'ok'}{', '}<span class="sc-nw sc-ok">{pct}% smaller</span>{:else if kind === 'larger'}{', '}<span class="sc-nw sc-warn">{pct}% larger</span>{:else if kind === 'kept'}{', already small, kept as is'}{:else if kind === 'same'}{', same size'}{:else if kind === 'error'}{', '}<span class="sc-error">{word.toLowerCase()}</span>{:else}{' '}<span class="sc-badge sc-badge--pending">{word}</span>{/if}</span>
   <div class="sc-row-actions" role="cell">
+    {#if kind !== 'error'}
     <button
       type="button"
       class="sc-btn sc-btn--secondary sc-btn--sm"
@@ -106,6 +108,7 @@
       disabled={!ready}
       onclick={() => onDownload(index)}
     ><Icon name="down" /><span class="sc-btn-label">Download</span></button>
+    {/if}
   </div>
   {#key cycle}
     <span class="sc-bar" data-bar={bar} aria-hidden="true"><i></i></span>

@@ -10,10 +10,11 @@ const ROOT = resolve(APP, '../..');
 const TOKENS_PATH = resolve(ROOT, 'design/tokens.json');
 const DESIGN_PATH = resolve(ROOT, 'DESIGN.md');
 const CSS_PATH = resolve(APP, 'src/tool/ui/tokens.css');
+const SITE_CSS_PATH = resolve(ROOT, 'design/scalir-tokens.css');
 
 type Json = Record<string, unknown>;
 interface Token { $type: string; $value: unknown }
-const TIERS = ['primitive', 'semantic', 'component'] as const;
+const TIERS = ['primitive', 'semantic', 'semantic-light', 'component'] as const;
 
 const tokens = JSON.parse(readFileSync(TOKENS_PATH, 'utf8')) as Json;
 
@@ -112,7 +113,7 @@ function cssBlocks(css: string) {
 
 describe('design/tokens.json', () => {
   it('has the three tiers, and every token has a $type and a $value', () => {
-    for (const tier of TIERS) expect(tokens[tier], tier).toBeTypeOf('object');
+    for (const tier of ['primitive', 'semantic', 'component']) expect(tokens[tier], tier).toBeTypeOf('object');
     const all = leaves(tokens);
     expect(all.length).toBeGreaterThan(100);
     for (const [path, t] of all) {
@@ -128,6 +129,39 @@ describe('design/tokens.json', () => {
         expect(t.$value, `component.${path.join('.')}`).toMatch(/^\{(semantic|component)\./);
       }
     }
+  });
+});
+
+describe('light roles for the site', () => {
+  // Same names as the dark semantic set; every one must override an existing role.
+  const light = tokens['semantic-light'] as Json;
+  const lum = (path: string): number => {
+    const t = lookup(`semantic-light.${path}`) ?? lookup(`semantic.${path}`);
+    const v = resolveValue(t!) as { components: [number, number, number] };
+    return luminance(v.components);
+  };
+  const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+
+  it('only overrides roles that exist in the dark set', () => {
+    for (const [path] of leaves(light)) expect(lookup(`semantic.${path.join('.')}`), path.join('.')).toBeDefined();
+  });
+
+  it('text, links and controls clear WCAG AA on every light surface', () => {
+    const surfaces = ['surface.ground', 'surface.sunken', 'surface.panel', 'surface.raised', 'surface.hover', 'surface.selected'];
+    for (const bg of surfaces) {
+      for (const fg of ['text.primary', 'text.muted', 'text.link', 'text.link-hover']) {
+        expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(ratio('border.control', bg), `border.control on ${bg}`).toBeGreaterThanOrEqual(3);
+      expect(ratio('border.focus', bg), `border.focus on ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(ratio('text.on-action', 'action.primary')).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('text.on-action', 'action.primary-hover')).toBeGreaterThanOrEqual(4.5);
+    for (const [fg, bg] of [['text.ok', 'surface.ok'], ['text.warn', 'surface.warn'], ['text.error', 'surface.error'], ['text.primary', 'surface.error'], ['text.primary', 'surface.warn']]) {
+      expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(ratio('state.done', 'state.track')).toBeGreaterThanOrEqual(3);
+    expect(ratio('state.progress', 'state.track')).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -195,5 +229,22 @@ describe('generated tokens.css', () => {
     }
     // Nothing outside the duration scale carries a time value, so the switch-off is complete.
     for (const [k, v] of main) if (!k.startsWith('--sc-duration-')) expect(v, k).not.toMatch(/^\d+m?s$/);
+  });
+});
+
+describe('design/scalir-tokens.css (the website copies it)', () => {
+  it('is generated on :root, up to date, with no primitive tier', () => {
+    expect(existsSync(SITE_CSS_PATH)).toBe(true);
+    execFileSync(process.execPath, ['scripts/tokens-css.mjs', '--check'], { cwd: APP, stdio: 'pipe' });
+    const css = readFileSync(SITE_CSS_PATH, 'utf8');
+    expect(css).toMatch(/^:root\s*\{/m);
+    expect(css).not.toMatch(/\.scalir-tool/);
+    const { main, reduced } = cssBlocks(css);
+    for (const tier of ['semantic', 'component'] as const) {
+      for (const [p] of leaves(tokens[tier])) expect(main.has(`--sc-${p.join('-')}`), p.join('.')).toBe(true);
+    }
+    for (const [p] of leaves(tokens.primitive)) expect(main.has(`--sc-${p.join('-')}`), `primitive ${p.join('.')}`).toBe(false);
+    expect(css).not.toMatch(/--sc-primitive/);
+    for (const d of [...main.keys()].filter((k) => k.startsWith('--sc-duration-'))) expect(reduced.get(d), d).toBe('0ms');
   });
 });

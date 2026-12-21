@@ -51,7 +51,7 @@ export function verdict(r: RowResult | undefined, processing: boolean): string {
     case 'working': return 'Working';
     case 'kept': return 'Already small, kept as is';
     case 'same': return 'Same size';
-    case 'error': return 'Not done';
+    case 'error': return r?.status === 'skipped' ? 'Not supported' : 'Could not read';
     case 'larger': return `${Math.abs(savedPct(r!.origBytes, r!.newBytes))}% larger`;
     default: return `${savedPct(r!.origBytes, r!.newBytes)}% smaller`;
   }
