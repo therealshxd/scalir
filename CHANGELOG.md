@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Long file names are cut in the middle**, so the extension always shows.
 
 ### Fixed
+- **The desktop app keeps its styling** under its new security policy.
 - "Launch full app" no longer drops to a second line when the running total appears.
 - **No bigger files.** A photo that was already well compressed could grow when converted or resized.
   It is now saved at the best quality that is smaller than the original, never below your lowest
