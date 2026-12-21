@@ -28,6 +28,9 @@
   --sc-border-error: #ef5350;
   --sc-action-primary: #7959ec;
   --sc-action-primary-hover: #5636d6;
+  --sc-action-button: #ffffff;
+  --sc-action-button-hover: #a797ff;
+  --sc-action-button-text: #0a0a0f;
   --sc-state-progress: #a797ff;
   --sc-state-done: #38c172;
   --sc-state-track: #2e2842;
@@ -74,6 +77,7 @@
   --sc-radius-lg: 14px;
   --sc-radius-xl: 20px;
   --sc-radius-pill: 999px;
+  --sc-radius-corner: 18px;
   --sc-size-target-min: 24px;
   --sc-size-control-sm: 36px;
   --sc-size-control-md: 44px;
@@ -93,22 +97,28 @@
   --sc-duration-base: 220ms;
   --sc-duration-slow: 400ms;
   --sc-duration-count: 400ms;
+  --sc-duration-line: 600ms;
+  --sc-duration-line-back: 450ms;
   --sc-easing-out: cubic-bezier(0.16, 1, 0.3, 1);
   --sc-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --sc-easing-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   /* component */
-  --sc-button-primary-bg: var(--sc-action-primary);
-  --sc-button-primary-bg-hover: var(--sc-action-primary-hover);
-  --sc-button-primary-text: var(--sc-text-on-action);
-  --sc-button-primary-radius: var(--sc-radius-md);
+  --sc-button-primary-bg: var(--sc-action-button);
+  --sc-button-primary-bg-hover: var(--sc-action-button-hover);
+  --sc-button-primary-text: var(--sc-action-button-text);
+  --sc-button-primary-radius: var(--sc-radius-corner);
   --sc-button-primary-height: var(--sc-size-control-md);
   --sc-button-secondary-bg: var(--sc-surface-clear);
-  --sc-button-secondary-bg-hover: var(--sc-surface-hover);
-  --sc-button-secondary-border: var(--sc-border-control);
+  --sc-button-secondary-bg-hover: var(--sc-text-primary);
+  --sc-button-secondary-border: var(--sc-text-primary);
   --sc-button-secondary-text: var(--sc-text-primary);
-  --sc-button-secondary-radius: var(--sc-radius-md);
+  --sc-button-secondary-radius: var(--sc-radius-corner);
   --sc-button-secondary-height: var(--sc-size-control-md);
+  --sc-button-secondary-text-hover: var(--sc-surface-ground);
   --sc-button-quiet-text: var(--sc-text-link);
   --sc-button-quiet-text-hover: var(--sc-text-link-hover);
+  --sc-button-small-radius: var(--sc-radius-lg);
+  --sc-button-line: var(--sc-border-selected);
   --sc-pill-border: var(--sc-border-control);
   --sc-pill-text: var(--sc-text-primary);
   --sc-pill-bg-hover: var(--sc-surface-hover);
@@ -116,14 +126,14 @@
   --sc-pill-border-selected: var(--sc-action-primary);
   --sc-pill-text-selected: var(--sc-text-on-action);
   --sc-pill-height: var(--sc-size-control-md);
-  --sc-pill-radius: var(--sc-radius-pill);
+  --sc-pill-radius: var(--sc-radius-lg);
   --sc-segmented-border: var(--sc-border-control);
   --sc-segmented-text: var(--sc-text-primary);
   --sc-segmented-bg-hover: var(--sc-surface-hover);
   --sc-segmented-bg-selected: var(--sc-action-primary);
   --sc-segmented-text-selected: var(--sc-text-on-action);
   --sc-segmented-height: var(--sc-size-control-md);
-  --sc-segmented-radius: var(--sc-radius-md);
+  --sc-segmented-radius: var(--sc-radius-lg);
   --sc-dropzone-bg: var(--sc-surface-sunken);
   --sc-dropzone-border: var(--sc-border-control);
   --sc-dropzone-bg-active: var(--sc-surface-selected);
@@ -227,5 +237,7 @@
     --sc-duration-base: 0ms;
     --sc-duration-slow: 0ms;
     --sc-duration-count: 0ms;
+    --sc-duration-line: 0ms;
+    --sc-duration-line-back: 0ms;
   }
 }

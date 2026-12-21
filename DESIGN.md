@@ -98,21 +98,21 @@ spacing:
   4xl: "96px"
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-ink}"
-    rounded: "{rounded.md}"
+    backgroundColor: "#ffffff"
+    textColor: "#0a0a0f"
+    rounded: "18px 0"
     height: "44px"
     padding: "0 20px"
   button-primary-hover:
-    backgroundColor: "{colors.accent-hover}"
+    backgroundColor: "#a797ff"
   button-secondary:
     textColor: "{colors.text}"
-    rounded: "{rounded.md}"
+    rounded: "18px 0"
     height: "44px"
     padding: "0 18px"
   pill:
     textColor: "{colors.text}"
-    rounded: "{rounded.pill}"
+    rounded: "14px 0"
     height: "44px"
     padding: "0 18px"
   pill-selected:
@@ -186,7 +186,9 @@ photos they drop read best on a dark neutral surround.
 
 ### Primary
 
-- **Violet** (`action.primary`, #7959ec): primary buttons, the selected goal pill and format
+- **White and Iris** (`action.button`, `action.button-hover`): the primary button on dark, as the brand guide sets
+  (white with Ink text, Iris when hovered). Secondary buttons are a 2px white outline that fills white.
+- **Violet** (`action.primary`, #7959ec): the selected goal pill and format
   segment, the drop zone's drag-over edge. Text on it is white (`text.on-action`, 4.7:1), and it
   holds 4:1 against the page and panel surfaces (3.7:1 on Night, the selected row, which meets the 3:1 boundary rule). Royal (#5636d6) is the hover fill: too dark to be an edge
   on dark (2.6:1), so it is never the only mark of state.
@@ -283,8 +285,10 @@ appear as a foreground at least once. Add a row whenever a new foreground and ba
 | `text.muted` | `surface.raised` | text | Pending badge |
 | `text.muted` | `surface.hover` | text | Summaries on hovered rows |
 | `text.muted` | `surface.selected` | text | Before figure in a selected row |
-| `text.on-action` | `action.primary` | text | Primary button, selected pill and segment |
-| `text.on-action` | `action.primary-hover` | text | The same, hovered |
+| `action.button-text` | `action.button` | text | Primary button |
+| `action.button-text` | `action.button-hover` | text | The same, hovered |
+| `surface.ground` | `text.primary` | text | Hovered secondary button |
+| `text.on-action` | `action.primary` | text | Selected pill and segment |
 | `text.on-warn` | `state.warn` | text | The Soon tag |
 | `text.on-warn` | `state.error` | text | Clear the queue, the destructive button in its dialog |
 | `text.on-warn` | `text.error` | text | The same, hovered |
@@ -313,7 +317,9 @@ appear as a foreground at least once. Add a row whenever a new foreground and ba
 | `border.control` | `surface.ground` | boundary | Inputs on the page and centre pane |
 | `border.control` | `surface.sunken` | boundary | Controls in bands and side panes |
 | `border.control` | `surface.panel` | boundary | Controls on the embed panel |
-| `border.control` | `surface.hover` | boundary | Hovered secondary button |
+| `border.control` | `surface.hover` | boundary | Hovered pill |
+| `button.line` | `surface.panel` | boundary | The hover line round a button |
+| `button.line` | `surface.sunken` | boundary | The same, in a band or top bar |
 | `border.focus` | `surface.ground` | boundary | Focus ring |
 | `border.focus` | `surface.sunken` | boundary | Focus ring |
 | `border.focus` | `surface.panel` | boundary | Focus ring |
@@ -325,6 +331,15 @@ appear as a foreground at least once. Add a row whenever a new foreground and ba
 | `progress.fill-done` | `progress.track` | boundary | Bar when done |
 | `border.error` | `surface.sunken` | boundary | Invalid input edge |
 <!-- contrast-pairs:end -->
+
+### Buttons and the hover line
+
+Buttons are shad.digital's own (brand pack v2.4; `src/tool/ui/tool.css` holds the recipe). On a pointer that
+hovers, a 2px Iris line with one cut draws round the button in `duration.line` (600 ms) and goes back in
+`duration.line-back` (450 ms); its icon moves 4 px (a download arrow 2 px down); pressing eases it to 97%.
+Pills and the segmented control wear the line on their own edge. Text actions draw a cut rule under
+themselves. Touch screens get no line, disabled buttons draw nothing, and with reduced motion the line
+appears at once and nothing moves. The focus ring is separate and always shows.
 
 ### Light roles for the site
 
@@ -468,7 +483,9 @@ cards are flat; hairlines and tone do the separating. No glow, no coloured shado
 ## Shapes
 
 Gently rounded, consistent by size: `radius.sm` 6 px (inputs, thumbnails, segment insets),
-`radius.md` 10 px (buttons, segmented control, notices), `radius.lg` 14 px (drop zone, compare frame),
+`radius.corner` 18 px (buttons: the S corner, top left and bottom right only, never all four), `radius.md` 10 px
+(notices, code), `radius.lg` 14 px (drop zone, compare frame, and the S corner of small buttons, pills and the
+segmented control),
 `radius.xl` 20 px (the embed panel), `radius.pill` (goal pills, badges, tags). Nested radii step down
 so inner corners sit concentric with outer ones.
 
@@ -481,7 +498,7 @@ states. Measurements below are tokens; build from them, never from the numbers.
 
 The question "What are these images for?" (lead, 600) then five pills in a `role="group"` with
 `aria-label="What are these images for?"`: Website, Email, Social, Smallest, Best quality. Each is a
-`button` with `aria-pressed`. Height `pill.height` (44 px), radius pill, 1px `pill.border`, body
+`button` with `aria-pressed`. Height `pill.height` (44 px), S corner, 1px `pill.border`, body
 600. Selected: `pill.bg-selected` fill and `pill.text-selected` text, border the same violet. Hover:
 `pill.bg-hover`. Under the pills, the recipe line in `text.muted`: the goal name in
 `text.primary` 600, then `describeSettings` ("Up to 1000 px, under 0.5 MB each, saved as WebP.").
@@ -490,7 +507,7 @@ The recipe line re-renders after every change, including fine-tune edits.
 ### Format segmented control
 
 "Save as" label (small, muted) then one bordered group (`role="group"`, `aria-label="Save as"`) of
-five `aria-pressed` buttons: Auto, JPG, PNG, WebP, AVIF. Height `segmented.height` 44 px, radius md
+five `aria-pressed` buttons: Auto, JPG, PNG, WebP, AVIF. Height `segmented.height` 44 px, S corner
 on the group, 1px `segmented.border` dividers between segments. Selected segment:
 `segmented.bg-selected` with `segmented.text-selected`. Segments are at least 48 px wide.
 

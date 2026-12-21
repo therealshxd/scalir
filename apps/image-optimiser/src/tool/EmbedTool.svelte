@@ -366,12 +366,17 @@
     padding-block: var(--sc-space-md);
   }
   .sc-footer-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-sm) var(--sc-space-md); min-width: 0; }
-  /* The converted tally: right-aligned beside Launch full app on a wide panel, under the controls on a
-     narrow one. Its room is kept whether or not there is a tally yet, so the panel never jumps when
-     the first batch finishes: a line or two on a wide panel (inside the footer's own height), two
-     on a narrow one (four where the build has the sign-up sentence). */
-  .sc-tracker-slot { margin-inline-start: auto; max-width: calc(var(--sc-space-3xl) * 8); text-align: end; }
-  .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 3 + var(--sc-space-2xs)); }
+  /* The converted tally. On a wide panel it sits beside Launch full app and wraps its words into the
+     button's own height. Anywhere narrower, and wherever the build has the sign-up sentence, it takes a
+     row of its own under the controls. Its room is kept whether or not there is a tally yet, so the
+     panel never jumps when the first batch finishes. */
+  .sc-tracker-slot { flex: 1 0 100%; order: 3; min-width: 0; --line: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact)); min-block-size: var(--line); }
+  .sc-tracker-slot--signup { min-block-size: calc(var(--line) * 2 + var(--sc-space-2xs)); }
+  @container sc-tool (min-width: 1000px) {
+    .sc-footer:not(:has(.sc-tracker-slot--signup)) { flex-wrap: nowrap; }
+    .sc-footer:not(:has(.sc-tracker-slot--signup)) .sc-footer-group { flex: none; }
+    .sc-tracker-slot:not(.sc-tracker-slot--signup) { flex: 1 1 0; order: 0; min-block-size: 0; text-align: end; }
+  }
   /* Launch full app while its handover waits for the new tab: further clicks do nothing. */
   .sc-footer a[aria-disabled='true'] { cursor: progress; }
   .sc-fine-toggle :global(.sc-chevron) {
@@ -387,19 +392,12 @@
     .sc-fine-band { opacity: 0; translate: 0 calc(-1 * var(--sc-space-2xs)); }
   }
 
-  /* Medium and narrow: the tally takes a row of its own under the controls, one line high (two where
-     the build has the sign-up sentence) so it never changes the panel's height when it appears. */
-  @container sc-tool (max-width: 859px) {
-    .sc-tracker-slot { flex: 1 0 100%; order: 3; margin-inline-start: 0; max-width: none; text-align: start; min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact)); }
-    .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 2 + var(--sc-space-2xs)); }
-  }
-
   @container sc-tool (max-width: 559px) {
     .sc-band { padding: var(--sc-space-md); }
     .sc-footer { padding-block: var(--sc-space-md); flex-direction: column; align-items: stretch; }
     .sc-footer-group:first-child { flex-direction: column; align-items: flex-start; }
     .sc-launch { width: 100%; }
-    .sc-tracker-slot { max-width: none; text-align: start; min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 2); }
-    .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 4 + var(--sc-space-2xs)); }
+    .sc-tracker-slot { flex: none; min-block-size: calc(var(--line) * 2); }
+    .sc-tracker-slot--signup { min-block-size: calc(var(--line) * 4 + var(--sc-space-2xs)); }
   }
 </style>

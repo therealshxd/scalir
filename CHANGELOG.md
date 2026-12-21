@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   app).
 
 ### Changed
+- **Buttons match shad.digital**: two rounded corners, white and Iris, and a line that draws itself round
+  them on hover. Nothing moves for people who ask their device for less motion.
 - **"Launch full app" is a proper button** in the landing pages' tool, in place of a text link.
 - **The "0 bytes uploaded" line is gone.** The privacy promise stays in the drop zone.
 - **A new look, shared with Shad Digital**: violet on near-black, Manrope headings and Inter text,
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Long file names are cut in the middle**, so the extension always shows.
 
 ### Fixed
+- "Launch full app" no longer drops to a second line when the running total appears.
 - **No bigger files.** A photo that was already well compressed could grow when converted or resized.
   It is now saved at the best quality that is smaller than the original, never below your lowest
   quality. Converting HEIC to JPG keeps its quality instead, so it may still be larger.
