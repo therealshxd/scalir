@@ -577,7 +577,7 @@ It is plain text, not a live region: a screen reader is not told mid-batch.
 - **Full app:** the last block of the settings column (and under the page on a phone, above the fixed
   bar's padding). The top bar keeps its totals ("3 images, 2.78 MB to 1.56 MB") and nothing else.
 - **Sign-up sentence:** "Want more stats? Sign up for an account and store your settings across
-  devices!", with "Sign up for an account" as a link. Accounts are planned for v1.4, so it is built and
+  devices!", with "Sign up for an account" as a link. Accounts are planned for v1.5, so it is built and
   switched off: the address is the build-time setting `VITE_SIGNUP_URL`. Empty (the default) means the
   sentence is not in the bundle at all; the desktop app never shows it whatever the build says; the
   self-host image is built without it. The link opens in a new tab; it sends no event.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
 ### Added
 - **A converted tally**: "You've converted 3.7 MB of images for free using Scalir!" replaces the
   "0 bytes uploaded" line, in the embed and the full app. The total is kept on the device, counts each
@@ -414,7 +416,7 @@ First slice of the **v1.3 "Web-design workflow"** milestone, shipped as its own 
 - Web Worker processing, ZIP / save-to-folder output, EXIF orientation handling.
 - Desktop builds (Tauri 2) for Windows and Linux; Docker images for self-hosting.
 
-[Unreleased]: https://github.com/therealshxd/scalir/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/therealshxd/scalir/compare/v1.4.0...HEAD
 [1.1.3]: https://github.com/therealshxd/scalir/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/therealshxd/scalir/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/therealshxd/scalir/compare/v1.1.0...v1.1.1

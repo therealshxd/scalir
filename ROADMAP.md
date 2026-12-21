@@ -54,7 +54,20 @@ You can also read this on the site: **[scalir.org/roadmap](https://scalir.org/ro
 
 ---
 
-## 🔜 v1.4: PDF compression and optional accounts
+## ✅ v1.4: A new look, made for batches *(shipped)*
+
+- **A new design**, shared with Shad Digital, in the tool, the full app and the website.
+- **Say what your images are for** (website, email, social, smallest or best quality) and they start shrinking as soon as you
+  add them.
+- **The full app at [app.scalir.org](https://app.scalir.org)**: your queue, a before and after, and the settings side by side.
+- **Made for big batches:** overall progress, sorting, and a filter for files that need attention.
+- **No bigger files.** A photo that is already well compressed no longer grows when it is converted or resized.
+
+Smaller improvements follow as 1.4.1, 1.4.2 and so on.
+
+---
+
+## 🔜 v1.5: PDF compression and optional accounts
 
 - **PDF compression.** Shrink PDFs in your browser, the same private way as images. Nothing is uploaded.
 - **Optional accounts.** On the hosted app, sign in to keep your presets and settings on every device.
