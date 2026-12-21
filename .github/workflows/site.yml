@@ -52,6 +52,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm core:check
       - run: pnpm lint
+      - run: pnpm exec next typegen # writes next-env.d.ts, which the type check needs
       - run: pnpm exec tsc --noEmit
       # The import test writes to a database that has the committed migrations, as a server's has
       - run: pnpm payload migrate

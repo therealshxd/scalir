@@ -27,10 +27,11 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY site/ ./
-COPY --from=embed /tool/dist-embed ./public/apps/image-optimiser
+# scripts/apps-build.mjs (prebuild) copies it into public/apps/image-optimiser
+COPY --from=embed /tool/dist-embed /embed
 # The site reads the tool's version (structured data) from its package.json, at build time only
 COPY --from=embed /tool/package.json /apps/image-optimiser/package.json
-ENV EMBED_DIST=/app/public/apps/image-optimiser
+ENV EMBED_DIST=/embed
 ENV NEXT_TELEMETRY_DISABLED=1
 # No database is needed here: every page renders on request, because the
 # Dokploy build can't reach the separate Postgres service. PAYLOAD_SECRET only
