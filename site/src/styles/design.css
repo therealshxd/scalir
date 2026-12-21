@@ -36,10 +36,6 @@
     color: var(--primary-foreground);
   }
 }
-.site-container {
-  width: min(1200px, calc(100% - 96px));
-  margin-inline: auto;
-}
 .site-header {
   height: 108px;
   border-bottom: 1px solid var(--border);
@@ -211,9 +207,6 @@
   }
 }
 @media (max-width: 900px) {
-  .site-container {
-    width: calc(100% - 48px);
-  }
   .hero h1 {
     font-size: 56px;
   }
@@ -222,9 +215,6 @@
   }
 }
 @media (max-width: 600px) {
-  .site-container {
-    width: calc(100% - 40px);
-  }
   .site-header {
     height: 86px;
   }

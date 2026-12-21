@@ -39,6 +39,9 @@ const blockComponents = {
   roadmap: RoadmapBlockComponent,
 }
 
+// These set their own width; every other section is centred in the page's column here
+const ownWidth = new Set<string>(['appSection', 'faq', 'roadmap'])
+
 export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null; page?: RenderedPage }> = ({
   blocks,
   page,
@@ -52,7 +55,14 @@ export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null; page?: Ren
         const Block = blockComponents[block.blockType] as
           React.ComponentType<typeof block & { page?: BlockPage }> | undefined
         if (!Block) return null
-        return <Block key={block.id ?? index} {...block} page={page} />
+        const section = <Block {...block} page={page} />
+        return ownWidth.has(block.blockType) ? (
+          <Fragment key={block.id ?? index}>{section}</Fragment>
+        ) : (
+          <div className="st-wrap" key={block.id ?? index}>
+            {section}
+          </div>
+        )
       })}
     </Fragment>
   )

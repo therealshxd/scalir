@@ -23,19 +23,15 @@ const home = (): Raw[] => [
     { headingSize: 'large' },
     [['Compress images now', '/#tool'], ['See features', '/features', 'secondary']],
   ),
+  appSection({ rememberSettings: true }),
   steps({
     steps: [
       { title: 'Add your images', body: 'Drop in the images you want to compress, or choose a whole folder — JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF or BMP.' },
-      { title: 'Pick a preset or tweak', body: 'Start from a preset like Tiny or Web optimized, then fine-tune size, quality and output format if you need to.' },
+      { title: 'Pick a preset or tweak', body: 'Start from a preset like Smallest or Website, then fine-tune size, quality and output format if you need to.' },
       { title: 'Compress', body: 'Files start as soon as you add them — everything runs locally on your device across all your CPU cores. Nothing is uploaded.' },
       { title: 'Save your files', body: 'Download them all as a .zip, or save straight to a folder on your computer.' },
     ],
   }),
-  text({
-    heading: 'Compress & resize your images',
-    body: rich(p('Resize over 2000px · compress under 1\u00a0MB · saved with a scaled_ prefix')),
-  }),
-  appSection({ rememberSettings: true }),
   text({
     heading: 'Why Scalir is a private, in-browser image compressor',
     subheading: 'Compress images in your browser — nothing uploaded, nothing to install',
