@@ -9,6 +9,8 @@ import { populatePublishedAt } from '../../hooks/populatePublishedAt'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
 import { seoTab } from '@/core/fields/seo'
+import { pagePath } from '../../utilities/pagePath'
+import { setPath } from './hooks/setPath'
 
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
@@ -28,18 +30,18 @@ export const Pages: CollectionConfig<'pages'> = {
     _status: true,
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    defaultColumns: ['title', 'path', 'updatedAt'],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
-          slug: data?.slug,
+          path: pagePath({ slug: data?.slug, folder: data?.folder }),
           collection: 'pages',
           req,
         }),
     },
     preview: (data, { req }) =>
       generatePreviewPath({
-        slug: data?.slug as string,
+        path: pagePath({ slug: data?.slug as string, folder: data?.folder as 'convert' | null }),
         collection: 'pages',
         req,
       }),
@@ -50,6 +52,13 @@ export const Pages: CollectionConfig<'pages'> = {
       name: 'title',
       type: 'text',
       required: true,
+    },
+    {
+      name: 'breadcrumb',
+      type: 'text',
+      label: 'Breadcrumb label',
+      required: true,
+      admin: { description: 'The short name shown in the breadcrumb trail, e.g. “HEIC to JPG”.' },
     },
     {
       type: 'tabs',
@@ -83,11 +92,29 @@ export const Pages: CollectionConfig<'pages'> = {
         position: 'sidebar',
       },
     },
-    slugField(),
+    // Unique per path, not per slug (the path field below): /features and /convert/features can both exist
+    slugField({ disableUnique: true }),
+    {
+      name: 'folder',
+      type: 'select',
+      options: [{ label: 'Convert (/convert/…)', value: 'convert' }],
+      admin: {
+        position: 'sidebar',
+        description: 'Leave empty for a page at the top level, e.g. /features.',
+      },
+    },
+    {
+      // Set from the slug and folder on every save; unique, so a clash can't get past the check
+      name: 'path',
+      type: 'text',
+      index: true,
+      unique: true,
+      admin: { hidden: true },
+    },
   ],
   hooks: {
     afterChange: [revalidatePage],
-    beforeChange: [populatePublishedAt],
+    beforeChange: [populatePublishedAt, setPath],
     afterDelete: [revalidateDelete],
   },
   versions: {

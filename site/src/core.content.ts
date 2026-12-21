@@ -1,5 +1,7 @@
 import type { Payload } from 'payload'
 
+import { pagePath } from '@/utilities/pagePath'
+
 import type { FormRoute } from '@/core/forms/routes'
 import { faqLlmsSection } from '@/core/faqs/llms'
 import type { LlmsSection, PublicCollection, SitemapPath } from '@/core/seo/content'
@@ -11,8 +13,9 @@ export const publicCollections: PublicCollection[] = [
   {
     slug: 'pages',
     label: 'Pages',
-    path: (doc) => (doc.slug === 'home' ? '/' : doc.slug ? `/${doc.slug}` : null),
-    priority: 0.7,
+    // The saved path, or the one the slug and folder give a page saved before the field existed
+    path: (doc) => doc.path ?? pagePath(doc),
+    priority: 0.8,
     llms: { summary: (doc) => doc.meta?.description || doc.hero?.lead },
   },
 ]
@@ -24,5 +27,17 @@ export const extraSitemapPaths = async (_payload: Payload): Promise<SitemapPath[
 export const formRoutes: FormRoute[] = []
 
 /** The FAQs, after the collections. */
-export const extraLlmsSections = async (payload: Payload): Promise<LlmsSection[]> =>
-  faqLlmsSection(payload, 'Frequently asked questions')
+export const extraLlmsSections = async (payload: Payload): Promise<LlmsSection[]> => {
+  // The introduction and key facts (admin → llms.txt introduction), then the FAQs
+  const intro = await payload.findGlobal({ slug: 'llms-intro', depth: 0 })
+  const paragraphs = (intro.introduction ?? '')
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s*\n\s*/g, ' ').trim())
+    .filter(Boolean)
+  const facts = (intro.keyFacts ?? []).map(({ fact }) => `- ${fact}`)
+  return [
+    { heading: intro.introHeading || 'About', lines: paragraphs.flatMap((p) => [p, '']).slice(0, -1) },
+    { heading: intro.keyFactsHeading || 'Key facts', lines: facts },
+    ...(await faqLlmsSection(payload, 'Frequently asked questions')),
+  ]
+}

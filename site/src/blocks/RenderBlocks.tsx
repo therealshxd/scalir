@@ -8,7 +8,13 @@ const blockComponents = {
   faq: FAQBlockComponent,
 }
 
-export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null }> = ({ blocks }) => {
+/** The page the sections sit on: its breadcrumb label and path (for the Page intro section). */
+export type RenderedPage = { breadcrumb?: string | null; path: string }
+
+export const RenderBlocks: React.FC<{
+  blocks?: Page['layout'] | null
+  page?: RenderedPage
+}> = ({ blocks }) => {
   if (!blocks?.length) return null
 
   return (
