@@ -6,7 +6,8 @@
 set -euo pipefail
 run=$1 site=$2 app=$3 repo=therealshxd/scalir
 [ "$(gh run view "$run" -R "$repo" --json conclusion --jq .conclusion)" = success ] || { echo "Run $run didn't pass."; exit 1; }
-set -a; . ~/.config/dokploy/credentials.env; set +a
+read_key() { grep "^$1=" ~/.config/dokploy/credentials.env | cut -d= -f2- | tr -d '\r"'; }
+DOKPLOY_URL=$(read_key DOKPLOY_URL) DOKPLOY_API_KEY=$(read_key DOKPLOY_API_KEY)
 work=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/scalir-send.XXXXXX"); trap 'rm -rf "$work"' EXIT
 send() {
   gh run download "$run" -R "$repo" -n "$1" -D "$work/$1"
