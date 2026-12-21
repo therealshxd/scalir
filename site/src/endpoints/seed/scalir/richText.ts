@@ -24,6 +24,17 @@ const block = (type: string, children: Node[], extra: Node = {}): Node => ({
   ...extra,
 })
 
+/** Links to other sites open in a new tab; scalir.org and its subdomains do not. */
+const opensInNewTab = (url: string) => {
+  try {
+    const { protocol, hostname } = new URL(url)
+    if (protocol !== 'https:' && protocol !== 'http:') return false
+    return hostname !== 'scalir.org' && !hostname.endsWith('.scalir.org')
+  } catch {
+    return false
+  }
+}
+
 const TOKEN = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g
 
 /** One line of marked-up text as Lexical inline nodes. */
@@ -40,7 +51,7 @@ export const inline = (source: string): Node[] =>
         const url = link[2]
         return block('link', inline(link[1]), {
           version: 3,
-          fields: { linkType: 'custom', newTab: /^https?:\/\//.test(url) && !url.includes('scalir.org'), url },
+          fields: { linkType: 'custom', newTab: opensInNewTab(url), url },
         })
       }
       return text(part)

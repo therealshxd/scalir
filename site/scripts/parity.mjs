@@ -29,10 +29,21 @@ const PATHS = [
 const FILES = ['/robots.txt', '/sitemap.xml', '/llms.txt']
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'", '#39': "'", nbsp: '\u00a0' }
+// One pass over the text, so an escaped entity (&amp;lt;) is never unescaped twice
 const decode = (s) =>
-  s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-    .replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;/g, '\u00a0').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
-const squash = (s) => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+  s.replace(/&(amp|lt|gt|quot|#x27|#39|nbsp|#\d+);/g, (m, e) =>
+    e[0] === '#' && /^#\d+$/.test(e) ? String.fromCharCode(Number(e.slice(1))) : (ENTITIES[e] ?? m),
+  )
+const squash = (s) => decode(stripTags(s)).replace(/\s+/g, ' ').trim()
+const stripTags = (s) => {
+  let prev
+  do {
+    prev = s
+    s = s.replace(/<[^<>]*>/g, ' ')
+  } while (s !== prev)
+  return s
+}
 
 async function get(base, path) {
   const res = await fetch(base + path, { redirect: 'manual', headers: { 'user-agent': 'scalir-parity-check' } })
