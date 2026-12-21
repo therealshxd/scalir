@@ -27,6 +27,9 @@ export const Pages: CollectionConfig<'pages'> = {
   defaultPopulate: {
     title: true,
     slug: true,
+    // A page in a folder is linked by its whole address (src/components/Link)
+    path: true,
+    folder: true,
     // So links to an unpublished document can be hidden (src/components/Link)
     _status: true,
   },
