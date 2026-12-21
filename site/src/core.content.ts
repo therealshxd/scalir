@@ -39,5 +39,9 @@ export const extraLlmsSections = async (payload: Payload): Promise<LlmsSection[]
     { heading: intro.introHeading || 'About', lines: paragraphs.flatMap((p) => [p, '']).slice(0, -1) },
     { heading: intro.keyFactsHeading || 'Key facts', lines: facts },
     ...(await faqLlmsSection(payload, 'Frequently asked questions')),
+    {
+      heading: 'Source',
+      lines: ['- [GitHub repository](https://github.com/therealshxd/scalir): Source code (TypeScript, Svelte, Rust/Tauri), MIT licensed.'],
+    },
   ]
 }

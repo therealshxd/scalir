@@ -14,6 +14,14 @@ import { inline } from '@/endpoints/seed/scalir/richText'
 const lib = path.resolve(__dirname, '../../../apps/image-optimiser/src/lib')
 const read = (f: string) => readFileSync(path.join(lib, f), 'utf8')
 const json = (v: unknown) => JSON.stringify(v)
+const text = (html: string) => {
+  let prev
+  do {
+    prev = html
+    html = html.replace(/<[^<>]*>/g, '')
+  } while (html !== prev)
+  return html
+}
 
 const SVELTE: Record<string, string> = {
   '/': 'Home.svelte',
@@ -42,7 +50,7 @@ describe('Scalir import data', () => {
       const intros = layout.filter((b) => b.blockType === 'pageIntro')
       expect(intros, p).toHaveLength(1)
       const old = SVELTE[p]
-        ? /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(SVELTE[p]))![1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+        ? text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(SVELTE[p]))![1]).replace(/\s+/g, ' ').trim()
         : LANDING.find((l) => l.path === p)!.h1
       expect(intros[0].heading.replace(/&amp;/g, '&')).toBe(old.replace(/&amp;/g, '&'))
     }
