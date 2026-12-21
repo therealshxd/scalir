@@ -15,7 +15,7 @@ Both long-lived branches have a live deployment:
 | Branch | Environment | URL |
 |---|---|---|
 | `main` | **Production** (stable release) | https://scalir.org |
-| `dev` | **Preview / WIP** (latest work in progress, may be unstable) | https://scalir.shad.digital |
+| `dev` | **Preview / WIP** (latest work in progress, may be unstable) | https://scalir-app-staging.shad.digital |
 
 Use the preview to try features before they ship in a release.
 
