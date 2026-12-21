@@ -338,7 +338,7 @@ const selfHosting = (): Raw[] => [
     ),
   }),
   code({
-    code: `# 1. Clone and install\ngit clone ${REPO}\ncd scalir\nnpm install\n\n# 2. Build the standalone app\nnpm run build:app\n# Output: dist-app/\n\n# 3. Serve with any static server, e.g.:\nnpx serve dist-app`,
+    code: `# 1. Clone and install\ngit clone ${REPO}\ncd scalir/apps/image-optimiser\nnpm install\n\n# 2. Build the standalone app\nnpm run build:app\n# Output: dist-app/\n\n# 3. Serve with any static server, e.g.:\nnpx serve dist-app`,
   }),
   text({
     body: rich(

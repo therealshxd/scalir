@@ -40,7 +40,7 @@ const blockComponents = {
 }
 
 // These set their own width; every other section is centred in the page's column here
-const ownWidth = new Set<string>(['appSection', 'faq', 'roadmap'])
+const ownWidth = new Set<string>(['appSection', 'roadmap'])
 
 export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null; page?: RenderedPage }> = ({
   blocks,
