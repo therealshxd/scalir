@@ -4,7 +4,8 @@
 // original name, its output format and the current naming settings. The run, cancel, notice and
 // sequential-numbering logic comes from the old src/lib/Tool.svelte, which stays as it is for the
 // old site.
-import { SUPPORTED_EXT, extOf, extForFmt, fmtFromMime } from '../core/rules';
+import { SUPPORTED_EXT, extOf, extForFmt, fmtFromMime, detectFormat } from '../core/rules';
+import { stripMetadata } from '../core/metadata';
 import { withSequenceNumber, makeOutName, type NameOptions } from '../core/naming';
 import { goalById, type Goal, type GoalId } from '../core/goals';
 import type { Options, OptimiseResult, OutputFormat, ResizeMode } from '../core/types';
@@ -287,10 +288,14 @@ export function createSession(deps: SessionDeps): Session {
     if (r.status !== 'ok' || r.resized || r.newBytes < r.origBytes) return r;
     // Only web-friendly originals are kept: keeping a HEIC or TIFF would defeat the goal.
     const keepable = WEB_EXT.includes(extOf(item.name));
-    if (chosen || !keepable) return { ...r, larger: r.newBytes > r.origBytes };
+    // The original's picture, without its metadata (EXIF, GPS, XMP). A file that cannot be
+    // stripped safely is not kept: the converted result stands.
+    const fmt = keepable ? detectFormat(item.name, item.bytes) : null;
+    const clean = fmt ? stripMetadata(fmt, item.bytes) : null;
+    if (chosen || !clean) return { ...r, larger: r.newBytes > r.origBytes };
     return {
-      ...r, kept: true, converted: false, action: 'kept original', outBytes: item.bytes, outType: MIME_BY_EXT[extOf(item.name)] ?? r.outType,
-      newBytes: r.origBytes, newDims: r.origDims, // its name, with the original extension, comes from `results`
+      ...r, kept: true, converted: false, action: 'kept original', outBytes: clean, outType: MIME_BY_EXT[extOf(item.name)] ?? r.outType,
+      newBytes: clean.length, newDims: r.origDims, // its name, with the original extension, comes from `results`
     };
   }
 

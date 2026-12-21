@@ -4,6 +4,7 @@ import { optimise } from '../src/core/optimise';
 import { detectFormat, resizeTarget, computeResize, hasAlpha } from '../src/core/rules';
 import { makeOutName, withSequenceNumber, type NameOptions } from '../src/core/naming';
 import { presetSummary, NO_RESIZE } from '../src/core/presets';
+import { jpeg as jpegFx, png as pngFx, avif as avifFx, GPS_TEXT, bytesContain } from './fixtures';
 import { readJpegOrientation, applyOrientation } from '../src/core/exif';
 
 const MB = 1024 * 1024;
@@ -247,25 +248,25 @@ describe('optimise', () => {
   });
 
   it('small image already within limits: copied through unchanged, not re-encoded', async () => {
-    const bytes = header('jpeg');
+    const bytes = jpegFx();
     const c = new MockCodecs(mkImage(800, 600));
     const r = await optimise('ok.jpg', bytes, c, {});
     expect(r.resized).toBe(false);
     expect(r.compressed).toBe(false);
     expect(r.converted).toBe(false);
     expect(r.copied).toBe(true);
-    expect(r.outBytes).toBe(bytes);              // original bytes, not a re-encode
+    expect(r.outBytes).toEqual(bytes);           // the original's bytes, not a re-encode
     expect(r.newBytes).toBe(r.origBytes);
     expect(r.outName).toBe('scaled_ok.jpg');
     expect(r.action).toMatch(/copied/);
   });
 
   it('copies an already-compliant PNG unchanged (no re-encode across formats)', async () => {
-    const bytes = header('png');
+    const bytes = pngFx();
     const c = new MockCodecs(mkImage(500, 400, 200)); // small, with alpha
     const r = await optimise('icon.png', bytes, c, {});
     expect(r.copied).toBe(true);
-    expect(r.outBytes).toBe(bytes);
+    expect(r.outBytes).toEqual(bytes);
     expect(r.converted).toBe(false);
     expect(r.outName).toBe('scaled_icon.png');
     expect(r.outType).toBe('image/png');
@@ -357,12 +358,12 @@ describe('optimise', () => {
   });
 
   it('AVIF input in auto: preserved as AVIF, copied through when already compliant', async () => {
-    const bytes = ftypHeader('avif');
+    const bytes = avifFx();
     const c = new MockCodecs(mkImage(800, 600));
     const r = await optimise('photo.avif', bytes, c, {});
     expect(r.copied).toBe(true);
     expect(r.converted).toBe(false);
-    expect(r.outBytes).toBe(bytes);
+    expect(r.outBytes).toEqual(bytes);
     expect(r.outName).toBe('scaled_photo.avif');
     expect(r.outType).toBe('image/avif');
   });
@@ -463,5 +464,60 @@ describe('exif orientation', () => {
   it('hasAlpha detects transparency', () => {
     expect(hasAlpha(mkImage(4, 4, 200))).toBe(true);
     expect(hasAlpha(mkImage(4, 4, 255))).toBe(false);
+  });
+});
+
+describe('privacy and limits', () => {
+  it('a copied JPEG has no GPS, and the size shown is the size saved', async () => {
+    const src = jpegFx({ exif: true, xmp: true, comment: 'home' });
+    const r = await optimise('gps.jpg', src, new MockCodecs(mkImage(800, 600)), {});
+    expect(r.copied).toBe(true);
+    expect(bytesContain(r.outBytes!, GPS_TEXT)).toBe(false);
+    expect(r.newBytes).toBe(r.outBytes!.length);
+    expect(r.newBytes).toBeLessThan(r.origBytes);
+  });
+  it('an AVIF with Exif is re-encoded, not copied', async () => {
+    const r = await optimise('gps.avif', avifFx({ exif: true }), new MockCodecs(mkImage(800, 600)), {});
+    expect(r.copied).toBeFalsy();
+    expect(r.outBytes!.length).toBe(r.newBytes);
+  });
+  it('a file that cannot be parsed is re-encoded, not copied', async () => {
+    const r = await optimise('x.jpg', header('jpeg'), new MockCodecs(mkImage(800, 600)), {});
+    expect(r.copied).toBeFalsy();
+  });
+  it('a valid JPEG with corrupt Exif is not refused', async () => {
+    const r = await optimise('c.jpg', jpegFx({ badExif: true }), new MockCodecs(mkImage(800, 600)), {});
+    expect(r.status).toBe('ok');
+  });
+  it('refuses a huge picture before decoding it', async () => {
+    let decoded = false;
+    const c = new MockCodecs(mkImage(10, 10));
+    c.decode = async () => { decoded = true; return mkImage(10, 10); };
+    const r = await optimise('bomb.png', pngFx({ width: 30_000, height: 30_000 }), c, {});
+    expect(r.status).toBe('error');
+    expect(r.message).toMatch(/megapixel/);
+    expect(decoded).toBe(false);
+  });
+  it('does not rotate twice when the decoder already did', async () => {
+    const img = { ...mkImage(4, 2), orientationApplied: true };
+    const c = new MockCodecs(img);
+    const r = await optimise('r.jpg', jpegFx({ exif: true, orientation: 6, width: 4, height: 2 }), c, {});
+    expect(r.origDims).toEqual([4, 2]);
+  });
+});
+
+describe('output names', () => {
+  const base = { prefix: '', rename: '', suffix: '', lowercase: false, slugify: false };
+  it('removes separators, control, bidi and Windows-illegal characters', () => {
+    const n = makeOutName('..\\..\u202Etxt.exe\u0000:*?"<>|/x.jpg', base, null);
+    expect(n).not.toMatch(/[\\/:*?"<>|\u0000\u202e]/);
+    expect(n.endsWith('.jpg')).toBe(true);
+  });
+  it('cleans prefix, suffix and rename too, and sequence numbers', () => {
+    expect(makeOutName('a.png', { ...base, prefix: 'x/', suffix: ':y', rename: 'q\\r' }, null)).toBe('x_q_r_y.png');
+    expect(withSequenceNumber('a/b.png', 1, 3)).toBe('a_b-01.png');
+  });
+  it('never returns an empty or device name', () => {
+    expect(makeOutName('con.png', base, null)).toBe('_con.png');
   });
 });

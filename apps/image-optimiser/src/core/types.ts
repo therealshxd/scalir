@@ -9,6 +9,9 @@ export interface ImageDataLike {
   data: Uint8ClampedArray;
   width: number;
   height: number;
+  // True when the decoder already rotated the pixels by the file's EXIF orientation (the
+  // browser's own decoder does), so the engine must not rotate them again.
+  orientationApplied?: boolean;
 }
 
 export interface Codecs {

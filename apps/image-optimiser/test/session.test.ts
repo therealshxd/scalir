@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { jpeg as jpegFx, jpegOfSize, png as pngFx, GPS_TEXT, bytesContain } from './fixtures';
 import { describeSettings } from '../src/core/goals';
 import { createSession, resultKey, type PoolLike, type Session, type SessionDeps } from '../src/tool/session.svelte';
 import { saveSettings, saveCustomPresets, loadSettings, loadCustomPresets, DEFAULT_UI_OPTS } from '../src/lib/persist';
@@ -473,7 +474,7 @@ describe('session', () => {
 
   describe('never bigger without being asked', () => {
     const bigger = (j: PoolJob) => mkResult(j, { origBytes: 491, newBytes: 803, outName: 'x.webp', outType: 'image/webp', outBytes: new Uint8Array(803) });
-    const orig = () => new File([new Uint8Array(491)], 'a.jpg');
+    const orig = () => new File([jpegOfSize(491)], 'a.jpg');
 
     test('goal format, bigger result, not resized: original kept', async () => {
       const { s } = make({ pools: [new InstantPool(bigger)] });
@@ -584,7 +585,7 @@ describe('session', () => {
     test('a kept original keeps its own extension', async () => {
       const bigger = (j: PoolJob) => mkResult(j, { origBytes: 100, newBytes: 200, converted: true, outType: 'image/webp', outBytes: new Uint8Array(200) });
       const { s } = make({ pools: [new InstantPool(bigger)] });
-      await s.addFiles([file('a.PNG')]);
+      await s.addFiles([new File([pngFx()], 'a.PNG')]);
       expect(s.results[0]?.kept).toBe(true);
       expect(s.results[0]?.outName).toBe('scaled_a.PNG');
       s.update({ lowercase: true });
@@ -673,7 +674,7 @@ describe('session', () => {
     test('a re-run that keeps the same original gets a new rev; a name change keeps it', async () => {
       const bigger = (j: PoolJob) => mkResult(j, { origBytes: 100, newBytes: 200, converted: true, outType: 'image/webp', outBytes: new Uint8Array(200) });
       const { s } = make({ pools: [new InstantPool(bigger), new InstantPool(bigger)] });
-      await s.addFiles([file('a.jpg')]);
+      await s.addFiles([new File([jpegOfSize(300)], 'a.jpg')]);
       const first = s.results[0]!;
       expect(first.kept).toBe(true);
       expect(first.rev).toBeTypeOf('number');
@@ -685,7 +686,7 @@ describe('session', () => {
       await flush();
       const second = s.results[0]!;
       expect(second.kept).toBe(true);
-      expect(second.outBytes).toBe(first.outBytes); // the same original bytes, so they cannot tell the runs apart
+      expect(second.outBytes).toEqual(first.outBytes); // the same original bytes, so they cannot tell the runs apart
       expect(second.rev).not.toBe(first.rev);
     });
 
@@ -693,7 +694,7 @@ describe('session', () => {
       const bigger = (j: PoolJob) => mkResult(j, { origBytes: 100, newBytes: 200, converted: true, outType: 'image/webp', outBytes: new Uint8Array(200) });
       const { s } = make({ pools: [new InstantPool(bigger), new InstantPool(bigger)] });
       expect(resultKey(undefined)).toBe('none');
-      await s.addFiles([file('a.jpg')]);
+      await s.addFiles([new File([jpegOfSize(300)], 'a.jpg')]);
       const opened = s.results[0];
       expect(resultKey(opened)).not.toBe('none');
       s.update({ sequential: true }); // a new row object, the same result
@@ -701,7 +702,7 @@ describe('session', () => {
       expect(resultKey(s.results[0])).toBe(resultKey(opened));
       s.setGoal('tiny'); // kept again: the same bytes, a new result
       await flush();
-      expect(s.results[0]!.outBytes).toBe(opened!.outBytes);
+      expect(s.results[0]!.outBytes).toEqual(opened!.outBytes);
       expect(resultKey(s.results[0])).not.toBe(resultKey(opened));
     });
 
@@ -784,5 +785,25 @@ describe('start settings beyond goal and format', () => {
     const { s } = make({ persist: false, start: { settings: { maxMB: null, maxDim: -1 } } });
     expect(s.opts.maxDim).toBe(1920);
     expect(s.opts.goal).toBe('web');
+  });
+});
+
+describe('kept originals carry no metadata', () => {
+  test('GPS in a kept original is stripped, and the size matches the bytes', async () => {
+    const bigger = (j: PoolJob) => mkResult(j, { origBytes: j.bytes.length, newBytes: j.bytes.length + 500, converted: true, outType: 'image/webp', outBytes: new Uint8Array(j.bytes.length + 500) });
+    const { s } = make({ pools: [new InstantPool(bigger)] });
+    const src = jpegFx({ exif: true, xmp: true });
+    await s.addFiles([new File([src], 'gps.jpg')]);
+    const r = s.results[0]!;
+    expect(r.kept).toBe(true);
+    expect(bytesContain(r.outBytes!, GPS_TEXT)).toBe(false);
+    expect(r.newBytes).toBe(r.outBytes!.length);
+    expect(r.newBytes).toBeLessThan(src.length);
+  });
+  test('a file that cannot be stripped is not kept', async () => {
+    const bigger = (j: PoolJob) => mkResult(j, { origBytes: 491, newBytes: 803, outBytes: new Uint8Array(803), outType: 'image/webp' });
+    const { s } = make({ pools: [new InstantPool(bigger)] });
+    await s.addFiles([new File([new Uint8Array(491)], 'junk.jpg')]);
+    expect(s.results[0]!.kept).toBeFalsy();
   });
 });
