@@ -26,7 +26,7 @@ const eslintConfig = defineConfig([
   },
   {
     // Generated code, and the Lovable export (reference only, never built)
-    ignores: ['.next/', 'design/', 'src/payload-types.ts', 'src/migrations/'],
+    ignores: ['.next/', 'design/', 'src/payload-types.ts', 'src/migrations/', 'public/apps/'] // the apps' built bundles (scripts/apps-build.mjs),
   },
 ])
 
