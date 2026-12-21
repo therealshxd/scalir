@@ -12,6 +12,7 @@ import { PayloadRedirects } from '@/core/redirects'
 import { JsonLd } from '@/core/seo/JsonLd'
 import { buildMeta } from '@/core/seo/meta'
 import { breadcrumbSchema } from '@/core/seo/schema'
+import { absoluteUrl } from '@/core/url'
 import { RenderHero } from '@/heros/RenderHero'
 import { requestPath } from '@/utilities/pagePath'
 
@@ -45,6 +46,7 @@ export default async function Page({ params: paramsPromise }: Args) {
           ])}
         />
       )}
+      {path === '/' && <link rel="canonical" href={absoluteUrl('/')} />}
       {draft && <LivePreviewListener />}
       <RenderHero {...page.hero} />
       <RenderBlocks blocks={page.layout} page={{ breadcrumb: page.breadcrumb, path }} />
@@ -57,13 +59,16 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const page = await queryPageByPath({ path })
 
   if (!page) return {}
-  return buildMeta({
+  const metadata = await buildMeta({
     // The SEO tab's title and description are used exactly as written
     meta: page.meta,
     path,
     // The home page goes by the site's name alone
     title: path === '/' ? null : page.title,
   })
+  // Next writes the home page's canonical without its slash; the page renders today's own
+  // (https://scalir.org/) instead, below
+  return path === '/' ? { ...metadata, alternates: { ...metadata.alternates, canonical: null } } : metadata
 }
 
 const queryPageByPath = cache(async ({ path }: { path: string }) => {

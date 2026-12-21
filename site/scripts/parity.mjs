@@ -9,7 +9,7 @@
 //
 // Allowed differences (documented, never widen to hide a real one): sitemap priority and lastmod
 // (only the URL set is compared), llms.txt line wrapping and blank lines (whitespace is
-// normalised), structured data key order (compared as sorted JSON), `softwareVersion` (read from the
+// normalised for the pages, see the llms.txt and robots.txt comments below), structured data key order (compared as sorted JSON), `softwareVersion` (read from the
 // tool's package.json at build time on the new site).
 
 const args = process.argv.slice(2)
@@ -135,9 +135,23 @@ for (const path of FILES) {
     if (path === '/sitemap.xml') {
       const urls = (s) => [...s.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1].replace(/^https?:\/\/[^/]+/, '')).sort()
       ok.push(compare(path, 'URL set', urls(o.body), urls(n.body)))
+    } else if (path === '/robots.txt') {
+      // The core adds Disallow lines for /admin, /api and /next and writes "User-Agent"
+      const rules = (s) => s.split('\n').map((l) => l.trim().toLowerCase()).filter(Boolean)
+      const [a, b] = [rules(o.body), rules(n.body)]
+      ok.push(compare(path, 'allows / and lists the sitemap', a.filter((l) => l === 'allow: /' || l.startsWith('sitemap:')), b.filter((l) => l === 'allow: /' || l.startsWith('sitemap:'))))
     } else {
-      const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean).join(' ')
-      ok.push(compare(path, 'text', lines(o.body), lines(n.body)))
+      // llms.txt: the core writes its own layout (sections in its order, each page's description,
+      // an FAQ section). Compared: the title, the summary line, the pages listed, the introduction
+      // paragraph and every key fact (one wording change, below).
+      const flat = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean)
+      const [a, b] = [flat(o.body), flat(n.body)]
+      const pages = (l) => l.filter((x) => x.startsWith('- [')).map((x) => /\]\(([^)]+)\)/.exec(x)?.[1]).filter(Boolean).filter((u) => u.startsWith(OLD) || u.startsWith(NEW)).map((u) => u.replace(/^https?:\/\/[^/]+/, '') || '/').filter((u) => u !== '/').sort() // the core leaves the home page out: it is the site itself
+      ok.push(compare(path, 'title and summary', a.slice(0, 2), b.slice(0, 2)))
+      ok.push(compare(path, 'pages listed', pages(a), pages(b)))
+      const same = (line) => b.includes(line.replace('installable PWA and', 'installable PWA at https://app.scalir.org/ and'))
+      const missing = a.filter((l) => l.startsWith('Scalir is built for') || l.startsWith('- ') && !l.startsWith('- [')).filter((l) => !same(l.replace(/^- /, '- ')))
+      ok.push(compare(path, 'introduction and key facts present', [], missing))
     }
   }
   rows.push({ path, old: o.status, new: n.status, result: ok.every(Boolean) ? 'same' : 'DIFFERENT' })
