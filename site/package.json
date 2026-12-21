@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "migrate:create": "node scripts/migrate-create.mjs",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/endpoints/seed/run.ts",
+    "import:scalir": "cross-env NODE_OPTIONS=--no-deprecation payload run src/endpoints/seed/run.ts",
     "qa:crawl": "node scripts/qa/crawl.mjs",
     "qa:a11y": "node scripts/qa/a11y.mjs",
     "qa:lighthouse": "bash scripts/qa/lighthouse.sh",
