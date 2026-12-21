@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { layoutBlocks } from '../../blocks/layoutBlocks'
+import { validateLayout } from '../../blocks/validateLayout'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
@@ -66,6 +67,7 @@ export const Pages: CollectionConfig<'pages'> = {
               label: 'Sections',
               labels: { singular: 'Section', plural: 'Sections' },
               blocks: layoutBlocks('pages'),
+              validate: validateLayout,
               admin: {
                 initCollapsed: true,
               },
