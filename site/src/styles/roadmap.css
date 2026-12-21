@@ -1,0 +1,117 @@
+/*
+ * The Roadmap section (src/blocks/Roadmap): status groups as rows, a heading on the left and the
+ * entries on the right (design/comps/png/site-sections-*.png). Colours, spaces and type are the
+ * --sc-* tokens (scalir-tokens.css). In Tailwind's components layer, under .roadmap- classes only.
+ */
+@layer components {
+  .roadmap-section {
+    padding-block: var(--sc-section-gap-compact, 64px);
+  }
+  .roadmap-groups {
+    margin-block-start: var(--sc-space-xl, 32px);
+  }
+  .roadmap-group {
+    display: grid;
+    gap: var(--sc-space-md, 16px) var(--sc-space-2xl, 48px);
+    padding-block: var(--sc-space-xl, 32px);
+    border-block-start: var(--sc-size-hairline, 1px) solid var(--sc-section-rule, var(--sc-border-subtle));
+  }
+  @media (min-width: 768px) {
+    .roadmap-group {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    }
+  }
+  .roadmap-group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: start;
+    gap: var(--sc-space-xs, 8px) var(--sc-space-sm, 12px);
+  }
+  .roadmap-group-title {
+    margin: 0;
+    font-size: var(--sc-font-size-heading, 1.5rem);
+    line-height: var(--sc-font-leading-snug, 1.25);
+    text-wrap: balance;
+  }
+  .roadmap-group-note {
+    flex-basis: 100%;
+    margin: 0;
+    max-width: 38ch;
+    color: var(--sc-text-muted);
+    text-wrap: pretty;
+  }
+  .roadmap-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--sc-space-3xs, 2px) var(--sc-space-xs, 8px);
+    border-radius: var(--sc-radius-pill, 999px);
+    font-size: var(--sc-font-size-small, 0.875rem);
+    font-weight: var(--sc-font-weight-bold, 700);
+    line-height: var(--sc-font-leading-compact, 1.45);
+    white-space: nowrap;
+  }
+  .roadmap-badge--shipped {
+    background: var(--sc-badge-ok-bg);
+    color: var(--sc-badge-ok-text);
+  }
+  .roadmap-badge--in-progress {
+    background: var(--sc-badge-progress-bg);
+    color: var(--sc-badge-progress-text);
+  }
+  .roadmap-badge--next {
+    background: var(--sc-badge-soon-bg);
+    color: var(--sc-badge-soon-text);
+  }
+  .roadmap-badge--later {
+    background: var(--sc-badge-pending-bg);
+    color: var(--sc-text-muted);
+  }
+  .roadmap-items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .roadmap-item {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sc-space-md, 16px);
+    padding-block: var(--sc-space-md, 16px);
+    border-block-start: var(--sc-size-hairline, 1px) solid var(--sc-border-subtle);
+  }
+  .roadmap-item:first-child {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .roadmap-item-main {
+    min-width: 0;
+  }
+  .roadmap-item-title {
+    margin: 0;
+    font-family: var(--sc-font-family-text);
+    font-size: var(--sc-font-size-body, 1rem);
+    font-weight: var(--sc-font-weight-bold, 700);
+    letter-spacing: normal;
+    line-height: var(--sc-font-leading-snug, 1.25);
+  }
+  .roadmap-item-text {
+    margin-block-start: var(--sc-space-2xs, 4px);
+    color: var(--sc-text-muted);
+    max-width: 62ch;
+  }
+  .roadmap-item-text > :first-child {
+    margin-block-start: 0;
+  }
+  .roadmap-item-text > :last-child {
+    margin-block-end: 0;
+  }
+  .roadmap-item-when {
+    flex: none;
+    color: var(--sc-text-muted);
+    font-size: var(--sc-font-size-small, 0.875rem);
+    font-weight: var(--sc-font-weight-semibold, 600);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--sc-font-tracking-small);
+    white-space: nowrap;
+  }
+}

@@ -6,6 +6,9 @@
 @import '../../core/post-sections/sections.css';
 @import '../../styles/design.css';
 @import '../../styles/components.css';
+/* The App section and the Roadmap section (src/blocks/AppSection, src/blocks/Roadmap) */
+@import '../../styles/app-section.css';
+@import '../../styles/roadmap.css';
 
 /* The Lovable export is reference only: never scan it for classes */
 @source not '../../../design';
