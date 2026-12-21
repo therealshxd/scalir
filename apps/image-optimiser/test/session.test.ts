@@ -807,3 +807,70 @@ describe('kept originals carry no metadata', () => {
     expect(s.results[0]!.kept).toBeFalsy();
   });
 });
+
+
+describe('session: the converted tally', () => {
+  const counts = () => {
+    const calls: number[] = [];
+    return { calls, onConverted: (n: number) => { calls.push(n); } };
+  };
+
+  test('a batch adds the original size of what worked, once, when the batch ends', async () => {
+    const c = counts();
+    const { s } = make({ onConverted: c.onConverted });
+    await s.addFiles([file('a.jpg', 1000), file('b.jpg', 2000), file('c.png', 3000)]);
+    await flush();
+    expect(c.calls).toEqual([6000]); // one update for the batch, not three
+  });
+
+  test('re-running with another goal or format adds nothing', async () => {
+    const c = counts();
+    const { s } = make({ onConverted: c.onConverted });
+    await s.addFiles([file('a.jpg', 1000)]);
+    await flush();
+    s.setGoal('email'); await flush();
+    s.setFormat('jpeg'); await flush();
+    expect(c.calls).toEqual([1000]);
+  });
+
+  test('a per-image quality change adds nothing', async () => {
+    const c = counts();
+    const { s } = make({ onConverted: c.onConverted });
+    await s.addFiles([file('a.jpg', 1000)]);
+    await flush();
+    s.commitOne(0, mkResult({ name: 'a.jpg', bytes: new Uint8Array(1000), opts: {} } as PoolJob));
+    await flush();
+    expect(c.calls).toEqual([1000]);
+  });
+
+  test('failures and skipped files add nothing; new files add their own', async () => {
+    const c = counts();
+    const pool = new InstantPool((j) => (j.name.startsWith('bad') ? mkResult(j, { status: 'error' }) : mkResult(j)));
+    const { s } = make({ onConverted: c.onConverted, pools: [pool, new InstantPool()] });
+    await s.addFiles([file('bad.jpg', 500), file('ok.jpg', 700)]);
+    await flush();
+    expect(c.calls).toEqual([700]);
+    await s.addFiles([file('more.jpg', 40)]);
+    await flush();
+    expect(c.calls).toEqual([700, 40]);
+  });
+
+  test('what finished before a cancel still counts, once', async () => {
+    const c = counts();
+    const slow = new SlowPool();
+    const { s } = make({ onConverted: c.onConverted, pools: [slow] });
+    void s.addFiles([file('a.jpg', 1000), file('b.jpg', 2000)]);
+    await flush();
+    slow.pending[0].resolve(mkResult(slow.pending[0].job)); // a finishes, b does not
+    await flush();
+    s.cancel();
+    expect(c.calls).toEqual([1000]);
+  });
+
+  test('a session without a tally still works', async () => {
+    const { s } = make();
+    await s.addFiles([file('a.jpg', 1000)]);
+    await flush();
+    expect(s.results[0]?.status).toBe('ok');
+  });
+});

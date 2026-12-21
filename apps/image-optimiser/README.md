@@ -82,6 +82,15 @@ builds keep the defaults below.
 - **Clear the queue** in the full app asks first, in a small dialog (Cancel is the default).
 - Settings and presets are saved in `localStorage` (`scalir:settings:v1`, `scalir:presets:v1`) on
   the home page and in the full app; a landing page embed (`persist: false`) never writes them.
+- **The converted tally** ("You've converted 3.7 MB of images for free using Scalir!", where the
+  old "0 bytes uploaded" line was) is the one thing every embed and the full app keep on the device,
+  under `scalir:converted:v1`: the total original size of images converted here, each file counted
+  once when its batch ends. It is in no analytics event and not in the hand-over, and nothing shows
+  until something has been converted. The embed on scalir.org and the app on app.scalir.org are
+  different origins, so each keeps its own total.
+- **The sign-up sentence** beside it ("Want more stats? Sign up for an account…") is built but off:
+  it only exists in a build given `VITE_SIGNUP_URL`, and the desktop app never shows it. Builds
+  without it (the default, the self-host image) do not contain the sentence at all.
 
 ## The embed's mount contract
 
@@ -187,6 +196,7 @@ Build-time settings (Vite env, set when building):
 | Variable | Used by | Default |
 |---|---|---|
 | `VITE_FULL_APP_URL` | the embed: where "Open full app" goes | `https://app.scalir.org/` |
+| `VITE_SIGNUP_URL` | the sign-up link in the converted tally's second sentence; empty (default) leaves the sentence out of the bundle | empty |
 | `VITE_HANDOVER_ORIGINS` | the full app: comma-separated origins allowed to hand files over | `https://scalir.org,https://staging.scalir.org` |
 | `EMBED_BASE` | `build:embed`: the bundle's base path | `/apps/image-optimiser/` |
 

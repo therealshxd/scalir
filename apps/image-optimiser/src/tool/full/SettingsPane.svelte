@@ -15,6 +15,7 @@
   import FormatPicker from '../ui/FormatPicker.svelte';
   import SettingsGroup from './SettingsGroup.svelte';
   import NumberField from './NumberField.svelte';
+  import ConvertedTracker from '../ui/ConvertedTracker.svelte';
 
   interface Props {
     session: Session;
@@ -248,9 +249,14 @@
       </ul>
     </SettingsGroup>
   </div>
+  <!-- The converted tally closes the column. In the phone's sheet it is left out (it sits under the page). -->
+  {#if !onClose}
+    <div class="sc-pane-foot"><ConvertedTracker /></div>
+  {/if}
 </section>
 
 <style>
+  .sc-pane-foot { padding: var(--sc-space-md); }
   .sc-groups { padding-inline: var(--sc-space-md); }
 
   .sc-pills { display: flex; flex-wrap: wrap; gap: var(--sc-space-xs); }

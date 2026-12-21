@@ -32,7 +32,7 @@ is files out, smaller, in under a minute, with nothing uploaded.
 
 The image bytes never leave the device. Every codec (MozJPEG, libwebp, libpng, AVIF, libheif) runs
 as WebAssembly in the visitor's tab, in parallel workers, so it works offline and there is no
-server, account, limit or queue. "0 bytes uploaded" is literally true and is shown while it runs.
+server, account, limit or queue. Nothing is uploaded, and the tool says so where files go in ("Nothing is uploaded. Your images stay on this device.").
 
 ## Operating Context
 
@@ -58,7 +58,7 @@ about animations and interactions that could help this".
   viewport on desktop and within one scroll on a phone; the page's own copy explains and reassures
   below it.
 - **What the visitor should believe:** it works (they can see it work, on their own files or the
-  samples, in seconds), it is private (0 bytes uploaded, shown where the work happens), it is free
+  samples, in seconds), it is private (the promise shown where files go in), it is free
   and has no catch (no account, open source, self-hostable).
 - **Proof on hand:** the tool itself and its real output on the four sample photos (for example
   lake-autumn.jpg 1.77 MB to 418 KB with Smallest; the four together 3.66 MB to 0.85 MB, 77%

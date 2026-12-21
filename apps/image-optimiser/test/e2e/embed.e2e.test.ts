@@ -232,7 +232,9 @@ describe('embed bundle', () => {
     expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
     await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
     await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
-    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')))).toEqual([]);
+    // No settings or presets are written (persist is off). The converted tally is the one thing kept,
+    // under its own key (see tracker.e2e.test.ts).
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')))).toEqual(['scalir:converted:v1']);
   });
 
   // A CMS can hand over a string or a number where a boolean belongs: only true and false count.
