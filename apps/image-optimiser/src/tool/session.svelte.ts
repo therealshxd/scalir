@@ -165,6 +165,18 @@ function initialOpts(deps: SessionDeps): UiOpts {
   const goal = start?.goal ? goalById(start.goal) : undefined;
   if (goal) o = { ...o, ...goal.settings, goal: goal.id };
   if (start?.format && FORMATS.includes(start.format)) o.outputFormat = start.format;
+  if (start?.settings && typeof start.settings === 'object') {
+    const s = start.settings;
+    const clean = sanitise({
+      ...(s.maxDim != null ? { maxDim: s.maxDim } : {}),
+      ...(s.maxMB != null ? { maxMB: s.maxMB } : {}),
+      ...(s.qualityFloor != null ? { qualityFloor: s.qualityFloor } : {}),
+    });
+    const before = o;
+    o = { ...o, ...clean };
+    // A goal owns these fields: changing one of them means the settings are no longer the goal's.
+    if (o.goal && GOAL_FIELDS.some((k) => o[k] !== before[k])) o.goal = null;
+  }
   return o;
 }
 
