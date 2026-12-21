@@ -87,3 +87,28 @@ describe('WorkerPool', () => {
     expect(await pool.submit(job('x'))).toBe(null);
   });
 });
+
+describe('big images', () => {
+  it('decodes only one very large image at a time, letting small ones pass', async () => {
+    const png = (w: number, h: number) => {
+      const b = new Uint8Array(40);
+      b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const dv = new DataView(b.buffer);
+      dv.setUint32(16, w); dv.setUint32(20, h);
+      return b;
+    };
+    const t = new Tracker();
+    const pool = new WorkerPool(4, () => new FakeWorker(() => 5, t));
+    const order: string[] = [];
+    const jobs = [
+      { name: 'big1.png', bytes: png(8000, 8000), opts: {} },
+      { name: 'big2.png', bytes: png(8000, 8000), opts: {} },
+      { name: 'small.png', bytes: png(100, 100), opts: {} },
+    ];
+    const res = await Promise.all(jobs.map((j) => pool.submit(j).then((r) => { order.push(j.name); return r; })));
+    expect(res.every((r) => r?.status === 'ok')).toBe(true);
+    // big2 had to wait for big1, so the small one finished before it
+    expect(order.indexOf('small.png')).toBeLessThan(order.indexOf('big2.png'));
+    pool.terminate();
+  });
+});

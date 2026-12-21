@@ -5,6 +5,7 @@
 import { optimise } from '../core/optimise';
 import { detectFormat, computeResize } from '../core/rules';
 import { jsquashCodecs } from '../core/codecs';
+import { tooLarge } from '../core/dimensions';
 import type { Options, OptimiseResult } from '../core/types';
 
 export type WorkerRequest = {
@@ -32,6 +33,8 @@ async function preview(name: string, bytes: Uint8Array): Promise<OptimiseResult>
   };
   const fmt = detectFormat(name, bytes);
   if (!fmt) { base.status = 'skipped'; base.message = 'unsupported format'; return base; }
+  const big = tooLarge(fmt, bytes);
+  if (big) { base.status = 'error'; base.message = big; return base; }
   let img = await jsquashCodecs.decode(fmt, bytes);
   base.origDims = [img.width, img.height];
   const target = computeResize(img.width, img.height, {
