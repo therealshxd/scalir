@@ -1,0 +1,39 @@
+# Builds the full app (app.scalir.org, and what self-hosters run) and keeps the finished package as an
+# artifact of the run. Nothing is sent anywhere from here: this repository is public, so it holds no
+# hosting keys. scripts/send-app.sh sends a passed run from a machine that has them.
+name: App package
+
+on:
+  push:
+    branches: [dev, main]
+    paths: ['apps/image-optimiser/**', '.github/workflows/app-package.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Build and package the full app
+        working-directory: apps/image-optimiser
+        run: |
+          corepack enable
+          npm ci
+          npm run build:app
+          mkdir -p ../../bundle-app
+          cp -r dist-app nginx.app.conf ../../bundle-app/
+          cp deploy/static.Dockerfile ../../bundle-app/Dockerfile
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: full-app
+          path: bundle-app/
+          retention-days: 14

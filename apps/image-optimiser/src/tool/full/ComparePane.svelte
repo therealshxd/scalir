@@ -8,6 +8,7 @@
   import { resultKey, type RowResult } from '../session.svelte';
   import DropZone from '../ui/DropZone.svelte';
   import Icon from '../ui/Icon.svelte';
+  import FileName from '../ui/FileName.svelte';
   import CompareView from './CompareView.svelte';
   import { failReason, rowState } from '../ui/format';
 
@@ -41,7 +42,7 @@
 
   let ready = $derived(!!result && result.status === 'ok' && !!result.outBytes);
   let kind = $derived(rowState(result, processing));
-  let title = $derived(item ? (ready && result!.outName ? result!.outName : item.name) : 'Before and after');
+  let title = $derived(item ? (ready && result!.outName ? result!.outName : item.name) : 'Add images');
 
   // One key per result: a new run (even one that keeps the same original) or an applied quality
   // makes a new view; a name change does not.
@@ -49,12 +50,12 @@
 
   // Three panes: the frame fits under the bar, the pane header and the facts.
   // Narrower: the page scrolls, so the frame may take most of the window.
-  const maxHeight = 'max(calc(var(--sc-space-3xl) * 4), calc(100dvh - var(--sc-space-3xl) * 5))';
+  const maxHeight = 'max(calc(var(--sc-space-3xl) * 4), calc(100dvh - var(--sc-space-3xl) * 6))';
 </script>
 
 <section class="sc-pane sc-pane--compare" aria-labelledby="{uid}-h">
   <div class="sc-pane-head">
-    <h2 id="{uid}-h" class="sc-cmp-name" tabindex="-1" bind:this={heading}>{title}</h2>
+    <h2 id="{uid}-h" class="sc-cmp-name" tabindex="-1" bind:this={heading}><FileName name={title} /></h2>
     {#if item}
       <span class="sc-small sc-muted sc-fig sc-cmp-pos">{index + 1} of {count}</span>
       {#if ready}
@@ -65,7 +66,7 @@
     {/if}
   </div>
 
-  <div class="sc-pane-body sc-cmp-body">
+  <div class="sc-pane-body sc-cmp-body" class:sc-cmp-body--empty={!item}>
     {@render notice()}
     {#if !item}
       <DropZone {dragging} {canPickFolder} {loadingSamples} {onChooseFiles} {onChooseFolder} {onSamples} level={3} where="in this window" />
@@ -82,6 +83,8 @@
     {:else}
       <div class="sc-cmp-wait" data-state={kind}>
         {#if kind === 'error'}
+          <Icon name="alert" class="sc-cmp-fail-icon" />
+          <p class="sc-cmp-fail-h">{item.name} could not be optimised</p>
           <p class="sc-cmp-fail">{failReason(item.name, result!)}</p>
         {:else}
           <p>{kind === 'working' ? 'Working on this image, on your device.' : 'Waiting to start.'}</p>
@@ -108,7 +111,16 @@
     border-radius: var(--sc-compare-frame-radius);
     background: var(--sc-surface-sunken);
   }
-  .sc-cmp-fail { color: var(--sc-text-error); text-wrap: pretty; }
+  .sc-cmp-fail { color: var(--sc-text-error); text-wrap: pretty; max-width: 40ch; margin-inline: auto; }
+  .sc-cmp-fail-h { font-weight: var(--sc-font-weight-semibold); overflow-wrap: anywhere; }
+  .sc-cmp-wait :global(.sc-cmp-fail-icon) { width: var(--sc-space-xl); height: var(--sc-space-xl); margin-inline: auto; color: var(--sc-state-error); }
+
+  /* Nothing added yet: the drop zone is the pane, so the target is as large as it can be. */
+  @media (min-width: 720px) {
+    .sc-cmp-body--empty { display: flex; flex-direction: column; min-height: calc(100dvh - var(--sc-space-3xl) * 3); }
+    @media (max-width: 1119px) { .sc-cmp-body--empty { min-height: calc(100dvh - var(--sc-space-3xl) * 4); } }
+    .sc-cmp-body--empty :global(.sc-drop) { flex: 1 1 auto; justify-content: center; }
+  }
 
   @media (max-width: 719px) {
     .sc-cmp-body { padding: var(--sc-space-md); }

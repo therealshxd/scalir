@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 import { serve, type Served } from './serve';
 
 const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
@@ -57,6 +58,57 @@ describe('embed bundle', () => {
     await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
     const zip = page.getByRole('button', { name: 'Download all (ZIP)' });
     await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
+  });
+
+  test('thumbnails fill their frame (cover, centred) and the headline total matches the total row', async () => {
+    const page = await open();
+    await page.setInputFiles('.scalir-tool input[type="file"]', [
+      JPG,
+      fileURLToPath(new URL('../../samples/portrait.heic', import.meta.url)),
+    ]);
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 40_000 }).toBe(2);
+    // The picture is exactly as big as its frame, so object-fit: cover crops the middle of the image
+    // (a tall portrait keeps its face), never a centred, overflowing img.
+    for (const thumb of await page.locator('.sc-thumb--filled').all()) {
+      const box = await thumb.boundingBox();
+      const img = await thumb.locator('img').boundingBox();
+      expect(Math.round(img!.height)).toBe(Math.round(box!.height));
+      expect(Math.round(img!.width)).toBe(Math.round(box!.width));
+    }
+    // One figure, one rounding: the counting headline lands on the total row's number.
+    await page.waitForTimeout(1200);
+    const head = (await page.locator('.sc-total-after').innerText()).trim();
+    const row = (await page.locator('.sc-lrow-total .sc-fig').nth(1).innerText()).trim();
+    expect(head).toBe(row);
+  });
+
+  test('the headline total lands on the rows\' figure even when animation frames never run', async () => {
+    const context = await browser.newContext();
+    contexts.push(context);
+    // A hidden or throttled tab runs no animation frames: the count must still finish.
+    await context.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+    const page = await open('', context);
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 20_000 }).toBe(1);
+    const rowKb = parseFloat((await page.locator('.sc-lrow .sc-after .sc-fig').first().innerText()).replace(/[^\d.]/g, ''));
+    await expect.poll(async () => (await page.locator('.sc-total-after').innerText()).trim(), { timeout: 5_000 })
+      .toBe(`${(rowKb / 1024).toFixed(2)} MB`);
+  });
+
+  test('a long file name keeps its extension when it is cut short', async () => {
+    const page = await open();
+    await page.setInputFiles('.scalir-tool input[type="file"]', {
+      name: 'a-really-quite-long-holiday-photo-name-from-the-summer-trip-2026.jpg',
+      mimeType: 'image/jpeg',
+      buffer: await readFile(JPG),
+    });
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 20_000 }).toBe(1);
+    const name = page.locator('.sc-name-out .sc-fname').first();
+    expect(await name.getAttribute('title')).toContain('summer-trip-2026');
+    const tail = await page.locator('.sc-name-out .sc-fname-tail').first().boundingBox();
+    const box = await name.boundingBox();
+    expect(tail!.x + tail!.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
+    expect(await page.locator('.sc-name-out .sc-fname-tail').first().innerText()).toMatch(/\.webp$/);
   });
 
   test('in the compare dialog the divider handle is the slider, and moves with the keyboard', async () => {

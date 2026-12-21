@@ -7,7 +7,7 @@ One engine, three front ends:
 
 | Front end | Where it runs | Built by | Output |
 |---|---|---|---|
-| **Embed** | The tool section at the top of every scalir.org landing page (Payload site, Plan 2) | `npm run build:embed` | `dist-embed/` |
+| **Embed** | The tool section at the top of every scalir.org landing page (the website, in its own repository) | `npm run build:embed` | `dist-embed/` |
 | **Full app** | app.scalir.org, the desktop app (Tauri) and the self-host Docker image | `npm run build:app` | `dist-app/` |
 | Old landing site | Today's scalir.org, kept unchanged until Plan 3 replaces it | `npm run build` / `build:seo` | `dist/` |
 
@@ -158,8 +158,12 @@ so `connect-src` never needs another origin.
   works offline. The same `dist-app` is the desktop app and the self-host image.
 - It starts from the URL: `?goal=email&format=jpeg`.
 - Analytics is host-gated (`src/lib/analytics.ts`): Umami loads only on the hosts listed there,
-  never on localhost, the desktop app or a self-hosted copy. app.scalir.org needs its own Umami
-  site id there (Plan 3); until then the full app sends nothing.
+  never on localhost, the desktop app or a self-hosted copy. app.scalir.org has its own Umami
+  site id there (`aea08042-861f-498a-96ae-ac405e652672`), and its events carry no query string or
+  hash (`data-exclude-search`, `data-exclude-hash`), so file names and handover parameters never
+  reach analytics.
+- The app build ships its own `robots.txt` (crawling allowed, no Sitemap line, because the app is
+  `noindex`) and none of the old landing site's `sitemap.xml`, `llms.txt` or `img/` (`vite.config.app.ts`).
 
 ## The handover ("Open full app" with files)
 

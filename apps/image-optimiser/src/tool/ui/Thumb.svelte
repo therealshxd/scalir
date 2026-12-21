@@ -2,6 +2,7 @@
   // A row's 48 x 36 thumbnail: the original when the browser can show it, otherwise (HEIC, TIFF)
   // the optimised output once it exists. Until then the slot stays at its final size, empty.
   import { extOf } from '../../core/rules';
+  import Icon from './Icon.svelte';
 
   let { name, bytes, out, outType }: {
     name: string; bytes: Uint8Array; out?: Uint8Array; outType?: string;
@@ -20,8 +21,12 @@
   });
 
   let url = $state('');
+  // A file that will not decode (a broken image) gets a quiet picture glyph, not the browser's
+  // broken-image mark.
+  let broken = $state(false);
   $effect(() => {
     const s = source;
+    broken = false;
     if (!s) { url = ''; return; }
     const u = URL.createObjectURL(new Blob([s.data as BlobPart], { type: s.type }));
     url = u;
@@ -29,8 +34,12 @@
   });
 </script>
 
-<span class="sc-thumb" class:sc-thumb--filled={!!url}>
-  {#if url}<img src={url} alt="" decoding="async" loading="lazy" />{/if}
+<span class="sc-thumb" class:sc-thumb--filled={!!url && !broken} class:sc-thumb--broken={broken}>
+  {#if broken}
+    <Icon name="image" class="sc-thumb-broken" />
+  {:else if url}
+    <img src={url} alt="" decoding="async" loading="lazy" onerror={() => (broken = true)} />
+  {/if}
 </span>
 
 <style>
@@ -45,5 +54,7 @@
     background: repeating-conic-gradient(var(--sc-media-checker-a) 0 25%, var(--sc-media-checker-b) 0 50%)
       0 0 / var(--sc-space-sm) var(--sc-space-sm);
   }
+  .sc-thumb--broken { display: grid; place-items: center; }
+  .sc-thumb :global(.sc-thumb-broken) { width: var(--sc-space-lg); height: var(--sc-space-lg); color: var(--sc-text-muted); }
   img { display: block; width: 100%; height: 100%; object-fit: cover; }
 </style>

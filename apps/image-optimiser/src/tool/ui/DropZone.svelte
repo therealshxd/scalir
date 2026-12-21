@@ -40,6 +40,7 @@
     >{loadingSamples ? 'Loading sample photos…' : 'Try with sample photos'}</button>
   </div>
   <p class="sc-drop-formats">JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP</p>
+  <p class="sc-drop-private"><span class="sc-dot" aria-hidden="true"></span>Nothing is uploaded. Your images stay on this device.</p>
 </div>
 
 <style>
@@ -82,6 +83,20 @@
     line-height: var(--sc-font-leading-compact);
     letter-spacing: var(--sc-font-tracking-small);
     text-wrap: balance;
+  }
+
+  .sc-drop-private {
+    display: block; text-wrap: balance;
+    margin-block-start: var(--sc-space-md);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-font-size-small);
+    line-height: var(--sc-font-leading-compact);
+    letter-spacing: var(--sc-font-tracking-small);
+  }
+  .sc-drop-private .sc-dot {
+    display: inline-block; vertical-align: middle; margin-inline-end: var(--sc-space-xs);
+    width: var(--sc-space-xs); height: var(--sc-space-xs);
+    border-radius: var(--sc-radius-pill); background: var(--sc-state-done);
   }
 
   @container sc-tool (max-width: 559px) {

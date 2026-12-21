@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **A new look, shared with Shad Digital**: violet on near-black, Manrope headings and Inter text,
+  both self-hosted. Scalir keeps its name and mark.
+- **"What are these images for?" comes first** in the full app, on every screen size. On a phone the
+  photo leads, Download all stays at the bottom, and settings open in a sheet.
+- **Big batches are easier**: overall progress, sorting, and a filter for files that need attention.
+- **Long file names are cut in the middle**, so the extension always shows.
+
+### Fixed
+- **No bigger files.** A photo that was already well compressed could grow when converted or resized.
+  It is now saved at the best quality that is smaller than the original, never below your lowest
+  quality. Converting HEIC to JPG keeps its quality instead, so it may still be larger.
+- **Failed files look failed**, with the reason and no Compare or Download buttons.
+
 ### Added
 - **`mount()` takes start settings.** `settings: { maxDim, maxMB, qualityFloor }` presets the longest
   side, size cap and lowest quality a landing page starts with (for example full size up to 10 MB

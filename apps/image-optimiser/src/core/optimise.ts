@@ -6,6 +6,10 @@ import { readJpegOrientation, applyOrientation } from './exif';
 import { stripMetadata } from './metadata';
 import { tooLarge } from './dimensions';
 
+// How tightly each lossy format packs a photo, roughly: a higher one can match a lower one's
+// picture in fewer bytes. Formats not listed (PNG, GIF, TIFF, BMP) count as 0.
+const PACKING: Record<string, number> = { jpeg: 1, webp: 2, avif: 3, heic: 3 };
+
 /**
  * Optimise a single image per the three rules:
  *  1. Resize so the longest side is <= maxDim (aspect kept, no crop).
@@ -134,6 +138,21 @@ export async function optimise(
       if (webp.length < best.length) { best = webp; bestFmt = 'webp'; res.converted = true; }
     }
     res.compressed = true;
+  }
+
+  // Shrinking or converting must not hand back a bigger file than the one that came in. The ladder's
+  // top rung is accepted when it is under the size cap, which an already well-compressed photo can
+  // pass while growing (a 479 KB JPEG became a 784 KB WebP, or a 606 KB resized JPEG). Then take the
+  // best quality that is smaller than the original, never below the quality floor. If even the floor
+  // is not smaller, today's result stands (and is flagged larger downstream). Only when the output
+  // packs at least as tightly as the input: a HEIC saved as JPEG is meant to grow, and forcing it
+  // under the HEIC's size would cost visible quality.
+  if (best.length >= bytes.length && bestFmt !== 'png' && PACKING[bestFmt] >= (PACKING[inputFmt] ?? 0)) {
+    const fmt = bestFmt;
+    const smaller = await bestQualityUnder(
+      (q) => codecs.encode(fmt, img, q), opts.qualityFloor, ceil, bytes.length - 1,
+    );
+    if (smaller.length < bytes.length) { best = smaller; res.compressed = true; }
   }
 
   res.outName = makeOutName(name, opts, res.converted ? extForFmt(bestFmt) : null);
