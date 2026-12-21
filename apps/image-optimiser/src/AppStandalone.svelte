@@ -4,12 +4,15 @@
   import { onMount } from 'svelte';
   import FullApp from './tool/FullApp.svelte';
   import type { Session } from './tool/session.svelte';
+  import type { PdfSession } from './tool/pdfSession.svelte';
 
   interface Props {
     session: Session;
     track?: (event: string, data?: Record<string, unknown>) => void;
+    pdf?: PdfSession;
+    startTool?: 'images' | 'pdfs';
   }
-  let { session, track }: Props = $props();
+  let { session, track, pdf, startTool }: Props = $props();
 
   const base = import.meta.env.BASE_URL;
   // Where the app is running, for the top bar; the desktop app's webview host means nothing.
@@ -52,7 +55,7 @@
   }
 </script>
 
-<FullApp {session} assetBase={base} {host} {track}>
+<FullApp {session} assetBase={base} {host} {track} {pdf} {startTool}>
   {#snippet banner()}
     {#if update}
       <div class="sc-update" role="region" aria-label="Update">

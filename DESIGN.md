@@ -598,8 +598,13 @@ last valid value stays in use.
 `topbar.bg`, 56 px, hairline under it. Left: the mark (24 px) and "Scalir" (Manrope, 700) as one link
 "Back to scalir.org", then "by Shad Digital" (small, muted, a quiet link to https://shad.digital in
 a new tab; the family line, the only place the Shad Digital name appears in the tool, and never in the
-embed), then, from 1600 px, "app.scalir.org" in small muted. There is no tool switch: a disabled "PDFs Soon" control took prime space for something
-nobody can use, and the PDF tool lives on the site's roadmap. Centre: totals, "4 images, 3.24 MB to 0.85 MB", figures tabular (no "0 bytes uploaded": the privacy promise is the drop zone's line, and the tally has its own place).
+embed), then, from 1600 px, "app.scalir.org" in small muted. Then the tool switch, **Images | PDFs** (`.sc-seg--sm`, `aria-pressed`;
+it only appears once the PDF tool exists, never as a disabled "Soon" control). It keeps `?tool=pdf` in the
+address. The PDF tool is the same workbench: its own queue, the purpose pills ("What is this PDF for?":
+Email, Website, Print, Smallest, with the recipe saying the pixels per inch), page 1 before and after side
+by side in the centre instead of the slider, and no settings column. A file with a password gets a password
+box in the centre pane. Files dropped go to the tool that takes them, with a notice when some went to the
+other one. Centre: totals, "4 images, 3.24 MB to 0.85 MB", figures tabular (no "0 bytes uploaded": the privacy promise is the drop zone's line, and the tally has its own place).
 Right, in this order: **Donate** (a quiet button with a heart in `text.link`, muted text, opens PayPal in a
 new tab, `rel="noreferrer"`; no longer a bordered button, so it does not weigh as much as the
 export actions), **Save all to folder** (secondary, folder icon, only where the browser can write

@@ -51,7 +51,13 @@ export function verdict(r: RowResult | undefined, processing: boolean): string {
     case 'working': return 'Working';
     case 'kept': return 'Already small, kept as is';
     case 'same': return 'Same size';
-    case 'error': return r?.status === 'skipped' ? 'Not supported' : 'Could not read';
+    case 'error': {
+      const why = (r as { refusal?: string } | undefined)?.refusal;
+      if (why === 'password' || why === 'wrong-password') return 'Needs its password';
+      if (why === 'locked') return 'Locked by its author';
+      if (why === 'signed') return 'Signed, left as is';
+      return r?.status === 'skipped' ? 'Not supported' : 'Could not read';
+    }
     case 'larger': return `${Math.abs(savedPct(r!.origBytes, r!.newBytes))}% larger`;
     default: return `${savedPct(r!.origBytes, r!.newBytes)}% smaller`;
   }
@@ -87,12 +93,12 @@ export function runningTotal(
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The status line above the total. */
-export function statusLine(t: Running, processing: boolean): string {
+export function statusLine(t: Running, processing: boolean, noun = { one: 'image', many: 'images' }): string {
   if (processing) {
     return `Working on ${Math.min(t.done + 1, t.count)} of ${t.count}, on your device`;
   }
   const ok = t.done - t.failed;
-  let s = `${plural(ok, 'image', 'images')} done`;
+  let s = `${plural(ok, noun.one, noun.many)} done`;
   if (ok > 0) s += t.pct >= 0 ? `, ${t.pct}% smaller in total` : `, ${Math.abs(t.pct)}% larger in total`;
   if (t.failed) s += `, ${plural(t.failed, 'file', 'files')} could not be read`;
   if (t.done < t.count) s += `, ${t.count - t.done} not started`;

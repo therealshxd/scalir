@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-22
+
+### Added
+- **Compress PDFs**, in the full app and the desktop app: the new **Images | PDFs** switch at the top.
+  Choose what the PDF is for (Email, Website, Print or Smallest) and its pictures shrink to suit;
+  text, fonts and links are never changed, so they stay sharp, selectable and searchable. Page 1 shows
+  before and after. Nothing is uploaded, as with images. A PDF that would not get worthwhile smaller
+  comes back unchanged, never bigger.
+- **Password-protected PDFs**: give the password and the smaller copy keeps it. The password is held
+  in memory for that file only, never saved or sent.
+- **Open source licences**: a link under the drop zone to every licence the app ships with.
+
+### Not changed, on purpose
+- Signed PDFs, and PDFs their author locked against changes, are left as they are, with the reason.
+- Files over 150 MB on phones and tablets, or 400 MB elsewhere, are refused with a message, as they
+  could run out of memory.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added
