@@ -8,7 +8,8 @@ export const Header: GlobalConfig = {
     read: () => true,
   },
   admin: {
-    description: 'The logo comes from Site settings.',
+    description:
+      'The logo comes from Site settings. The button on the right is "Open full app": only its label is used here (the address is the full app\'s, set by the site).',
   },
   fields: [
     {
@@ -18,6 +19,11 @@ export const Header: GlobalConfig = {
       admin: { initCollapsed: true },
       fields: [
         link({ appearances: false }),
+        {
+          name: 'badge',
+          type: 'text',
+          admin: { description: 'Optional small tag after the label, such as "Soon".' },
+        },
       ],
     },
     {

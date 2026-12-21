@@ -12,7 +12,7 @@ import { siteMetadata } from '@/core/seo/meta'
 import { organisationSchema } from '@/core/seo/schema'
 import { CaptchaProvider } from '@/core/spam/Captcha'
 import { getPublicCaptcha } from '@/core/spam/captcha'
-import { manrope, sora } from '@/fonts'
+import { atkinson } from '@/fonts'
 import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { getGlobal } from '@/utilities/getGlobals'
@@ -40,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const loggedIn = (await cookies()).has('payload-token')
 
   return (
-    <html className={cn(manrope.variable, sora.variable)} lang="en-GB">
+    <html className={cn(atkinson.variable)} lang="en-GB">
       <body>
         <a className="skip-link" href="#main-content">
           Skip to main content

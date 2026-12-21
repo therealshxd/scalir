@@ -33,12 +33,12 @@ export const site = defineSite({
   email: {
     // The brand colours from src/styles/brand-tokens.css, in hex (email clients don't read OKLCH)
     palette: {
-      background: { hex: '#0d1218', label: 'Near black' },
-      secondary: { hex: '#1a222b', label: 'Slate' },
-      border: { hex: '#303942', label: 'Steel' },
-      primary: { hex: '#3fb1ea', label: 'Blue' },
-      foreground: { hex: '#f3f5f8', label: 'Off white' },
-      muted: { hex: '#a7afb7', label: 'Grey' },
+      background: { hex: '#0f1115', label: 'Ground' },
+      secondary: { hex: '#1f2430', label: 'Raised' },
+      border: { hex: '#2a2f3a', label: 'Line' },
+      primary: { hex: '#22d3ee', label: 'Cyan' },
+      foreground: { hex: '#e6e8ec', label: 'Text' },
+      muted: { hex: '#9aa3b2', label: 'Muted' },
       white: { hex: '#ffffff', label: 'White' },
     },
     defaults: {
@@ -53,7 +53,7 @@ export const site = defineSite({
     },
     title: "Scalir",
     footerText: "© {year} Scalir. All rights reserved.",
-    // Sora and Manrope aren't on email clients; these are the nearest they have
+    // Atkinson Hyperlegible Next isn't on email clients; these are the nearest they have
     fonts: {
       display: "'Helvetica Neue', Helvetica, Arial, sans-serif",
       body: "'Helvetica Neue', Helvetica, Arial, sans-serif",

@@ -31,12 +31,14 @@ main {
 .skip-link:focus {
   left: 16px;
 }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
+/* Focus is always visible, in the token ring colour, and never hidden under the sticky header */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+summary:focus-visible {
+  outline: var(--sc-focus-width) solid var(--sc-focus-ring);
+  outline-offset: var(--sc-focus-offset);
 }
 [id] {
-  scroll-margin-top: 25px;
+  scroll-margin-top: calc(var(--sc-size-site-header) + var(--sc-space-md));
 }
 
 /* Standards and accreditations with a logo instead of an icon */
@@ -46,66 +48,72 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* Reviews empty state (never sample or invented reviews) */
 
 /* Rich text: posts and legal pages */
+/* In the components layer so the site's own sections (scalir-site.css, later in that layer) can
+   size and space what they put rich text in */
+@layer components {
 .rich-text {
-  font-size: 16px;
-  line-height: 1.75;
+  font-size: var(--sc-font-size-body);
+  line-height: var(--sc-font-leading-body);
 }
 .rich-text > * + * {
-  margin-top: 1.1em;
+  margin-top: var(--sc-space-md);
 }
 .rich-text h2 {
-  font-size: 24px;
-  line-height: 1.35;
-  color: var(--primary);
-  margin-top: 32px;
-}
-.rich-text h2 + *, .rich-text h3 + * {
-  margin-top: 12px;
+  font-size: var(--sc-font-size-heading);
+  line-height: var(--sc-font-leading-snug);
+  margin-top: var(--sc-space-xl);
 }
 .rich-text h3 {
-  font-size: 19px;
-  line-height: 1.4;
-  color: var(--primary);
-  margin-top: 1.5em;
+  font-size: var(--sc-font-size-body);
+  font-weight: var(--sc-font-weight-bold);
+  line-height: var(--sc-font-leading-snug);
+  margin-top: var(--sc-space-lg);
+}
+.rich-text h2 + *, .rich-text h3 + * {
+  margin-top: var(--sc-space-xs);
 }
 .rich-text h4 {
-  font-size: 16px;
-  font-weight: 700;
-  margin-top: 1.3em;
+  font-size: var(--sc-font-size-body);
+  font-weight: var(--sc-font-weight-bold);
+  margin-top: var(--sc-space-lg);
 }
 .rich-text h2:first-child, .rich-text h3:first-child {
   margin-top: 0;
 }
 .rich-text ul {
   list-style: disc;
-  padding-left: 1.4em;
+  padding-left: var(--sc-space-lg);
 }
 .rich-text ol {
   list-style: decimal;
-  padding-left: 1.4em;
+  padding-left: var(--sc-space-lg);
 }
 .rich-text li + li {
-  margin-top: 0.4em;
+  margin-top: var(--sc-space-xs);
 }
 .rich-text li::marker {
-  color: var(--primary);
+  color: var(--sc-text-muted);
+  font-weight: var(--sc-font-weight-semibold);
 }
 .rich-text a {
-  color: var(--primary);
+  color: var(--sc-text-link);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.rich-text a:hover {
+  color: var(--sc-text-link-hover);
+}
 .rich-text strong {
-  font-weight: 700;
+  font-weight: var(--sc-font-weight-bold);
 }
 .rich-text hr {
   border: 0;
-  border-top: 1px solid var(--border);
-  margin-block: 2em;
+  border-top: 1px solid var(--sc-section-rule);
+  margin-block: var(--sc-space-xl);
 }
 .rich-text figure img, .rich-text picture img, .rich-text-image {
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--sc-border-subtle);
+  border-radius: var(--sc-radius-lg);
 }
 .rich-text-image {
   height: auto;
@@ -113,16 +121,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 /* The editor's quotes and inline code (src/core/editor.ts) */
 .rich-text blockquote {
-  border-left: 3px solid var(--primary);
-  padding-left: 1em;
-  font-style: italic;
+  border-left: 3px solid var(--sc-section-rule-strong);
+  padding-left: var(--sc-space-md);
 }
 .rich-text code {
-  font-family: ui-monospace, monospace;
-  font-size: 0.875em;
+  font-family: var(--sc-code-font);
+  font-size: 0.9375em;
+  background: var(--sc-chip-bg);
+  color: var(--sc-chip-text);
+  padding: 1px var(--sc-space-2xs);
+  border-radius: var(--sc-radius-sm);
 }
 .rich-text li > ul, .rich-text li > ol {
-  margin-top: 0.4em;
+  margin-top: var(--sc-space-xs);
+}
 }
 
 /* Blog pagination */
@@ -357,55 +369,46 @@ textarea.form-input {
 }
 
 /* FAQ section (src/blocks/FAQ): native <details> disclosures */
+@layer components {
 .faq-list {
-  display: grid;
-  gap: 14px;
-  max-width: 860px;
+  border-bottom: 1px solid var(--sc-section-rule);
 }
 .faq-item {
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm);
-  background: var(--background);
+  border-top: 1px solid var(--sc-section-rule);
 }
 .faq-item summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  gap: var(--sc-space-md);
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
+  min-height: 56px;
+  padding: var(--sc-space-sm) 0;
   cursor: pointer;
   list-style: none;
 }
 .faq-item summary::-webkit-details-marker {
   display: none;
 }
-.faq-item summary:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
 .faq-question {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 17px;
-  line-height: 1.4;
-  color: var(--primary);
+  margin: 0;
+  font-size: var(--sc-font-size-body);
+  font-weight: var(--sc-font-weight-bold);
+  line-height: var(--sc-font-leading-snug);
 }
-
+.faq-item summary:hover .faq-question {
+  color: var(--sc-text-link-hover);
+}
 .faq-item summary svg {
-  color: var(--primary);
+  width: 20px;
+  height: 20px;
+  color: var(--sc-text-muted);
 }
 .faq-answer {
-  padding: 0 24px 22px;
-  font-size: 15px;
-  line-height: 1.75;
+  margin: 0 0 var(--sc-space-md);
+  max-width: 65ch;
+  color: var(--sc-text-muted);
+  text-wrap: pretty;
 }
-@media (max-width: 600px) {
-  .faq-item summary {
-    padding: 16px 18px;
-  }
-  .faq-answer {
-    padding: 0 18px 18px;
-  }
 }
 
 /* Tables in rich text (the core's tableConverters, src/core/richText.tsx): full width, scrolling

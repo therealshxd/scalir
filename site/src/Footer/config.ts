@@ -9,7 +9,7 @@ export const Footer: GlobalConfig = {
     read: () => true,
   },
   admin: {
-    description: 'The logo, phone, email addresses and address come from Site settings.',
+    description: 'The logo comes from Site settings.',
   },
   fields: [
     {
@@ -18,23 +18,20 @@ export const Footer: GlobalConfig = {
       admin: { rows: 2, description: 'Line breaks are kept.' },
     },
     {
-      type: 'row',
+      name: 'columns',
+      type: 'array',
+      label: 'Link columns',
+      maxRows: 5,
+      admin: { initCollapsed: true, description: 'Each column has a heading and a list of links.' },
       fields: [
-        { name: 'exploreHeading', type: 'text', defaultValue: 'Explore', admin: { width: '50%' } },
+        { name: 'heading', type: 'text', required: true },
+        {
+          name: 'links',
+          type: 'array',
+          admin: { initCollapsed: true },
+          fields: [link({ appearances: false })],
+        },
       ],
-    },
-    {
-      name: 'exploreLinks',
-      type: 'array',
-      admin: { initCollapsed: true },
-      fields: [link({ appearances: false })],
-    },
-    { name: 'contactHeading', type: 'text', defaultValue: 'Contact' },
-    {
-      name: 'legalLinks',
-      type: 'array',
-      admin: { initCollapsed: true, description: 'Privacy policy, terms and similar.' },
-      fields: [link({ appearances: false })],
     },
     {
       type: 'row',

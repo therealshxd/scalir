@@ -6,6 +6,7 @@
 @import '../../core/post-sections/sections.css';
 @import '../../styles/design.css';
 @import '../../styles/components.css';
+@import '../../styles/scalir-site.css';
 
 /* The Lovable export is reference only: never scan it for classes */
 @source not '../../../design';
