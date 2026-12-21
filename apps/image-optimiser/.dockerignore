@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-app
+.git
+*.md
+dist-embed
+dist-e2e
