@@ -69,7 +69,7 @@ Two Dockerfiles are provided — pick the one matching what you want to serve:
 | `apps/image-optimiser/Dockerfile.landing` | `npm run build` → `dist/` | full landing site + tool | `scalir-landing` (:8081) |
 
 ```bash
-# Run these from apps/image-optimiser/
+# Run these from the repository root
 # Tool only (most self-hosters):
 docker compose up -d scalir          # → http://localhost:8080
 

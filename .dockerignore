@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/dist-*
+**/.env
+**/.env.*
+.git
+design
+docs
+site
+**/src-tauri
+*.md
