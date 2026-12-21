@@ -30,6 +30,11 @@ export const COPY_CHANGES: { old: string; new: string; why: string }[] = [
     why: 'b',
   },
   {
+    old: 'One click, all cores',
+    new: 'All cores, one batch',
+    why: 'a',
+  },
+  {
     old: 'The site even works offline once it has loaded.',
     new: `The full app at ${FULL_APP} even works offline once it has loaded.`,
     why: 'b',

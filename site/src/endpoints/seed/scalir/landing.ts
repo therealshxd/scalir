@@ -1,6 +1,6 @@
 // The eight landing pages as page sections, built from landing.data.ts (generated from the old
 // site's routes.data.js and landing/content.ts).
-import { appSection, comparison, crossLinks, factTable, faqSection, pageIntro, steps, text, type AppPreset, type Raw } from './blocks'
+import { actions, appSection, comparison, crossLinks, factTable, faqSection, pageIntro, steps, text, type AppPreset, type Raw } from './blocks'
 import { LANDING, type LandingPage, type LandingSection } from './landing.data'
 import { p, rich, ul } from './richText'
 
@@ -37,13 +37,19 @@ const section = (s: LandingSection): Raw => {
 export type LandingSeed = { page: LandingPage; slug: string; layout: Raw[] }
 
 export const landingPages = (): LandingSeed[] =>
-  LANDING.map((l) => ({
-    page: l,
-    slug: l.path.split('/').pop()!,
-    layout: [
-      pageIntro(l.h1, l.lead, { headingSize: 'large' }),
-      appSection({ ...preset(l), ...(l.note ? { note: l.note } : {}) }),
-      ...l.sections.map(section),
-      faqSection('Frequently asked questions', [l.id]),
-    ],
-  }))
+  LANDING.map((l) => {
+    const sections = l.sections.map(section)
+    // The old page's "Try it now — free & private" button sat between the sections and the FAQ
+    const last = sections.map((b) => b.blockType).lastIndexOf('text')
+    if (last >= 0) Object.assign(sections[last], actions([['Try it now — free & private', '#tool']]))
+    return {
+      page: l,
+      slug: l.path.split('/').pop()!,
+      layout: [
+        pageIntro(l.h1, l.lead, { headingSize: 'large' }),
+        appSection({ ...preset(l), ...(l.note ? { note: l.note } : {}) }),
+        ...sections,
+        faqSection('Frequently asked questions', [l.id]),
+      ],
+    }
+  })

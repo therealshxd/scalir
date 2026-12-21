@@ -21,6 +21,7 @@ const home = (): Raw[] => [
     'Free Bulk Image Compressor — Scalir',
     "Scalir is a free **bulk image compressor** and **image optimiser** — compress images online, resize and convert in bulk without uploading a thing. JPG, PNG, WebP, AVIF and more, no sign-up and completely private. It's a free image optimizer that runs entirely in your browser, so every image is processed on your own device.",
     { headingSize: 'large' },
+    [['Compress images now', '/#tool'], ['See features', '/features', 'secondary']],
   ),
   steps({
     steps: [
@@ -30,8 +31,11 @@ const home = (): Raw[] => [
       { title: 'Save your files', body: 'Download them all as a .zip, or save straight to a folder on your computer.' },
     ],
   }),
-  // The old h2 "Compress & resize your images" has no field on the App section (see the report)
-  appSection({ rememberSettings: true, note: 'Resize over 2000px · compress under 1\u00a0MB · saved with a scaled_ prefix' }),
+  text({
+    heading: 'Compress & resize your images',
+    body: rich(p('Resize over 2000px · compress under 1\u00a0MB · saved with a scaled_ prefix')),
+  }),
+  appSection({ rememberSettings: true }),
   text({
     heading: 'Why Scalir is a private, in-browser image compressor',
     subheading: 'Compress images in your browser — nothing uploaded, nothing to install',
@@ -68,19 +72,26 @@ const home = (): Raw[] => [
     heading: 'Host it yourself',
     subheading: 'Private, self-hosted bulk image optimisation',
     body: rich(p('Scalir is completely free with no image limits. Self-host it with Docker in minutes to run bulk image compression internally, behind your firewall, or as part of your own pipeline — no external dependencies and no data ever leaving your network.')),
+    buttons: [['Deploy with Docker', '/self-hosting']],
   }),
   text({
     heading: 'Local installation',
     subheading: 'Fast, offline image optimisation on your machine',
     body: rich(p('Prefer to keep everything local? Install the desktop app for Windows or Linux, or run it with Docker on your own machine. Scalir was built as a local-first tool for speed — optimise images offline, with no browser tab required.')),
+    buttons: [['Setup locally', '/download']],
   }),
   faqSection('Frequently asked questions', [HOME_FAQ_KEYS], 'Quick answers about compressing images with Scalir', true),
+  text({
+    body: rich(p('[Compress images now](/#tool) · [Explore all features](/features)')),
+  }),
 ]
 
 const features = (): Raw[] => [
   pageIntro(
     'Scalir features — a free, private bulk image compressor',
     "Scalir is a **free, private, in-browser image optimiser**. Compress, resize and convert images in bulk — JPG, PNG, WebP, AVIF, HEIC and more — entirely on your own device. No uploads, no accounts, no server. Here's everything it can do, feature by feature.",
+    {},
+    [['Try Scalir', '/#tool'], ['See the roadmap', '/roadmap', 'secondary']],
   ),
   text({
     heading: 'Optimise images for web',
@@ -100,6 +111,7 @@ const features = (): Raw[] => [
         'Download everything as a ZIP or save straight to a folder.',
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool']],
   }),
   text({
     heading: 'Smart resizing — a bulk image resizer',
@@ -115,6 +127,7 @@ const features = (): Raw[] => [
       ]),
     ),
     image: 'resize',
+    buttons: [['Try Scalir', '/#tool']],
   }),
   text({
     heading: 'Target-size compression',
@@ -129,6 +142,7 @@ const features = (): Raw[] => [
         'A quality floor protects images from over-compression; tiny files are copied through untouched.',
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool']],
   }),
   factTable({
     heading: 'Which preset for which task?',
@@ -153,6 +167,7 @@ const features = (): Raw[] => [
         'Optimise one image on its own, or the whole batch together.',
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool']],
   }),
   text({
     heading: 'Modern formats — WebP & AVIF',
@@ -167,6 +182,7 @@ const features = (): Raw[] => [
         'Powered by the same jSquash/Squoosh WASM codecs, on-device.',
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool']],
   }),
   text({
     heading: 'Wide input support — HEIC, TIFF, GIF & BMP',
@@ -181,6 +197,7 @@ const features = (): Raw[] => [
       ]),
     ),
     image: 'heic',
+    buttons: [['Try Scalir', '/#tool']],
   }),
   text({
     heading: 'Presets, remembered settings & smart naming',
@@ -194,6 +211,7 @@ const features = (): Raw[] => [
         'Live filename preview as you type.',
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool']],
   }),
   text({
     heading: 'Private by design — nothing is uploaded',
@@ -206,6 +224,7 @@ const features = (): Raw[] => [
         'Works the same offline as online — your data stays with you.',
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool']],
   }),
   text({
     heading: 'Easy output & offline use',
@@ -219,6 +238,7 @@ const features = (): Raw[] => [
         'Self-host with Docker for unlimited internal use.',
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool'], ['Self-host with Docker', '/self-hosting', 'secondary']],
   }),
   formats({
     heading: 'Supported formats',
@@ -241,6 +261,7 @@ const features = (): Raw[] => [
         `**MIT licensed** — [source on GitHub](${REPO}).`,
       ]),
     ),
+    buttons: [['Try Scalir', '/#tool'], ["See what's next", '/roadmap', 'secondary']],
   }),
   noteText('**Nothing leaves your device.** Every step happens locally in your browser — your images are never uploaded.'),
 ]
@@ -265,14 +286,11 @@ const selfHosting = (): Raw[] => [
     'Self-hosted image compressor — run Scalir with Docker',
     'Run your own **self-hosted image compressor** with Docker — a private, **self-hosted image optimiser** behind your firewall, with no per-image limits and no data leaving your network. Pick the deployment method that suits your setup.',
   ),
-  text({
-    body: rich(p('Self-hosted image compressor running in Docker behind a firewall')),
-    image: 'self-hosted',
-  }),
   noteText('**Two Dockerfiles:** `Dockerfile` builds the **tool only** (what most self-hosters want), and `Dockerfile.landing` builds the **full site** (this landing page + the tool). When a deployment panel asks for a Dockerfile path, pick the one you want.'),
   text({
     heading: 'Option A — Docker Compose',
-    subheading: 'Recommended',
+    badge: 'Recommended',
+    image: 'self-hosted',
     body: rich(p('The quickest way to run Scalir as a **Docker image compressor**: clone the repo and bring up the `scalir` service (the tool). Nginx serves it on port\u00a08080 — point your reverse proxy at that.')),
   }),
   code({
@@ -288,8 +306,8 @@ const selfHosting = (): Raw[] => [
   text({
     body: rich(
       p('To run on a different port, edit `docker-compose.yml` and change `"8080:80"` to your preferred port before starting.'),
-      p(`[View on GitHub](${REPO})`),
     ),
+    buttons: [['View on GitHub', REPO, 'secondary']],
   }),
   text({
     heading: 'Option B — Dokploy, Coolify & similar panels',
@@ -344,7 +362,6 @@ const download = (): Raw[] => [
     'Download the Scalir desktop image compressor',
     'Install Scalir as a **desktop image compressor** for Windows and Linux — a fully **offline image compressor** that never sends your files anywhere. No internet is required after setup and no data leaves your device. Docker also works on any platform, and on macOS the [free web version](/) runs the full tool right in your browser.',
   ),
-  text({ body: rich(p('Scalir desktop image compressor running offline on Windows and Linux')), image: 'desktop' }),
   downloadCards({
     cards: [
       { platform: 'Windows', label: 'Image compressor for Windows', filePattern: '.msi / .exe · Windows 10/11', url: `${REPO}/releases/latest` },
@@ -354,7 +371,8 @@ const download = (): Raw[] => [
   noteText("On first launch, Windows may show a SmartScreen “unknown publisher” prompt because the installer isn't code-signed yet. Click **More info → Run anyway** to continue — the app is open source and runs entirely offline."),
   text({
     heading: 'Run locally with Docker',
-    subheading: 'Available now',
+    badge: 'Available now',
+    image: 'desktop',
     body: rich(
       p("The quickest way to run Scalir on your machine today. You'll need [Docker Desktop](https://docs.docker.com/get-docker/) installed (Windows, macOS, or Linux)."),
       p('**Option 1 — Clone and run with Docker Compose**'),
@@ -395,8 +413,8 @@ const about = (): Raw[] => [
     subheading: 'I built this for free, and expect nothing in return.',
     body: rich(
       p("However, as you know, things cost money to host. I'd like to maintain this project and expand on it over time based on user feedback — ideally creating a suite of applications for simple tasks that should be free, not restricted to accounts and fees. I believe in the **free and open-source web**. If you do too, help a brother out with hosting costs."),
-      p('[Donate via PayPal](https://www.paypal.com/ncp/payment/5ZZUTJ98X9E78)'),
     ),
+    buttons: [['Donate via PayPal', 'https://www.paypal.com/ncp/payment/5ZZUTJ98X9E78']],
   }),
   text({
     heading: 'Report bugs and issues',
@@ -408,7 +426,10 @@ const about = (): Raw[] => [
     subheading: 'Simple. Just use the tool, and maybe mention me on Reddit.',
     body: rich(p(`I'm not asking for much here. Use the tool; if it's helpful, share it with friends and family, or post it on your social media or Reddit. I don't want to be paid for this — I just want people to stop thinking everything needs to be about money. It's under the [MIT license](${REPO}/blob/main/LICENSE), so whatever that says, just obey those rules and we're all good, homie.`)),
   }),
-  text({ body: rich(p('[← Back to the tool](/)')) }),
+  text({
+    body: rich(p('[← Back to the tool](/)')),
+    buttons: [['Try Scalir', '/'], ['See features', '/features', 'secondary']],
+  }),
 ]
 
 const privacy = (): Raw[] => [
@@ -434,7 +455,7 @@ const privacy = (): Raw[] => [
   text({
     heading: 'What we collect',
     subheading: 'Aggregate, anonymous usage — nothing that identifies you.',
-    body: rich(p('In aggregate, Umami records: which pages are viewed, the referring site, an approximate country (worked out from your IP address, which is **not stored**), and your browser, operating system and device type. On top of that we log a few anonymous events so we can improve the tool: how far down a page people scroll, when the **Optimise** button is clicked, and the **number** of images added in a batch.')),
+    body: rich(p('In aggregate, Umami records: which pages are viewed, the referring site, an approximate country (worked out from your IP address, which is **not stored**), and your browser, operating system and device type. On top of that we log a few anonymous events so we can improve the tool: how far down a page people scroll, when a batch is optimised, and the **number** of images added in a batch.')),
   }),
   text({
     heading: 'What we never collect',

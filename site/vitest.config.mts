@@ -9,6 +9,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     include: [
       'tests/unit/**/*.test.{ts,tsx}',
+      'tests/int/**/*.int.spec.{ts,tsx}',
       // The core's own tests, copied in with it
       'tests/core/**/*.test.{ts,tsx}',
     ],

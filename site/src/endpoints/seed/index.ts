@@ -20,6 +20,7 @@ import type { Raw } from './scalir/blocks'
 import { footer, header } from './scalir/navigation'
 import { BESPOKE_FAQS, LANDING, ROUTES } from './scalir/landing.data'
 import { landingPages } from './scalir/landing'
+import { linkPages } from './scalir/linkPages'
 import { MEDIA } from './scalir/media'
 import { BESPOKE } from './scalir/pages'
 import { p, rich } from './scalir/richText'
@@ -146,10 +147,19 @@ const seedContent = async ({ payload, req }: { payload: Payload; req: PayloadReq
       layout,
     })),
   ]
+  // Pass 1 creates each missing page with just its page intro, so every page has an id; pass 2
+  // fills in the sections, turning links to pages into page references (they follow a page when
+  // its address changes)
+  const pageIds: Record<string, Id> = {}
   for (const pg of pages) {
-    if (await find('pages', { path: { equals: pg.path } })) continue
+    pageIds[pg.path] = (await find('pages', { path: { equals: pg.path } }))?.id as Id
+  }
+  const created: typeof pages = []
+  for (const pg of pages) {
+    if (pageIds[pg.path]) continue
     const route = ROUTES.find((r) => r.path === pg.path)!
-    await payload.create({
+    const intro = pg.layout.find((b) => b.blockType === 'pageIntro')!
+    const doc = await payload.create({
       collection: 'pages',
       data: {
         ...published,
@@ -158,9 +168,20 @@ const seedContent = async ({ payload, req }: { payload: Payload; req: PayloadReq
         slug: pg.slug,
         folder: pg.folder ?? null,
         hero: { type: 'none' },
-        layout: resolve(pg.layout),
+        layout: [{ blockType: 'pageIntro', heading: intro.heading }],
         meta: { title: route.title, description: route.description },
       } as any,
+      req,
+      context: ctx,
+    })
+    pageIds[pg.path] = doc.id
+    created.push(pg)
+  }
+  for (const pg of created) {
+    await payload.update({
+      collection: 'pages',
+      id: pageIds[pg.path],
+      data: { layout: linkPages(resolve(pg.layout), pageIds) } as any,
       req,
       context: ctx,
     })
@@ -182,8 +203,8 @@ const seedContent = async ({ payload, req }: { payload: Payload; req: PayloadReq
   if (fresh) {
     log('Site settings, header, footer, llms.txt introduction')
     await payload.updateGlobal({ slug: 'site-settings', data: siteSettings(media.logo) as any, req })
-    await payload.updateGlobal({ slug: 'header', data: header() as any, req })
-    await payload.updateGlobal({ slug: 'footer', data: footer() as any, req })
+    await payload.updateGlobal({ slug: 'header', data: linkPages(header(), pageIds) as any, req })
+    await payload.updateGlobal({ slug: 'footer', data: linkPages(footer(), pageIds) as any, req })
     await payload.updateGlobal({ slug: 'llms-intro' as GlobalSlug, data: llmsIntro as any, req })
     // A seeded site is staging; the live site switches the coming soon page on until launch
     await payload.updateGlobal({ slug: 'coming-soon', data: { show: false }, req })

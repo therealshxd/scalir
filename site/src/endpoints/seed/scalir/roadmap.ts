@@ -6,10 +6,9 @@ export type RoadmapSeed = {
   status: 'shipped' | 'next' | 'later'
   app: 'scalir' | 'image-optimiser' | 'pdf-compressor'
   description: ReturnType<typeof rich>
-  order: number
 }
 
-const items: Omit<RoadmapSeed, 'order'>[] = [
+export const ROADMAP: RoadmapSeed[] = [
   {
     title: 'Available now',
     status: 'shipped',
@@ -80,5 +79,3 @@ const items: Omit<RoadmapSeed, 'order'>[] = [
     ),
   },
 ]
-
-export const ROADMAP: RoadmapSeed[] = items.map((r, i) => ({ ...r, order: i }))

@@ -722,7 +722,7 @@ export const LANDING: LandingPage[] = [
             "body": "Files or an entire folder — the queue takes hundreds at a time."
           },
           {
-            "title": "One click, all cores",
+            "title": "All cores, one batch",
             "body": "WebP output is preset at original dimensions and top-of-ladder quality; the batch encodes in parallel on your machine."
           },
           {

@@ -1,6 +1,6 @@
 // The only place that knows the sections' field names (src/blocks/*/config.ts). The imported page
 // data is written with these helpers, so a rename in a section's config is a one-file change here.
-import { plain, rich, p, ul } from './richText'
+import { rich, p } from './richText'
 
 export type Raw = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -9,21 +9,31 @@ export const link = (url: string, label: string, newTab = false): Raw => ({
   link: { type: 'custom', url, label, newTab },
 })
 
-export const pageIntro = (heading: string, lead?: string, opts: Raw = {}): Raw => ({
+/** Call-to-action buttons: [label, address, style]. */
+export type Action = [label: string, url: string, style?: 'primary' | 'secondary']
+export const actions = (list: Action[] = []): Raw =>
+  list.length
+    ? { links: list.map(([label, url, style = 'primary']) => ({ ...link(url, label, /^https?:\/\/(?!app\.scalir\.org)/.test(url)), style })) }
+    : {}
+
+export const pageIntro = (heading: string, lead?: string, opts: Raw = {}, buttons: Action[] = []): Raw => ({
   blockType: 'pageIntro',
   heading,
   ...(lead ? { lead: rich(p(lead)) } : {}),
   showBreadcrumb: true,
+  ...actions(buttons),
   ...opts,
 })
 
 type Head = { heading?: string; subheading?: string }
 
 /** `body` is rich text built with richText.ts; `image` is a media key resolved by the import. */
-export const text = (o: Head & { body: Raw; image?: string; imageSide?: 'left' | 'right'; caption?: string }): Raw => ({
-  blockType: 'text',
-  ...o,
-})
+export const text = (
+  o: Head & { body: Raw; image?: string; imageSide?: 'left' | 'right'; caption?: string; badge?: string; buttons?: Action[] },
+): Raw => {
+  const { buttons, ...rest } = o
+  return { blockType: 'text', ...rest, ...actions(buttons) }
+}
 
 export const steps = (o: Head & { steps: { title: string; body: string }[] }): Raw => ({
   blockType: 'steps',
@@ -59,7 +69,7 @@ export const featureCards = (o: Head & { cards: { title: string; body: string }[
   blockType: 'featureCards',
   heading: o.heading,
   subheading: o.subheading,
-  cards: o.cards.map((c) => ({ title: c.title, body: plain(c.body) })),
+  cards: o.cards.map((c) => ({ title: c.title, body: rich(p(c.body)) })),
 })
 
 export const note = (body: Raw, tone: 'info' | 'warning' = 'info'): Raw => ({ blockType: 'note', body, tone })
@@ -118,10 +128,14 @@ export const faqSection = (heading: string, questions: string[], description?: s
   anchor: 'faqs',
 })
 
-export const roadmapSection = (heading?: string): Raw => ({
+export const roadmapSection = (): Raw => ({
   blockType: 'roadmap',
-  heading,
-  statuses: ['shipped', 'next', 'later'],
+  statuses: ['shipped', 'in-progress', 'next', 'later'],
+  app: 'all',
+  groups: [
+    { status: 'shipped', badge: 'Shipped' },
+    { status: 'next', badge: 'Next' },
+    { status: 'later', badge: 'Exploring' },
+  ],
 })
 
-export { ul }
