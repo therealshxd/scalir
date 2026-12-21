@@ -61,7 +61,7 @@ You can also read this on the site: **[scalir.org/roadmap](https://scalir.org/ro
   add them.
 - **The full app at [app.scalir.org](https://app.scalir.org)**: your queue, a before and after, and the settings side by side.
 - **Made for big batches:** overall progress, sorting, and a filter for files that need attention.
-- **No bigger files.** A photo that is already well compressed no longer grows when it is converted or resized.
+- **No surprises on size.** A photo that was already well compressed now comes back smaller whenever a good smaller version exists.
 
 Smaller improvements follow as 1.4.1, 1.4.2 and so on.
 
