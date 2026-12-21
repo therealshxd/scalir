@@ -1,3 +1,4 @@
+import { toolEvents } from '@/apps/events'
 import { defineSite } from '@/core/site'
 
 // The site's fixed details, read by the core (src/core/site.ts says what each one is for).
@@ -82,6 +83,8 @@ export const site = defineSite({
   analytics: {
     events: {
       form_submit: { label: 'Enquiry', plural: 'enquiries', meta: 'Lead', tiktok: 'SubmitForm' },
+      // The image tool's own (src/apps/events.ts)
+      ...toolEvents,
     },
   },
 

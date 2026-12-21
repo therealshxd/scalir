@@ -70,6 +70,7 @@ export interface Config {
     pages: Page;
     faqs: Faq;
     'faq-topics': FaqTopic;
+    'roadmap-items': RoadmapItem;
     media: Media;
     subscribers: Subscriber;
     users: User;
@@ -93,6 +94,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     'faq-topics': FaqTopicsSelect<false> | FaqTopicsSelect<true>;
+    'roadmap-items': RoadmapItemsSelect<false> | RoadmapItemsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -324,6 +326,8 @@ export interface Page {
         | CodeBlock
         | DownloadCardsBlock
         | FAQBlock
+        | AppSectionBlock
+        | RoadmapBlock
       )[]
     | null;
   meta?: {
@@ -1193,6 +1197,141 @@ export interface FaqTopic {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AppSectionBlock".
+ */
+export interface AppSectionBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Only apps that are live can be added to a page.
+   */
+  app: 'image-optimiser';
+  /**
+   * Empty: Website.
+   */
+  goal?: ('web' | 'email' | 'social' | 'tiny' | 'best') | null;
+  /**
+   * Empty: the goal's own format.
+   */
+  format?: ('auto' | 'jpeg' | 'png' | 'webp' | 'avif') | null;
+  /**
+   * For the convert pages. Overrides "Fit within".
+   */
+  fullSize?: boolean | null;
+  /**
+   * Longest side. Empty: the goal decides.
+   */
+  fitWithin?: number | null;
+  /**
+   * Empty: the goal decides.
+   */
+  maxMB?: number | null;
+  /**
+   * Empty: the goal decides.
+   */
+  qualityFloor?: number | null;
+  showFullApp?: boolean | null;
+  /**
+   * Saves the visitor's settings and presets in their browser. On for the home page, off for landing pages.
+   */
+  rememberSettings?: boolean | null;
+  /**
+   * Lets links jump here: "tool" for /#tool. A second App section on a page becomes tool-2.
+   */
+  anchor?: string | null;
+  /**
+   * Optional, e.g. "Preconfigured for HEIC → JPG at full size — tweak anything below."
+   */
+  note?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'appSection';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RoadmapBlock".
+ */
+export interface RoadmapBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  eyebrow?: string | null;
+  eyebrowAccent?: boolean | null;
+  /**
+   * Line breaks are kept.
+   */
+  heading?: string | null;
+  description?: string | null;
+  /**
+   * Which statuses to show. Empty: all of them.
+   */
+  statuses?: ('shipped' | 'in-progress' | 'next' | 'later')[] | null;
+  app?: ('all' | 'scalir' | 'image-optimiser' | 'pdf-compressor') | null;
+  /**
+   * Optional. Rename a status heading or add a line under it, e.g. "The free tool you're using today." under Shipped.
+   */
+  groups?:
+    | {
+        status: 'shipped' | 'in-progress' | 'next' | 'later';
+        /**
+         * Replaces the status name.
+         */
+        label?: string | null;
+        /**
+         * The coloured tag.
+         */
+        badge?: string | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'roadmap';
+}
+/**
+ * Each entry is shown in a Roadmap section, grouped by status. Drag to put them in order.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roadmap-items".
+ */
+export interface RoadmapItem {
+  id: number;
+  _order?: string | null;
+  title: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  status: 'shipped' | 'in-progress' | 'next' | 'later';
+  app: 'scalir' | 'image-optimiser' | 'pdf-compressor';
+  /**
+   * Optional, e.g. "Shipped in 1.3.6" or "v1.1".
+   */
+  shippedIn?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Everyone on the mailing list. Import people from a spreadsheet (saved as CSV), or export a CSV to import into a sending tool; it carries each person’s unsubscribe link.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1495,6 +1634,10 @@ export interface PayloadLockedDocument {
         value: number | FaqTopic;
       } | null)
     | ({
+        relationTo: 'roadmap-items';
+        value: number | RoadmapItem;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -1647,6 +1790,8 @@ export interface PagesSelect<T extends boolean = true> {
         code?: T | CodeBlockSelect<T>;
         downloadCards?: T | DownloadCardsBlockSelect<T>;
         faq?: T | FAQBlockSelect<T>;
+        appSection?: T | AppSectionBlockSelect<T>;
+        roadmap?: T | RoadmapBlockSelect<T>;
       };
   meta?:
     | T
@@ -1951,6 +2096,51 @@ export interface FAQBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AppSectionBlock_select".
+ */
+export interface AppSectionBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  app?: T;
+  goal?: T;
+  format?: T;
+  fullSize?: T;
+  fitWithin?: T;
+  maxMB?: T;
+  qualityFloor?: T;
+  showFullApp?: T;
+  rememberSettings?: T;
+  anchor?: T;
+  note?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RoadmapBlock_select".
+ */
+export interface RoadmapBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  eyebrow?: T;
+  eyebrowAccent?: T;
+  heading?: T;
+  description?: T;
+  statuses?: T;
+  app?: T;
+  groups?:
+    | T
+    | {
+        status?: T;
+        label?: T;
+        badge?: T;
+        note?: T;
+        id?: T;
+      };
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "faqs_select".
  */
 export interface FaqsSelect<T extends boolean = true> {
@@ -1970,6 +2160,20 @@ export interface FaqsSelect<T extends boolean = true> {
 export interface FaqTopicsSelect<T extends boolean = true> {
   _order?: T;
   name?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roadmap-items_select".
+ */
+export interface RoadmapItemsSelect<T extends boolean = true> {
+  _order?: T;
+  title?: T;
+  description?: T;
+  status?: T;
+  app?: T;
+  shippedIn?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2686,7 +2890,7 @@ export interface SiteSetting {
       measurementId?: string | null;
     };
     /**
-     * Counts enquiries as conversions for Google Ads campaigns. Loads only after a visitor accepts marketing cookies.
+     * Counts enquiries, images added, batches optimised, single images tuned, compares opened, ZIPs downloaded, saves to folder, goals chosen, goal changes, format changes, full app opens and sample photo tries as conversions for Google Ads campaigns. Loads only after a visitor accepts marketing cookies.
      */
     googleAds?: {
       enabled?: boolean | null;
@@ -2696,28 +2900,40 @@ export interface SiteSetting {
        */
       conversions?:
         | {
-            event: 'form_submit';
+            event:
+              | 'form_submit'
+              | 'images-added'
+              | 'optimise'
+              | 'optimise-single'
+              | 'compare-opened'
+              | 'download-zip'
+              | 'save-folder'
+              | 'preset'
+              | 'goal'
+              | 'format'
+              | 'open-full-app'
+              | 'sample-photos';
             label: string;
             id?: string | null;
           }[]
         | null;
     };
     /**
-     * Loads your Tag Manager container once a visitor accepts cookies, with Google's Consent Mode set from their choice, and sends it the site's events (enquiries) as dataLayer events. A Google Analytics or Google Ads tag set up above as well as in the container counts twice: use one or the other. Tags that load from services the site doesn't already use may be blocked by its security policy until we allow them.
+     * Loads your Tag Manager container once a visitor accepts cookies, with Google's Consent Mode set from their choice, and sends it the site's events (enquiries, images added, batches optimised, single images tuned, compares opened, ZIPs downloaded, saves to folder, goals chosen, goal changes, format changes, full app opens and sample photo tries) as dataLayer events. A Google Analytics or Google Ads tag set up above as well as in the container counts twice: use one or the other. Tags that load from services the site doesn't already use may be blocked by its security policy until we allow them.
      */
     gtm?: {
       enabled?: boolean | null;
       containerId?: string | null;
     };
     /**
-     * Measures Facebook and Instagram ads (enquiries). Loads only after a visitor accepts marketing cookies.
+     * Measures Facebook and Instagram ads (enquiries, images added, batches optimised, single images tuned, compares opened, ZIPs downloaded, saves to folder, goals chosen, goal changes, format changes, full app opens and sample photo tries). Loads only after a visitor accepts marketing cookies.
      */
     metaPixel?: {
       enabled?: boolean | null;
       pixelId?: string | null;
     };
     /**
-     * Measures TikTok ads (enquiries). Loads only after a visitor accepts marketing cookies.
+     * Measures TikTok ads (enquiries, images added, batches optimised, single images tuned, compares opened, ZIPs downloaded, saves to folder, goals chosen, goal changes, format changes, full app opens and sample photo tries). Loads only after a visitor accepts marketing cookies.
      */
     tiktok?: {
       enabled?: boolean | null;

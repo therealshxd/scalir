@@ -2,6 +2,7 @@ import React, { Fragment } from 'react'
 
 import type { Page } from '@/payload-types'
 
+import { AppSectionBlockComponent } from './AppSection/Component'
 import { CodeBlockComponent } from './Code/Component'
 import { ComparisonBlockComponent } from './Comparison/Component'
 import { CrossLinksBlockComponent } from './CrossLinks/Component'
@@ -12,6 +13,7 @@ import { FeatureCardsBlockComponent } from './FeatureCards/Component'
 import { FormatsBlockComponent } from './Formats/Component'
 import { NoteBlockComponent } from './Note/Component'
 import { PageIntroComponent } from './PageIntro/Component'
+import { RoadmapBlockComponent } from './Roadmap/Component'
 import { StepsBlockComponent } from './Steps/Component'
 import { TextBlockComponent } from './Text/Component'
 import type { BlockPage } from './types'
@@ -33,6 +35,8 @@ const blockComponents = {
   pageIntro: PageIntroComponent,
   steps: StepsBlockComponent,
   text: TextBlockComponent,
+  appSection: AppSectionBlockComponent,
+  roadmap: RoadmapBlockComponent,
 }
 
 export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null; page?: RenderedPage }> = ({
@@ -45,9 +49,8 @@ export const RenderBlocks: React.FC<{ blocks?: Page['layout'] | null; page?: Ren
     <Fragment>
       {blocks.map((block, index) => {
         if (block.hideSection && block.blockType !== 'pageIntro') return null
-        const Block = blockComponents[block.blockType] as React.ComponentType<
-          typeof block & { page?: BlockPage }
-        >
+        const Block = blockComponents[block.blockType] as
+          React.ComponentType<typeof block & { page?: BlockPage }> | undefined
         if (!Block) return null
         return <Block key={block.id ?? index} {...block} page={page} />
       })}

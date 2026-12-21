@@ -1,6 +1,8 @@
 import type { Block } from 'payload'
 
 import { faqPlaces } from '@/collections/FAQs'
+import { appSectionBlock } from '@/blocks/AppSection/config'
+import { roadmapBlock } from '@/blocks/Roadmap/config'
 import { faqBlock } from '@/core/faqs/block'
 import { hideSectionField, sectionHeaderFields } from '@/fields/section'
 
@@ -35,4 +37,6 @@ export const layoutBlocks = (collection: (typeof faqPlaces)[number]): Block[] =>
     placesIn: faqPlaces,
     header: [hideSectionField, ...sectionHeaderFields()],
   }),
+  appSectionBlock,
+  roadmapBlock,
 ]

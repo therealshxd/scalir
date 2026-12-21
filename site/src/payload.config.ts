@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { FAQs, FAQTopics } from './collections/FAQs'
+import { RoadmapItems } from './collections/RoadmapItems'
 import { Users } from './collections/Users'
 import { migrations } from './migrations'
 import { ComingSoon } from './ComingSoon/config'
@@ -79,7 +80,7 @@ export default buildConfig({
   }),
   // Subscribers stay (empty, unused): the core's mailing-list and newsletter code needs the
   // collection to type-check. The mailing list itself is off (no sign-up form anywhere)
-  collections: [Pages, FAQs, FAQTopics, Media, Subscribers, Users],
+  collections: [Pages, FAQs, FAQTopics, RoadmapItems, Media, Subscribers, Users],
   cors: [getServerSideURL()].filter(Boolean),
   // Nothing uses GraphQL (the admin and the site use REST and the Local API): off, so there's one
   // API to secure (a GraphQL request can run several operations on one request: LESSONS)

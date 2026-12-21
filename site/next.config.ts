@@ -51,7 +51,20 @@ const nextConfig: NextConfig = {
   // checked by a local `pnpm build` before pushing.
   typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === 'true' },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // The apps' embed bundles (public/apps/<id>/, scripts/apps-build.mjs). embed.js has a fixed
+      // name, so browsers check it each time; the chunks, codecs and font under assets/ have
+      // hashed names and never change
+      {
+        source: '/apps/:app/embed.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      },
+      {
+        source: '/apps/:app/assets/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ]
   },
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
   // See: https://github.com/vercel/next.js/issues/86431
