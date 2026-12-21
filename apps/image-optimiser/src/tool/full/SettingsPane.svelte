@@ -10,6 +10,7 @@
   import { makeOutName, withSequenceNumber } from '../../core/naming';
   import { extForFmt, extOf } from '../../core/rules';
   import type { OutputFormat } from '../../core/types';
+  import { presetEventValue } from '../presets';
   import GoalPicker from '../ui/GoalPicker.svelte';
   import FormatPicker from '../ui/FormatPicker.svelte';
   import SettingsGroup from './SettingsGroup.svelte';
@@ -111,7 +112,8 @@
   let savedNote = $state('');
   function usePreset(p: Preset) {
     session.applyPreset(p);
-    track('preset', { value: p.name });
+    // A name the visitor typed is never sent: custom presets count as 'custom', as the old tool does.
+    track('preset', { value: presetEventValue(p) });
   }
   function savePreset(e: SubmitEvent) {
     e.preventDefault();

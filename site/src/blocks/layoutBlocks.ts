@@ -4,10 +4,32 @@ import { faqPlaces } from '@/collections/FAQs'
 import { faqBlock } from '@/core/faqs/block'
 import { hideSectionField, sectionHeaderFields } from '@/fields/section'
 
-// The block library for Pages, rendered by RenderBlocks.tsx. Only the core's FAQ section for now:
-// Scalir's own sections are added in later tasks. Built per collection so the FAQ section knows
-// which kind of page it is on.
+import { codeBlock } from './Code/config'
+import { comparisonBlock } from './Comparison/config'
+import { crossLinksBlock } from './CrossLinks/config'
+import { downloadCardsBlock } from './DownloadCards/config'
+import { factTableBlock } from './FactTable/config'
+import { featureCardsBlock } from './FeatureCards/config'
+import { formatsBlock } from './Formats/config'
+import { noteBlock } from './Note/config'
+import { pageIntroBlock } from './PageIntro/config'
+import { stepsBlock } from './Steps/config'
+import { textBlock } from './Text/config'
+
+// The block library for Pages, rendered by RenderBlocks.tsx: Scalir's content sections and the
+// core's FAQ section. Built per collection so the FAQ section knows which kind of page it is on.
 export const layoutBlocks = (collection: (typeof faqPlaces)[number]): Block[] => [
+  pageIntroBlock,
+  textBlock,
+  stepsBlock,
+  factTableBlock,
+  comparisonBlock,
+  crossLinksBlock,
+  featureCardsBlock,
+  noteBlock,
+  formatsBlock,
+  codeBlock,
+  downloadCardsBlock,
   faqBlock({
     collection,
     placesIn: faqPlaces,

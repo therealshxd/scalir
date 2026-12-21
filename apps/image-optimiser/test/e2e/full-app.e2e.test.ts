@@ -5,6 +5,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { serve, type Served } from './serve';
+import JSZip from 'jszip';
+import { readFile } from 'node:fs/promises';
+import { exifSegment, GPS_TEXT, bytesContain } from '../fixtures';
 
 const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
 const JPG = root('samples/konigssee.jpg');
@@ -13,10 +16,12 @@ const PAYPAL = 'https://www.paypal.com/ncp/payment/5ZZUTJ98X9E78';
 
 let browser: Browser;
 let app: Served;
+let sub: Served;
 const contexts: BrowserContext[] = [];
 
 beforeAll(async () => {
   app = await serve({ '/': root('dist-e2e/app') }, 4402, '127.0.0.1');
+  sub = await serve({ '/some/sub/path/': root('dist-e2e/app') }, 4403, '127.0.0.1');
   browser = await chromium.launch();
 });
 
@@ -24,6 +29,7 @@ afterAll(async () => {
   for (const c of contexts) await c.close().catch(() => {});
   await browser?.close();
   await app?.close();
+  await sub?.close();
 });
 
 async function open(query = '', ctx?: BrowserContext): Promise<Page> {
@@ -44,6 +50,73 @@ async function addFiles(page: Page, files: string[]) {
 
 const groupHead = (page: Page, title: string) =>
   page.locator('.sc-group-head', { has: page.locator('.sc-group-title', { hasText: title }) });
+
+describe('privacy', () => {
+  test('a downloaded original carries no GPS, and the size shown is the size saved', async () => {
+    // The sample photo with a GPS Exif block added right after the start of the file.
+    const sample = new Uint8Array(await readFile(JPG));
+    const exif = Uint8Array.from(exifSegment(1));
+    const withGps = new Uint8Array(sample.length + exif.length);
+    withGps.set(sample.subarray(0, 2));
+    withGps.set(exif, 2);
+    withGps.set(sample.subarray(2), 2 + exif.length);
+    expect(bytesContain(withGps, GPS_TEXT)).toBe(true);
+
+    // Keep the format and allow a big file, so the original is passed through rather than re-encoded.
+    const page = await open('?format=auto');
+    await page.setInputFiles('.sc-app input[type="file"]', [{ name: 'gps.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(withGps) }]);
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 30_000 }).toBe(1);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download all (ZIP)' }).click(),
+    ]);
+    const zip = await JSZip.loadAsync(await readFile((await download.path())!));
+    const names = Object.keys(zip.files);
+    expect(names).toHaveLength(1);
+    const out = await zip.files[names[0]].async('uint8array');
+    expect(bytesContain(out, GPS_TEXT)).toBe(false);
+    expect(bytesContain(out, 'Canon')).toBe(false);
+    expect(out.length).toBeLessThan(withGps.length);
+    expect(out.length).toBeGreaterThan(sample.length * 0.9); // the original picture, not a re-encode
+    await page.close();
+  });
+});
+
+describe('decoders', () => {
+  test("a WebP is opened with the browser's own decoder", async () => {
+    const page = await open();
+    const webp = await page.evaluate(async () => {
+      const c = new OffscreenCanvas(64, 48);
+      const g = c.getContext('2d')!;
+      g.fillStyle = 'rgb(200,30,30)'; g.fillRect(0, 0, 64, 48);
+      const b = await c.convertToBlob({ type: 'image/webp', quality: 0.9 });
+      return Array.from(new Uint8Array(await b.arrayBuffer()));
+    });
+    await page.setInputFiles('.sc-app input[type="file"]', [{ name: 'red.webp', mimeType: 'image/webp', buffer: Buffer.from(webp) }]);
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 30_000 }).toBe(1);
+    expect(await page.locator('.sc-qitem[data-state="error"]').count()).toBe(0);
+    await page.close();
+  });
+});
+
+describe('offline', () => {
+  // The app is a PWA: once its worker has installed, a reload with no network still opens it.
+  for (const [label, base] of [['at the root', () => `${app.origin}/`], ['under a sub-path', () => `${sub.origin}/some/sub/path/`]] as const) {
+    test(`opens offline ${label}`, async () => {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      contexts.push(context);
+      const page = await context.newPage();
+      await page.goto(base());
+      await page.locator('.sc-app').waitFor({ timeout: 10_000 });
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await context.setOffline(true);
+      await page.reload();
+      await page.locator('.sc-app h1').waitFor({ timeout: 10_000 });
+      expect(await page.locator('h1').count()).toBe(1);
+      await context.setOffline(false);
+    });
+  }
+});
 
 describe('full app', () => {
   test('app.scalir.org is noindex with a canonical to scalir.org', async () => {

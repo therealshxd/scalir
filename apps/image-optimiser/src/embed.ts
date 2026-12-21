@@ -23,6 +23,7 @@ export interface MountOptions {
   anchor?: string | null;       // default 'tool'
   initialFiles?: File[] | null; // dropped on the server-rendered shell before the bundle loaded
   track?: ((event: string, data?: Record<string, unknown>) => void) | null; // default no-op
+  settings?: { maxDim?: number | null; maxMB?: number | null; qualityFloor?: number | null } | null; // page presets; null or invalid values ignored
   fullAppUrl?: string | null;   // default FULL_APP_URL; anything but an absolute http(s) URL is ignored
 }
 
@@ -90,7 +91,11 @@ export function mount(el: HTMLElement, options: MountOptions = {}): MountHandle 
   const session = createSession({
     createPool: () => new WorkerPool(defaultPoolSize()),
     persist,
-    start: { goal: o.goal ?? undefined, format: o.format ?? undefined },
+    start: {
+      goal: o.goal ?? undefined,
+      format: o.format ?? undefined,
+      settings: o.settings && typeof o.settings === 'object' ? o.settings : undefined,
+    },
     track,
   });
 

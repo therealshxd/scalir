@@ -1,23 +1,12 @@
 import localFont from 'next/font/local'
 
-// The Lovable design's fonts: Manrope for body text, Sora for headings.
-// These are the exact variable font files the design loads from Google Fonts
-// (latin subset, Manrope v20, Sora v17), self-hosted so visitors' browsers
-// never contact Google. next/font/google fetched a different build of Sora
-// that set text about 4% wider than the design.
-// Both fonts: SIL Open Font License 1.1.
-export const manrope = localFont({
-  src: './assets/fonts/manrope-latin-variable.woff2',
-  weight: '400 700',
-  variable: '--font-manrope',
-  display: 'swap',
-  fallback: ['sans-serif'],
-})
-
-export const sora = localFont({
-  src: './assets/fonts/sora-latin-variable.woff2',
+// Scalir's one typeface: Atkinson Hyperlegible Next, the variable file from design/fonts/
+// (latin subset), self-hosted so visitors' browsers never contact Google. Headlines use weight
+// 800, body 400. SIL Open Font License 1.1 (src/assets/fonts/atkinson-OFL.txt).
+export const atkinson = localFont({
+  src: './assets/fonts/atkinson-hyperlegible-next-latin-var.woff2',
   weight: '400 800',
-  variable: '--font-sora',
+  variable: '--font-atkinson',
   display: 'swap',
-  fallback: ['sans-serif'],
+  fallback: ['system-ui', 'sans-serif'],
 })

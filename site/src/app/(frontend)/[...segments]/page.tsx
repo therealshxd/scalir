@@ -9,60 +9,64 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { FAQPageJsonLd } from '@/core/faqs/FAQSection'
 import { EditTarget } from '@/core/admin-bar/EditTarget'
 import { PayloadRedirects } from '@/core/redirects'
+import { JsonLd } from '@/core/seo/JsonLd'
 import { buildMeta } from '@/core/seo/meta'
+import { breadcrumbSchema } from '@/core/seo/schema'
 import { RenderHero } from '@/heros/RenderHero'
+import { requestPath } from '@/utilities/pagePath'
 
 type Args = {
-  params: Promise<{
-    slug?: string
-  }>
+  // No segments on the home route, which shares this component
+  params: Promise<{ segments?: string[] }>
 }
 
 export default async function Page({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
-  const { slug = 'home' } = await paramsPromise
-  // Decode to support slugs with special characters
-  const decodedSlug = decodeURIComponent(slug)
-  const url = '/' + decodedSlug
+  const path = requestPath((await paramsPromise).segments)
 
-  const page = await queryPageBySlug({ slug: decodedSlug })
+  const page = await queryPageByPath({ path })
 
   if (!page) {
-    return <PayloadRedirects url={url} />
+    return <PayloadRedirects url={path} />
   }
 
   return (
     <article>
       {/* Allows redirects for valid pages too */}
-      <PayloadRedirects disableNotFound url={url} />
+      <PayloadRedirects disableNotFound url={path} />
       <EditTarget collection="pages" id={page.id} />
       {/* One FAQPage per page, from its FAQ sections */}
       <FAQPageJsonLd layout={page.layout?.filter((block) => !block.hideSection)} />
+      {path !== '/' && (
+        <JsonLd
+          data={breadcrumbSchema([
+            ['Home', '/'],
+            [page.breadcrumb, path],
+          ])}
+        />
+      )}
       {draft && <LivePreviewListener />}
       <RenderHero {...page.hero} />
-      <RenderBlocks blocks={page.layout} />
+      <RenderBlocks blocks={page.layout} page={{ breadcrumb: page.breadcrumb, path }} />
     </article>
   )
 }
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
-  const { slug = 'home' } = await paramsPromise
-  const decodedSlug = decodeURIComponent(slug)
-  const page = await queryPageBySlug({ slug: decodedSlug })
+  const path = requestPath((await paramsPromise).segments)
+  const page = await queryPageByPath({ path })
 
   if (!page) return {}
-  const home = decodedSlug === 'home'
   return buildMeta({
-    description: page.hero?.lead,
-    image: page.hero?.media,
+    // The SEO tab's title and description are used exactly as written
     meta: page.meta,
-    path: home ? '/' : `/${decodedSlug}`,
+    path,
     // The home page goes by the site's name alone
-    title: home ? null : page.title,
+    title: path === '/' ? null : page.title,
   })
 }
 
-const queryPageBySlug = cache(async ({ slug }: { slug: string }) => {
+const queryPageByPath = cache(async ({ path }: { path: string }) => {
   const { isEnabled: draft } = await draftMode()
 
   const payload = await getPayload({ config: configPromise })
@@ -72,10 +76,12 @@ const queryPageBySlug = cache(async ({ slug }: { slug: string }) => {
     draft,
     limit: 1,
     pagination: false,
+    // Visitors only ever get published pages (the collection's read access); a logged-in editor in
+    // draft mode gets the draft
     overrideAccess: draft,
     where: {
-      slug: {
-        equals: slug,
+      path: {
+        equals: path,
       },
     },
   })

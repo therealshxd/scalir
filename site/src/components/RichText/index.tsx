@@ -10,6 +10,7 @@ import {
 } from '@payloadcms/richtext-lexical/react'
 
 import { tableConverters, uploadConverter } from '@/core/richText'
+import { pagePath, type PageFolder } from '@/utilities/pagePath'
 import { cn } from '@/utilities/ui'
 
 type NodeTypes = DefaultNodeTypes
@@ -20,7 +21,10 @@ const internalDocToHref = ({ linkNode }: { linkNode: SerializedLinkNode }) => {
     throw new Error('Expected value to be an object')
   }
   const slug = value.slug as string
-  if (relationTo === 'pages') return slug === 'home' ? '/' : `/${slug}`
+  if (relationTo === 'pages') {
+    const page = value as { path?: string | null; slug?: string | null; folder?: PageFolder | null }
+    return page.path || pagePath(page) || '/'
+  }
   if (relationTo === 'jobs') return `/careers/${slug}`
   return `/${relationTo}/${slug}`
 }

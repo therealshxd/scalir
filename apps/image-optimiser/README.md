@@ -94,6 +94,7 @@ import { mount } from '/apps/image-optimiser/embed.js';
 const handle = mount(document.getElementById('tool'), {
   goal: 'email',          // 'web' | 'email' | 'social' | 'tiny' | 'best'; default 'web' (or saved settings when persist)
   format: 'jpeg',         // 'auto' | 'jpeg' | 'png' | 'webp' | 'avif'; default: the goal's format
+  settings: { maxDim: 100000, maxMB: 10, qualityFloor: 50 }, // page presets, each optional; maxDim 100000 means full size; null or invalid values are ignored; any that differs from the goal's clears the goal
   persist: false,         // true only on the home page: load and save settings and presets; default false
   showFullApp: true,      // show "Open full app"; default true
   anchor: 'tool',         // the root element's id, for in-page links; default 'tool'
@@ -182,7 +183,7 @@ Build-time settings (Vite env, set when building):
 | Variable | Used by | Default |
 |---|---|---|
 | `VITE_FULL_APP_URL` | the embed: where "Open full app" goes | `https://app.scalir.org/` |
-| `VITE_HANDOVER_ORIGINS` | the full app: comma-separated origins allowed to hand files over | `https://scalir.org,https://scalir.shad.digital` |
+| `VITE_HANDOVER_ORIGINS` | the full app: comma-separated origins allowed to hand files over | `https://scalir.org,https://staging.scalir.org` |
 | `EMBED_BASE` | `build:embed`: the bundle's base path | `/apps/image-optimiser/` |
 
 A `Cross-Origin-Opener-Policy: same-origin` header on either site would cut the opener link and

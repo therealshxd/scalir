@@ -47,9 +47,20 @@ export default defineConfig({
         // but not the multi-MB AVIF *encoders* — fetched on demand and runtime-cached.
         // woff2: the tool's face, so the app looks the same offline.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,woff2}'],
-        // Don't precache HTML — nginx/static host serves it directly (lets us rename
-        // app.html → index.html post-build safely). Also skip the huge AVIF encoders.
-        globIgnores: ['**/*.html', '**/avif_enc*.wasm'],
+        // The shell is precached so the app opens offline. The build's page is app.html, which
+        // build:app renames to index.html afterwards, so the precache lists it as index.html (the
+        // same bytes, so the revision stays right) and navigations fall back to it. The URLs are
+        // relative to the worker, so this works at the root and under a sub-path. The huge AVIF
+        // encoders are fetched on demand and runtime-cached instead.
+        globIgnores: ['**/avif_enc*.wasm'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the worker carries the HEIC decoder (about 2.3 MB)
+        navigateFallback: 'index.html',
+        manifestTransforms: [
+          async (entries) => ({
+            manifest: entries.map((e) => (e.url === 'app.html' ? { ...e, url: 'index.html' } : e)),
+            warnings: [],
+          }),
+        ],
         runtimeCaching: [
           {
             urlPattern: /avif_enc.*\.wasm$/,

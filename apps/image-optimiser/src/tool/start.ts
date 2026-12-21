@@ -4,6 +4,9 @@ import type { OutputFormat } from '../core/types';
 export interface StartSettings {
   goal?: GoalId;
   format?: OutputFormat;
+  // Page presets beyond the goal and format. They go through the session's sanitise, so a value
+  // that is null or invalid is ignored.
+  settings?: { maxDim?: number | null; maxMB?: number | null; qualityFloor?: number | null };
 }
 
 const FORMATS: readonly OutputFormat[] = ['auto', 'jpeg', 'png', 'webp', 'avif'];
@@ -28,7 +31,7 @@ export const FULL_APP_URL: string = import.meta.env.VITE_FULL_APP_URL?.trim() ||
 
 export const HANDOVER_ORIGINS: string[] = parseOrigins(import.meta.env.VITE_HANDOVER_ORIGINS, [
   'https://scalir.org',
-  'https://scalir.shad.digital',
+  'https://staging.scalir.org',
 ]);
 
 export function readStart(search: string): StartSettings & { handoverFrom?: string } {

@@ -20,7 +20,7 @@ body {
   margin: 0;
   background: var(--brand-background);
   color: var(--brand-foreground);
-  font-family: var(--font-manrope), sans-serif;
+  font-family: var(--font-atkinson), sans-serif;
 }
 
 ::selection {
@@ -88,7 +88,7 @@ body {
 
 .cs-title,
 .cs-tagline {
-  font-family: var(--font-sora), sans-serif;
+  font-family: var(--font-atkinson), sans-serif;
   letter-spacing: -0.01em;
 }
 
@@ -139,7 +139,7 @@ body {
 }
 
 .cs-contact a {
-  font-family: var(--font-sora), sans-serif;
+  font-family: var(--font-atkinson), sans-serif;
   font-size: 20px;
   font-weight: 800;
   color: var(--brand-foreground);

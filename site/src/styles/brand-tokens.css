@@ -1,27 +1,16 @@
 /*
- * Brand tokens: the single source for brand colours, shared by the site and
- * the coming soon page. Replace these with the project design's colours in
- * Phase 0 (coming soon) and Phase 2 (design port).
- *
- * The boilerplate ships a neutral dark slate-and-blue theme: the reference
- * design puts light text on dark backgrounds and over the hero photo.
+ * Brand tokens: the single source for brand colours, shared by the site and the coming soon page.
+ * They point at Scalir's semantic tokens (design/tokens.json, generated into ./scalir-tokens.css by
+ * `npm run tokens` in apps/image-optimiser), so a palette change is made once, in the token file.
+ * scalir-tokens.css is imported before this file (globals.css and coming-soon.css).
  */
 :root {
-  --brand-background: oklch(0.18 0.015 250);
-  --brand-foreground: oklch(0.97 0.005 250);
-  --brand-primary: oklch(0.72 0.13 235);
-  --brand-primary-foreground: oklch(0.16 0.02 250);
-  --brand-secondary: oklch(0.25 0.02 250);
-  --brand-border: oklch(0.34 0.02 250);
-  --brand-hero-shade: linear-gradient(
-    90deg,
-    oklch(0.14 0.02 250 / 94%) 0%,
-    oklch(0.14 0.02 250 / 75%) 43%,
-    oklch(0.14 0.02 250 / 5%) 100%
-  );
-  --brand-hero-shade-mobile: linear-gradient(
-    90deg,
-    oklch(0.14 0.02 250 / 93%),
-    oklch(0.14 0.02 250 / 55%)
-  );
+  --brand-background: var(--sc-surface-ground);
+  --brand-foreground: var(--sc-text-primary);
+  --brand-primary: var(--sc-action-primary);
+  --brand-primary-foreground: var(--sc-text-on-action);
+  --brand-secondary: var(--sc-surface-raised);
+  --brand-border: var(--sc-border-subtle);
+  --brand-hero-shade: linear-gradient(90deg, var(--sc-surface-ground), transparent);
+  --brand-hero-shade-mobile: linear-gradient(90deg, var(--sc-surface-ground), transparent);
 }

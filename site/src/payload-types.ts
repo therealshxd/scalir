@@ -117,6 +117,8 @@ export interface Config {
     'coming-soon': ComingSoon;
     header: Header;
     footer: Footer;
+    'not-found': NotFound;
+    'llms-intro': LlmsIntro;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -124,6 +126,8 @@ export interface Config {
     'coming-soon': ComingSoonSelect<false> | ComingSoonSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'not-found': NotFoundSelect<false> | NotFoundSelect<true>;
+    'llms-intro': LlmsIntroSelect<false> | LlmsIntroSelect<true>;
   };
   locale: null;
   widgets: {
@@ -166,6 +170,10 @@ export interface UserAuthOperations {
 export interface Page {
   id: number;
   title: string;
+  /**
+   * The short name shown in the breadcrumb trail, e.g. “HEIC to JPG”.
+   */
+  breadcrumb: string;
   hero: {
     type: 'none' | 'home' | 'page';
     media?: (number | null) | Media;
@@ -302,7 +310,22 @@ export interface Page {
       | null;
     asideImage?: (number | null) | Media;
   };
-  layout?: FAQBlock[] | null;
+  layout?:
+    | (
+        | PageIntroBlock
+        | TextBlock
+        | StepsBlock
+        | FactTableBlock
+        | ComparisonBlock
+        | CrossLinksBlock
+        | FeatureCardsBlock
+        | NoteBlock
+        | FormatsBlock
+        | CodeBlock
+        | DownloadCardsBlock
+        | FAQBlock
+      )[]
+    | null;
   meta?: {
     title?: string | null;
     /**
@@ -321,6 +344,11 @@ export interface Page {
    */
   generateSlug?: boolean | null;
   slug: string;
+  /**
+   * Leave empty for a page at the top level, e.g. /features.
+   */
+  folder?: 'convert' | null;
+  path?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -611,6 +639,479 @@ export interface Form {
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PageIntroBlock".
+ */
+export interface PageIntroBlock {
+  hideSection?: boolean | null;
+  heading: string;
+  lead?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Optional call-to-action buttons.
+   */
+  links?:
+    | {
+        link: {
+          type?: ('reference' | 'custom' | 'phone') | null;
+          newTab?: boolean | null;
+          reference?: {
+            relationTo: 'pages';
+            value: number | Page;
+          } | null;
+          /**
+           * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
+           */
+          url?: string | null;
+          /**
+           * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
+           */
+          contact?: string | null;
+          label: string;
+        };
+        style: 'primary' | 'secondary';
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Home › the page breadcrumb label. Never shown on the home page.
+   */
+  showBreadcrumb?: boolean | null;
+  headingSize?: ('standard' | 'large') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'pageIntro';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TextBlock".
+ */
+export interface TextBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading?: string | null;
+  subheading?: string | null;
+  /**
+   * Optional short tag, such as "Available now" or "Recommended".
+   */
+  badge?: string | null;
+  /**
+   * Paragraphs, bullet lists, links and inline code.
+   */
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Optional. Its alt text is set on the media item.
+   */
+  image?: (number | null) | Media;
+  imageSide?: ('right' | 'left') | null;
+  /**
+   * Optional call-to-action buttons.
+   */
+  links?:
+    | {
+        link: {
+          type?: ('reference' | 'custom' | 'phone') | null;
+          newTab?: boolean | null;
+          reference?: {
+            relationTo: 'pages';
+            value: number | Page;
+          } | null;
+          /**
+           * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
+           */
+          url?: string | null;
+          /**
+           * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
+           */
+          contact?: string | null;
+          label: string;
+        };
+        style: 'primary' | 'secondary';
+        id?: string | null;
+      }[]
+    | null;
+  caption?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'text';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StepsBlock".
+ */
+export interface StepsBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading?: string | null;
+  subheading?: string | null;
+  steps: {
+    title: string;
+    body: string;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'steps';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FactTableBlock".
+ */
+export interface FactTableBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading: string;
+  subheading?: string | null;
+  /**
+   * Column headings, in order. The first column holds each row's name; leave its label empty to keep it out of sight.
+   */
+  columns: {
+    label?: string | null;
+    id?: string | null;
+  }[];
+  rows: {
+    /**
+     * One cell per column, in the same order.
+     */
+    cells: {
+      text: string;
+      id?: string | null;
+    }[];
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'factTable';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ComparisonBlock".
+ */
+export interface ComparisonBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading: string;
+  subheading?: string | null;
+  competitorName: string;
+  rows: {
+    feature: string;
+    scalir: string;
+    other: string;
+    id?: string | null;
+  }[];
+  verdict?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'comparison';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CrossLinksBlock".
+ */
+export interface CrossLinksBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading: string;
+  subheading?: string | null;
+  links: {
+    link: {
+      type?: ('reference' | 'custom' | 'phone') | null;
+      newTab?: boolean | null;
+      reference?: {
+        relationTo: 'pages';
+        value: number | Page;
+      } | null;
+      /**
+       * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
+       */
+      url?: string | null;
+      /**
+       * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
+       */
+      contact?: string | null;
+      label: string;
+    };
+    blurb?: string | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'crossLinks';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeatureCardsBlock".
+ */
+export interface FeatureCardsBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading?: string | null;
+  subheading?: string | null;
+  cards: {
+    title: string;
+    body: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    };
+    /**
+     * Optional.
+     */
+    icon?:
+      | (
+          | 'award'
+          | 'badgeCheck'
+          | 'bellRing'
+          | 'building'
+          | 'calendarCheck'
+          | 'cctv'
+          | 'clipboardList'
+          | 'conciergeBell'
+          | 'dog'
+          | 'eye'
+          | 'footprints'
+          | 'globe'
+          | 'handshake'
+          | 'heartPulse'
+          | 'lifeBuoy'
+          | 'mail'
+          | 'mapPin'
+          | 'phoneCall'
+          | 'pin'
+          | 'shieldCheck'
+          | 'siren'
+          | 'target'
+          | 'userRound'
+          | 'users'
+        )
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'featureCards';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NoteBlock".
+ */
+export interface NoteBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  tone: 'info' | 'warning';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'note';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FormatsBlock".
+ */
+export interface FormatsBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading: string;
+  subheading?: string | null;
+  inputLabel: string;
+  outputLabel: string;
+  inputFormats?:
+    | {
+        format: string;
+        id?: string | null;
+      }[]
+    | null;
+  outputFormats?:
+    | {
+        format: string;
+        id?: string | null;
+      }[]
+    | null;
+  note?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'formats';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CodeBlock".
+ */
+export interface CodeBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading?: string | null;
+  subheading?: string | null;
+  intro?: string | null;
+  code: string;
+  /**
+   * Shown to screen readers, such as "Shell" or "YAML".
+   */
+  language?: string | null;
+  copyLabel: string;
+  copiedLabel: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'code';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "DownloadCardsBlock".
+ */
+export interface DownloadCardsBlock {
+  /**
+   * Keeps the section and its content, but leaves it off the page.
+   */
+  hideSection?: boolean | null;
+  /**
+   * Optional. Lets links jump here, e.g. "contact" for /#contact.
+   */
+  anchor?: string | null;
+  heading?: string | null;
+  subheading?: string | null;
+  cards: {
+    /**
+     * Optional short tag, such as "Available now" or "Recommended".
+     */
+    badge?: string | null;
+    platform: string;
+    label: string;
+    /**
+     * File types and system, such as ".AppImage · .deb · .rpm".
+     */
+    filePattern?: string | null;
+    /**
+     * The latest GitHub release asset, or a page. The link label is the button text.
+     */
+    link: {
+      type?: ('reference' | 'custom' | 'phone') | null;
+      newTab?: boolean | null;
+      reference?: {
+        relationTo: 'pages';
+        value: number | Page;
+      } | null;
+      /**
+       * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
+       */
+      url?: string | null;
+      /**
+       * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
+       */
+      contact?: string | null;
+      label: string;
+    };
+    note?: string | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'downloadCards';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1073,6 +1574,7 @@ export interface PayloadMigration {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
+  breadcrumb?: T;
   hero?:
     | T
     | {
@@ -1133,6 +1635,17 @@ export interface PagesSelect<T extends boolean = true> {
   layout?:
     | T
     | {
+        pageIntro?: T | PageIntroBlockSelect<T>;
+        text?: T | TextBlockSelect<T>;
+        steps?: T | StepsBlockSelect<T>;
+        factTable?: T | FactTableBlockSelect<T>;
+        comparison?: T | ComparisonBlockSelect<T>;
+        crossLinks?: T | CrossLinksBlockSelect<T>;
+        featureCards?: T | FeatureCardsBlockSelect<T>;
+        note?: T | NoteBlockSelect<T>;
+        formats?: T | FormatsBlockSelect<T>;
+        code?: T | CodeBlockSelect<T>;
+        downloadCards?: T | DownloadCardsBlockSelect<T>;
         faq?: T | FAQBlockSelect<T>;
       };
   meta?:
@@ -1146,9 +1659,279 @@ export interface PagesSelect<T extends boolean = true> {
   publishedAt?: T;
   generateSlug?: T;
   slug?: T;
+  folder?: T;
+  path?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PageIntroBlock_select".
+ */
+export interface PageIntroBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  heading?: T;
+  lead?: T;
+  links?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              contact?: T;
+              label?: T;
+            };
+        style?: T;
+        id?: T;
+      };
+  showBreadcrumb?: T;
+  headingSize?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TextBlock_select".
+ */
+export interface TextBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  badge?: T;
+  body?: T;
+  image?: T;
+  imageSide?: T;
+  links?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              contact?: T;
+              label?: T;
+            };
+        style?: T;
+        id?: T;
+      };
+  caption?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StepsBlock_select".
+ */
+export interface StepsBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  steps?:
+    | T
+    | {
+        title?: T;
+        body?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FactTableBlock_select".
+ */
+export interface FactTableBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  columns?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  rows?:
+    | T
+    | {
+        cells?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ComparisonBlock_select".
+ */
+export interface ComparisonBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  competitorName?: T;
+  rows?:
+    | T
+    | {
+        feature?: T;
+        scalir?: T;
+        other?: T;
+        id?: T;
+      };
+  verdict?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CrossLinksBlock_select".
+ */
+export interface CrossLinksBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  links?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              contact?: T;
+              label?: T;
+            };
+        blurb?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeatureCardsBlock_select".
+ */
+export interface FeatureCardsBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  cards?:
+    | T
+    | {
+        title?: T;
+        body?: T;
+        icon?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NoteBlock_select".
+ */
+export interface NoteBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  body?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FormatsBlock_select".
+ */
+export interface FormatsBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  inputLabel?: T;
+  outputLabel?: T;
+  inputFormats?:
+    | T
+    | {
+        format?: T;
+        id?: T;
+      };
+  outputFormats?:
+    | T
+    | {
+        format?: T;
+        id?: T;
+      };
+  note?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CodeBlock_select".
+ */
+export interface CodeBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  intro?: T;
+  code?: T;
+  language?: T;
+  copyLabel?: T;
+  copiedLabel?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "DownloadCardsBlock_select".
+ */
+export interface DownloadCardsBlockSelect<T extends boolean = true> {
+  hideSection?: T;
+  anchor?: T;
+  heading?: T;
+  subheading?: T;
+  cards?:
+    | T
+    | {
+        badge?: T;
+        platform?: T;
+        label?: T;
+        filePattern?: T;
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              contact?: T;
+              label?: T;
+            };
+        note?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2088,7 +2871,7 @@ export interface ComingSoon {
   createdAt?: string | null;
 }
 /**
- * The logo comes from Site settings.
+ * The logo comes from Site settings. The button on the right is "Open full app": only its label is used here (the address is the full app's, set by the site).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header".
@@ -2114,6 +2897,10 @@ export interface Header {
           contact?: string | null;
           label: string;
         };
+        /**
+         * Optional small tag after the label, such as "Soon".
+         */
+        badge?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -2145,7 +2932,7 @@ export interface Header {
   createdAt?: string | null;
 }
 /**
- * The logo, phone, email addresses and address come from Site settings.
+ * The logo comes from Site settings.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "footer".
@@ -2156,52 +2943,34 @@ export interface Footer {
    * Line breaks are kept.
    */
   strapline?: string | null;
-  exploreHeading?: string | null;
-  exploreLinks?:
-    | {
-        link: {
-          type?: ('reference' | 'custom' | 'phone') | null;
-          newTab?: boolean | null;
-          reference?: {
-            relationTo: 'pages';
-            value: number | Page;
-          } | null;
-          /**
-           * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
-           */
-          url?: string | null;
-          /**
-           * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
-           */
-          contact?: string | null;
-          label: string;
-        };
-        id?: string | null;
-      }[]
-    | null;
-  contactHeading?: string | null;
   /**
-   * Privacy policy, terms and similar.
+   * Each column has a heading and a list of links.
    */
-  legalLinks?:
+  columns?:
     | {
-        link: {
-          type?: ('reference' | 'custom' | 'phone') | null;
-          newTab?: boolean | null;
-          reference?: {
-            relationTo: 'pages';
-            value: number | Page;
-          } | null;
-          /**
-           * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
-           */
-          url?: string | null;
-          /**
-           * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
-           */
-          contact?: string | null;
-          label: string;
-        };
+        heading: string;
+        links?:
+          | {
+              link: {
+                type?: ('reference' | 'custom' | 'phone') | null;
+                newTab?: boolean | null;
+                reference?: {
+                  relationTo: 'pages';
+                  value: number | Page;
+                } | null;
+                /**
+                 * A path ("/careers#apply"), an anchor ("#contact"), tel:, mailto: or a full URL.
+                 */
+                url?: string | null;
+                /**
+                 * The label of a contact card in Site settings, e.g. Sales. Leave blank for the main number. Write {number} in the label to show it, e.g. “Call {number}”.
+                 */
+                contact?: string | null;
+                label: string;
+              };
+              id?: string | null;
+            }[]
+          | null;
         id?: string | null;
       }[]
     | null;
@@ -2210,6 +2979,43 @@ export interface Footer {
    */
   copyright?: string | null;
   bottomLine?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * The page visitors see when an address does not exist.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "not-found".
+ */
+export interface NotFound {
+  id: number;
+  heading: string;
+  text: string;
+  homeLabel: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Plain text for AI assistants, at /llms.txt. Shown after the list of pages, under these headings.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "llms-intro".
+ */
+export interface LlmsIntro {
+  id: number;
+  introHeading: string;
+  /**
+   * Separate paragraphs with a blank line.
+   */
+  introduction?: string | null;
+  keyFactsHeading: string;
+  keyFacts?:
+    | {
+        fact: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2516,6 +3322,7 @@ export interface HeaderSelect<T extends boolean = true> {
               contact?: T;
               label?: T;
             };
+        badge?: T;
         id?: T;
       };
   cta?:
@@ -2544,40 +3351,59 @@ export interface HeaderSelect<T extends boolean = true> {
  */
 export interface FooterSelect<T extends boolean = true> {
   strapline?: T;
-  exploreHeading?: T;
-  exploreLinks?:
+  columns?:
     | T
     | {
-        link?:
+        heading?: T;
+        links?:
           | T
           | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              contact?: T;
-              label?: T;
-            };
-        id?: T;
-      };
-  contactHeading?: T;
-  legalLinks?:
-    | T
-    | {
-        link?:
-          | T
-          | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              contact?: T;
-              label?: T;
+              link?:
+                | T
+                | {
+                    type?: T;
+                    newTab?: T;
+                    reference?: T;
+                    url?: T;
+                    contact?: T;
+                    label?: T;
+                  };
+              id?: T;
             };
         id?: T;
       };
   copyright?: T;
   bottomLine?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "not-found_select".
+ */
+export interface NotFoundSelect<T extends boolean = true> {
+  heading?: T;
+  text?: T;
+  homeLabel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "llms-intro_select".
+ */
+export interface LlmsIntroSelect<T extends boolean = true> {
+  introHeading?: T;
+  introduction?: T;
+  keyFactsHeading?: T;
+  keyFacts?:
+    | T
+    | {
+        fact?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

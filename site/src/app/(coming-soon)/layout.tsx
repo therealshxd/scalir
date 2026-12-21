@@ -8,7 +8,7 @@ import { getCachedGlobal } from '@/core/cache'
 import { siteMetadata } from '@/core/seo/meta'
 import { CaptchaProvider } from '@/core/spam/Captcha'
 import { getPublicCaptcha } from '@/core/spam/captcha'
-import { manrope, sora } from '@/fonts'
+import { atkinson } from '@/fonts'
 
 import './coming-soon.css'
 
@@ -17,7 +17,7 @@ import './coming-soon.css'
 export default async function ComingSoonLayout({ children }: { children: React.ReactNode }) {
   const analytics = getAnalyticsConfig(await getCachedGlobal('site-settings', 1)())
   return (
-    <html className={`${manrope.variable} ${sora.variable}`} lang="en-GB">
+    <html className={`${atkinson.variable}`} lang="en-GB">
       <body>
         <CaptchaProvider captcha={await getPublicCaptcha()}>{children}</CaptchaProvider>
         {analytics && <Analytics config={analytics} stored={await storedConsent()} />}

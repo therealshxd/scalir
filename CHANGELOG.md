@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`mount()` takes start settings.** `settings: { maxDim, maxMB, qualityFloor }` presets the longest
+  side, size cap and lowest quality a landing page starts with (for example full size up to 10 MB
+  for the convert pages). Null or invalid values are ignored, and a setting that differs from the
+  goal's clears the goal, as changing it by hand does.
 - **A new tool for scalir.org's landing pages (the embed).** Pick what the images are for
   (Website, Email, Social, Smallest or Best quality) and drop them: they start shrinking at once,
   with no Optimise button. Changing the goal or the format runs them again. Fine-tune holds the
@@ -28,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gone, in the embed's compare dialog and in the full app.
 - **"Open full app" takes your files with it.** The landing page hands the original files, the
   settings and your presets to the full app's new tab, tab to tab on your device. Nothing is
-  uploaded. Only scalir.org and scalir.shad.digital can hand files over, and both addresses can be
+  uploaded. Only scalir.org and staging.scalir.org can hand files over, and both addresses can be
   set at build time (`VITE_FULL_APP_URL`, `VITE_HANDOVER_ORIGINS`).
 - **Design tokens** in `design/tokens.json` (W3C format: primitives, semantic and component
   tiers). They generate the tool's CSS variables (`npm run tokens`). Text and control colours are
@@ -49,6 +53,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tauri dev` now opens the full app (`npm run dev:app`, port 1420).
 
 ### Fixed
+- **Originals that are passed through no longer carry EXIF, GPS or XMP.** A copied or kept
+  original is stripped without re-encoding: JPEG loses Exif, XMP, comments and anything after the
+  picture (a motion photo's second file) but keeps its orientation, ICC profile and JFIF; PNG loses
+  text, time and Exif chunks; WebP loses EXIF and XMP. An AVIF with Exif or XMP, or a file that
+  cannot be read safely, is re-encoded instead. The size shown is the size saved.
+- **The full app opens offline.** Its page is now in the service worker's precache (at the site
+  root or under a sub-path).
+- **Saving to a folder never replaces a file.** A taken name gets -2, -3 and so on.
+- **A damaged Exif block no longer makes a good JPEG fail.**
+- **File names are cleaned.** Slashes, control and right-to-left override characters and what
+  Windows refuses (: * ? " < > |) never reach an output name or a ZIP entry.
+- **Huge images are refused up front.** The size is read from the header and anything over 200
+  megapixels is declined with a plain message instead of exhausting memory. Very large images are
+  decoded one at a time.
+- **WebP is decoded by the browser**, not the 2020 libwebp bundled with jSquash (CVE-2023-4863).
+  JPEG, PNG and AVIF files with an ICC profile also use the browser's decoder, so wide-gamut
+  colours stay right; if the browser blocks reading canvas pixels the tool says so for WebP and
+  falls back to the WASM decoder for the others. libheif-js is 1.23.7.
+- **Custom presets are reported as "custom"** in the full app's analytics, never by name.
+- **Security headers** for the landing and the tool-only image (CSP, nosniff, referrer and
+  permissions policies, HSTS on the landing only), pinned GitHub Actions, a blocking type check
+  and a Content Security Policy for the desktop app.
+- `npm audit`: 0 known vulnerabilities (glob and minimatch overridden for the build-time workbox).
 - **File names no longer re-run anything.** Typing a prefix, a new name or a suffix, or switching
   lower case, web-safe or numbering, renames the finished files at once and keeps every result and
   every quality chosen for one image. Picking the goal or format already in force runs nothing.

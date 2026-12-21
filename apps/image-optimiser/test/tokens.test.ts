@@ -10,6 +10,7 @@ const ROOT = resolve(APP, '../..');
 const TOKENS_PATH = resolve(ROOT, 'design/tokens.json');
 const DESIGN_PATH = resolve(ROOT, 'DESIGN.md');
 const CSS_PATH = resolve(APP, 'src/tool/ui/tokens.css');
+const SITE_CSS_PATH = resolve(ROOT, 'site/src/styles/scalir-tokens.css');
 
 type Json = Record<string, unknown>;
 interface Token { $type: string; $value: unknown }
@@ -195,5 +196,22 @@ describe('generated tokens.css', () => {
     }
     // Nothing outside the duration scale carries a time value, so the switch-off is complete.
     for (const [k, v] of main) if (!k.startsWith('--sc-duration-')) expect(v, k).not.toMatch(/^\d+m?s$/);
+  });
+});
+
+describe('site scalir-tokens.css', () => {
+  it('is generated on :root, up to date, with no primitive tier', () => {
+    expect(existsSync(SITE_CSS_PATH)).toBe(true);
+    execFileSync(process.execPath, ['scripts/tokens-css.mjs', '--check'], { cwd: APP, stdio: 'pipe' });
+    const css = readFileSync(SITE_CSS_PATH, 'utf8');
+    expect(css).toMatch(/^:root\s*\{/m);
+    expect(css).not.toMatch(/\.scalir-tool/);
+    const { main, reduced } = cssBlocks(css);
+    for (const tier of ['semantic', 'component'] as const) {
+      for (const [p] of leaves(tokens[tier])) expect(main.has(`--sc-${p.join('-')}`), p.join('.')).toBe(true);
+    }
+    for (const [p] of leaves(tokens.primitive)) expect(main.has(`--sc-${p.join('-')}`), `primitive ${p.join('.')}`).toBe(false);
+    expect(css).not.toMatch(/--sc-primitive/);
+    for (const d of [...main.keys()].filter((k) => k.startsWith('--sc-duration-'))) expect(reduced.get(d), d).toBe('0ms');
   });
 });

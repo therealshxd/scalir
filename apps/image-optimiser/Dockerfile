@@ -8,6 +8,7 @@ COPY . .
 RUN npm run build:app
 
 FROM nginx:alpine AS final
+COPY nginx.app.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist-app /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
