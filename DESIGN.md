@@ -197,7 +197,7 @@ photos they drop read best on a dark neutral surround.
 
 ### Secondary
 
-- **Saved Green**: `state.done` (#38c172) fills finished bars and the "0 bytes uploaded" dot;
+- **Saved Green**: `state.done` (#38c172) fills finished bars and the privacy line's dot;
   `text.ok` (#4ade80) sets saved figures and percentages; `surface.ok` (#12301f) is the saved badge
   ground.
 
@@ -412,7 +412,7 @@ generous between them (24 to 32), more above a heading than below it.
 placed in, not the viewport. Max width 1080 px, centred by the page.
 
 - **Wide (860 px and up):** bands padded `space.lg` 24 px. Pills in one row. Footer band: Save as
-  and Fine-tune left, "0 bytes uploaded" and Open full app right. Ledger as five columns: thumbnail
+  and Fine-tune left, Open full app right, and the converted tally between them (see "Converted tally"). Ledger as five columns: thumbnail
   and name, Before, After, Saved, actions.
 - **Medium (560 to 859 px):** pills wrap if they must; the footer band wraps its right group below.
   Ledger columns File, Before, After; the saving moves under the After figure ("77% smaller", small,
@@ -543,6 +543,28 @@ Above the ledger, left: the status line (small, muted: "4 images done, 74% small
 its new value over `duration.count` with `easing.out` each time a file lands; it is an `aria-live`
 polite region announcing the final total only.
 
+### Converted tally
+
+Where the "0 bytes uploaded" status used to be. One sentence in `text.muted`, small: "You've converted
+**3.7 MB** of images for free using Scalir!", the amount in `text.primary`, tabular. It is the total
+original size of the images this browser has converted, kept in `localStorage` under its own key
+(`scalir:converted:v1`), on the device only: it is in no analytics event and not in the hand-over.
+Each file in a queue counts once, when its batch ends and it came out OK; a re-run with another
+purpose or format, a per-image quality and a failure add nothing. Units: MB (0.1 to 1023), then GB.
+At zero nothing shows, and the room is already there, so nothing jumps when it first appears.
+It is plain text, not a live region: a screen reader is not told mid-batch.
+
+- **Embed:** in the footer band. Wide (860 px and up): between the controls and Open full app,
+  right-aligned. Medium and narrow: a row of its own under the controls, one line high (two on a
+  phone; two or four more with the sign-up sentence), reserved from the start.
+- **Full app:** the last block of the settings column (and under the page on a phone, above the fixed
+  bar's padding). The top bar keeps its totals ("3 images, 2.78 MB to 1.56 MB") and nothing else.
+- **Sign-up sentence:** "Want more stats? Sign up for an account and store your settings across
+  devices!", with "Sign up for an account" as a link. Accounts are planned for v1.4, so it is built and
+  switched off: the address is the build-time setting `VITE_SIGNUP_URL`. Empty (the default) means the
+  sentence is not in the bundle at all; the desktop app never shows it whatever the build says; the
+  self-host image is built without it. The link opens in a new tab; it sends no event.
+
 ### Fine-tune sentences with inline inputs
 
 Opened by the Fine-tune disclosure (quiet link button, `aria-expanded`, "Fine-tune" / "Hide
@@ -560,7 +582,7 @@ last valid value stays in use.
 "Back to scalir.org", then "by Shad Digital" (small, muted, a quiet link to https://shad.digital in
 a new tab; the family line, the only place the Shad Digital name appears in the tool, and never in the
 embed), then, from 1600 px, "app.scalir.org" in small muted. There is no tool switch: a disabled "PDFs Soon" control took prime space for something
-nobody can use, and the PDF tool lives on the site's roadmap. Centre: totals, "4 images, 3.24 MB to 0.85 MB, 0 bytes uploaded", figures tabular.
+nobody can use, and the PDF tool lives on the site's roadmap. Centre: totals, "4 images, 3.24 MB to 0.85 MB", figures tabular (no "0 bytes uploaded": the privacy promise is the drop zone's line, and the tally has its own place).
 Right, in this order: **Donate** (a quiet button with a heart in `text.link`, muted text, opens PayPal in a
 new tab, `rel="noreferrer"`; no longer a bordered button, so it does not weigh as much as the
 export actions), **Save all to folder** (secondary, folder icon, only where the browser can write

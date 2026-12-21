@@ -21,6 +21,8 @@
   import Results from './ui/Results.svelte';
   import FineTune from './ui/FineTune.svelte';
   import Icon from './ui/Icon.svelte';
+  import ConvertedTracker from './ui/ConvertedTracker.svelte';
+  import { SIGNUP_URL } from './converted.svelte';
   import Compare from './ui/Compare.svelte';
   import { ensureToolStyles } from './ui/styles';
 
@@ -297,8 +299,8 @@
           onclick={() => (fineOpen = !fineOpen)}
         >{fineOpen ? 'Hide fine-tune' : 'Fine-tune'}<Icon name="chevron" class="sc-chevron" /></button>
       </div>
+      <div class="sc-tracker-slot" class:sc-tracker-slot--signup={!!SIGNUP_URL}><ConvertedTracker /></div>
       <div class="sc-footer-group">
-        <span class="sc-private"><span class="sc-dot" aria-hidden="true"></span>0 bytes uploaded</span>
         {#if showFullApp}
           <a class="sc-quiet" href={fullHref} aria-disabled={handingOver || undefined} onclick={openFullApp}>Open full app<Icon name="out" /></a>
         {/if}
@@ -364,18 +366,12 @@
     padding-block: var(--sc-space-md);
   }
   .sc-footer-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-sm) var(--sc-space-md); min-width: 0; }
-  .sc-private {
-    display: inline-flex; align-items: center; gap: var(--sc-space-xs);
-    color: var(--sc-text-muted);
-    font-size: var(--sc-font-size-small);
-    letter-spacing: var(--sc-font-tracking-small);
-    font-variant-numeric: tabular-nums;
-  }
-  .sc-dot {
-    width: var(--sc-space-xs); height: var(--sc-space-xs);
-    border-radius: var(--sc-radius-pill);
-    background: var(--sc-state-done);
-  }
+  /* The converted tally: right-aligned beside Open full app on a wide panel, under the controls on a
+     narrow one. Its room is kept whether or not there is a tally yet, so the panel never jumps when
+     the first batch finishes: a line or two on a wide panel (inside the footer's own height), two
+     on a narrow one (four where the build has the sign-up sentence). */
+  .sc-tracker-slot { margin-inline-start: auto; max-width: calc(var(--sc-space-3xl) * 8); text-align: end; }
+  .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 3 + var(--sc-space-2xs)); }
   /* Open full app while its handover waits for the new tab: further clicks do nothing. */
   .sc-footer a[aria-disabled='true'] { cursor: progress; }
   .sc-fine-toggle :global(.sc-chevron) {
@@ -391,9 +387,18 @@
     .sc-fine-band { opacity: 0; translate: 0 calc(-1 * var(--sc-space-2xs)); }
   }
 
+  /* Medium and narrow: the tally takes a row of its own under the controls, one line high (two where
+     the build has the sign-up sentence) so it never changes the panel's height when it appears. */
+  @container sc-tool (max-width: 859px) {
+    .sc-tracker-slot { flex: 1 0 100%; order: 3; margin-inline-start: 0; max-width: none; text-align: start; min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact)); }
+    .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 2 + var(--sc-space-2xs)); }
+  }
+
   @container sc-tool (max-width: 559px) {
     .sc-band { padding: var(--sc-space-md); }
     .sc-footer { padding-block: var(--sc-space-md); flex-direction: column; align-items: stretch; }
     .sc-footer-group:first-child { flex-direction: column; align-items: flex-start; }
+    .sc-tracker-slot { max-width: none; text-align: start; min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 2); }
+    .sc-tracker-slot--signup { min-block-size: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact) * 4 + var(--sc-space-2xs)); }
   }
 </style>

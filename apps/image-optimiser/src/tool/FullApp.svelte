@@ -20,6 +20,7 @@
   import SettingsPane from './full/SettingsPane.svelte';
   import MobileBar from './full/MobileBar.svelte';
   import GoalPicker from './ui/GoalPicker.svelte';
+  import ConvertedTracker from './ui/ConvertedTracker.svelte';
 
   interface Props {
     session: Session;
@@ -273,6 +274,7 @@
   </main>
 
   {#if stacked}
+    <div class="sc-foot"><ConvertedTracker /></div>
     <MobileBar
       hasFiles={!empty}
       canDownload={!session.processing && ready > 0}
@@ -339,6 +341,7 @@
   .sc-app :global(.sc-pane--queue .sc-pane-body) { padding: var(--sc-space-sm); }
 
   .sc-file-input { display: none; }
+  .sc-foot { padding: var(--sc-space-md); }
 
   /* The purpose band: question, pills and the recipe in one row where there is room. */
   .sc-purpose {

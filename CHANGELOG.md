@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A converted tally**: "You've converted 3.7 MB of images for free using Scalir!" replaces the
+  "0 bytes uploaded" line, in the embed and the full app. The total is kept on the device, counts each
+  file once, and is never sent anywhere. Nothing shows until something has been converted. A sign-up
+  sentence is built but off until accounts exist (build setting `VITE_SIGNUP_URL`; never in the desktop
+  app).
+
 ### Changed
+- **The "0 bytes uploaded" line is gone.** The privacy promise stays in the drop zone.
 - **A new look, shared with Shad Digital**: violet on near-black, Manrope headings and Inter text,
   both self-hosted. Scalir keeps its name and mark.
 - **"What are these images for?" comes first** in the full app, on every screen size. On a phone the

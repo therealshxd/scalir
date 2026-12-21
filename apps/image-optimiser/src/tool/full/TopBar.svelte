@@ -38,14 +38,13 @@
 
   <p class="sc-totals sc-small">
     {#if totals.count === 0}
-      No images yet, <span class="sc-fig sc-totals-fig">0 bytes</span> uploaded
+      No images yet
     {:else if processing}
       Working: <span class="sc-fig sc-totals-fig">{totals.done} of {totals.count}</span> done, on your device
     {:else}
       {images},
       <span class="sc-fig sc-totals-fig">{fmtTotal(totals.before)}</span> to
-      <span class="sc-fig sc-totals-fig" class:sc-ok={totals.pct >= 0} class:sc-totals-warn={totals.pct < 0}>{fmtTotal(totals.after)}</span>,
-      <span class="sc-fig sc-totals-fig">0 bytes</span> uploaded
+      <span class="sc-fig sc-totals-fig" class:sc-ok={totals.pct >= 0} class:sc-totals-warn={totals.pct < 0}>{fmtTotal(totals.after)}</span>
     {/if}
   </p>
 
