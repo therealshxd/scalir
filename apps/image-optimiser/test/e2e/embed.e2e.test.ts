@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 import { serve, type Served } from './serve';
 
 const root = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
@@ -57,6 +58,57 @@ describe('embed bundle', () => {
     await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
     const zip = page.getByRole('button', { name: 'Download all (ZIP)' });
     await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
+  });
+
+  test('thumbnails fill their frame (cover, centred) and the headline total matches the total row', async () => {
+    const page = await open();
+    await page.setInputFiles('.scalir-tool input[type="file"]', [
+      JPG,
+      fileURLToPath(new URL('../../samples/portrait.heic', import.meta.url)),
+    ]);
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 40_000 }).toBe(2);
+    // The picture is exactly as big as its frame, so object-fit: cover crops the middle of the image
+    // (a tall portrait keeps its face), never a centred, overflowing img.
+    for (const thumb of await page.locator('.sc-thumb--filled').all()) {
+      const box = await thumb.boundingBox();
+      const img = await thumb.locator('img').boundingBox();
+      expect(Math.round(img!.height)).toBe(Math.round(box!.height));
+      expect(Math.round(img!.width)).toBe(Math.round(box!.width));
+    }
+    // One figure, one rounding: the counting headline lands on the total row's number.
+    await page.waitForTimeout(1200);
+    const head = (await page.locator('.sc-total-after').innerText()).trim();
+    const row = (await page.locator('.sc-lrow-total .sc-fig').nth(1).innerText()).trim();
+    expect(head).toBe(row);
+  });
+
+  test('the headline total lands on the rows\' figure even when animation frames never run', async () => {
+    const context = await browser.newContext();
+    contexts.push(context);
+    // A hidden or throttled tab runs no animation frames: the count must still finish.
+    await context.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+    const page = await open('', context);
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 20_000 }).toBe(1);
+    const rowKb = parseFloat((await page.locator('.sc-lrow .sc-after .sc-fig').first().innerText()).replace(/[^\d.]/g, ''));
+    await expect.poll(async () => (await page.locator('.sc-total-after').innerText()).trim(), { timeout: 5_000 })
+      .toBe(`${(rowKb / 1024).toFixed(2)} MB`);
+  });
+
+  test('a long file name keeps its extension when it is cut short', async () => {
+    const page = await open();
+    await page.setInputFiles('.scalir-tool input[type="file"]', {
+      name: 'a-really-quite-long-holiday-photo-name-from-the-summer-trip-2026.jpg',
+      mimeType: 'image/jpeg',
+      buffer: await readFile(JPG),
+    });
+    await expect.poll(() => page.locator(DONE).count(), { timeout: 20_000 }).toBe(1);
+    const name = page.locator('.sc-name-out .sc-fname').first();
+    expect(await name.getAttribute('title')).toContain('summer-trip-2026');
+    const tail = await page.locator('.sc-name-out .sc-fname-tail').first().boundingBox();
+    const box = await name.boundingBox();
+    expect(tail!.x + tail!.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
+    expect(await page.locator('.sc-name-out .sc-fname-tail').first().innerText()).toMatch(/\.webp$/);
   });
 
   test('in the compare dialog the divider handle is the slider, and moves with the keyboard', async () => {
@@ -147,9 +199,9 @@ describe('embed bundle', () => {
       .toContain('scalir:settings:v1');
   });
 
-  test('Open full app without files links with goal and format', async () => {
+  test('Launch full app without files links with goal and format', async () => {
     const page = await open();
-    const link = page.getByRole('link', { name: 'Open full app' });
+    const link = page.getByRole('link', { name: 'Launch full app' });
     expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
 
     // A plain click opens that URL in a new tab (the handover with files comes later).
@@ -166,7 +218,7 @@ describe('embed bundle', () => {
     expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=email&format=jpeg`);
 
     const hidden = await open('?fullapp=0');
-    expect(await hidden.getByRole('link', { name: 'Open full app' }).count()).toBe(0);
+    expect(await hidden.getByRole('link', { name: 'Launch full app' }).count()).toBe(0);
   });
 
   // Payload sends null for an empty optional field: every option then takes its default.
@@ -176,18 +228,20 @@ describe('embed bundle', () => {
     expect(
       await page.locator('.scalir-tool button.sc-pill', { hasText: 'Website' }).getAttribute('aria-pressed'),
     ).toBe('true');
-    const link = page.getByRole('link', { name: 'Open full app' });
+    const link = page.getByRole('link', { name: 'Launch full app' });
     expect(await link.getAttribute('href')).toBe(`${FULL_APP}?goal=web&format=webp`);
     await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
     await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
-    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')))).toEqual([]);
+    // No settings or presets are written (persist is off). The converted tally is the one thing kept,
+    // under its own key (see tracker.e2e.test.ts).
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('scalir:')))).toEqual(['scalir:converted:v1']);
   });
 
   // A CMS can hand over a string or a number where a boolean belongs: only true and false count.
   test('persist and showFullApp take only real booleans', async () => {
     const page = await open('?badbools=1');
     // showFullApp: 0 is not false, so the link shows (the default).
-    expect(await page.getByRole('link', { name: 'Open full app' }).count()).toBe(1);
+    expect(await page.getByRole('link', { name: 'Launch full app' }).count()).toBe(1);
     // persist: 'true' is not true, so nothing is saved (the default).
     await page.locator('.scalir-tool button.sc-pill', { hasText: 'Email' }).click();
     await page.getByRole('button', { name: 'PNG', exact: true }).click();
@@ -198,13 +252,13 @@ describe('embed bundle', () => {
   test('a fullAppUrl that is not an absolute http(s) URL falls back to the default', async () => {
     for (const bad of ['/apps/full/', 'app.scalir.org', 'javascript:alert(1)', 'ftp://127.0.0.1:4402/']) {
       const page = await open(`?fullappurl=${encodeURIComponent(bad)}`);
-      const link = page.getByRole('link', { name: 'Open full app' });
+      const link = page.getByRole('link', { name: 'Launch full app' });
       expect(await link.getAttribute('href'), bad).toBe(`${FULL_APP}?goal=web&format=webp`);
       await page.close();
     }
     // A good one is used as given.
     const page = await open(`?fullappurl=${encodeURIComponent('https://app.example.test/tool/')}`);
-    expect(await page.getByRole('link', { name: 'Open full app' }).getAttribute('href')).toBe(
+    expect(await page.getByRole('link', { name: 'Launch full app' }).getAttribute('href')).toBe(
       'https://app.example.test/tool/?goal=web&format=webp',
     );
   });

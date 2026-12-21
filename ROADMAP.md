@@ -2,15 +2,12 @@
 
 Where Scalir is headed. Scalir is, and will always be, a **free, private,
 100% in-browser** image tool — every feature below runs locally on your device, with
-no uploads, no accounts, and no server doing the work.
+no uploads, no account needed, and no server doing the work.
 
 This is a living document: order and scope can shift based on feedback. Got an idea or a
 format you need? [Open an issue](https://github.com/therealshxd/scalir/issues/new/choose).
 
-You can also read this on the site: **[scalir.org/#/roadmap](https://scalir.org/#/roadmap)**.
-
-Want to try things before they ship? Preview the latest **work-in-progress build** at
-**[scalir.shad.digital](https://scalir.shad.digital)**.
+You can also read this on the site: **[scalir.org/roadmap](https://scalir.org/roadmap)**.
 
 **Status key:** ✅ Shipped · 🔜 Next · 📋 Planned · 🔬 Exploring
 
@@ -57,10 +54,32 @@ Want to try things before they ship? Preview the latest **work-in-progress build
 
 ---
 
+## ✅ v1.4: A new look, made for batches *(shipped)*
+
+- **A new design**, shared with Shad Digital, in the tool, the full app and the website.
+- **Say what your images are for** (website, email, social, smallest or best quality) and they start shrinking as soon as you
+  add them.
+- **The full app at [app.scalir.org](https://app.scalir.org)**: your queue, a before and after, and the settings side by side.
+- **Made for big batches:** overall progress, sorting, and a filter for files that need attention.
+- **No surprises on size.** A photo that was already well compressed now comes back smaller whenever a good smaller version exists.
+
+Smaller improvements follow as 1.4.1, 1.4.2 and so on.
+
+---
+
+## 🔜 v1.5: PDF compression and optional accounts
+
+- **PDF compression.** Shrink PDFs in your browser, the same private way as images. Nothing is uploaded.
+- **Optional accounts.** On the hosted app, sign in to keep your presets and settings on every device.
+  We'll store your settings, never your images or PDFs. The desktop and self-hosted versions have no
+  accounts and collect nothing.
+- **No account needed.** Everything Scalir does today stays free and works without signing in.
+- **Beta first.** Both will be ready to try as a beta before the full release.
+
+---
+
 ## 🔬 Exploring / later
 
-- **PDF compression** — a separate, fully client-side PDF compressor for shrinking
-  image-heavy PDFs.
 - **More formats** — JPEG XL, and SVG optimisation (minifying vector markup).
 
 ---

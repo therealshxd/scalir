@@ -7,6 +7,7 @@ import { createSession } from './tool/session.svelte';
 import { readStart, HANDOVER_ORIGINS } from './tool/start';
 import { receiveFromOpener } from './tool/handover';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
+import { converted } from './tool/converted.svelte';
 
 // Host-gated like the old site: only the hosts listed in analytics.ts load Umami. The click
 // delegate sends the events of `data-track` buttons (Download all, Save all to folder, the goals).
@@ -19,10 +20,11 @@ const session = createSession({
   persist: true,
   start: { goal: start.goal, format: start.format },
   track,
+  onConverted: converted().add,
 });
 
 /**
- * The with-files handover from a landing page ("Open full app" with files opens
+ * The with-files handover from a landing page ("Launch full app" with files opens
  * `?handover=1&from=<origin>`). Only an origin in HANDOVER_ORIGINS is answered: the app tells
  * that origin it is ready (via window.opener), then takes one handover message whose origin is
  * `from` and whose source is the opener (handover.ts), and imports its files, settings and presets.

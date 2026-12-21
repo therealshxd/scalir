@@ -7,7 +7,7 @@ One engine, three front ends:
 
 | Front end | Where it runs | Built by | Output |
 |---|---|---|---|
-| **Embed** | The tool section at the top of every scalir.org landing page (Payload site, Plan 2) | `npm run build:embed` | `dist-embed/` |
+| **Embed** | The tool section at the top of every scalir.org landing page (the website, in its own repository) | `npm run build:embed` | `dist-embed/` |
 | **Full app** | app.scalir.org, the desktop app (Tauri) and the self-host Docker image | `npm run build:app` | `dist-app/` |
 | Old landing site | Today's scalir.org, kept unchanged until Plan 3 replaces it | `npm run build` / `build:seo` | `dist/` |
 
@@ -26,7 +26,7 @@ src/tool/              the new tool (embed and full app)
                        compare frame, icons), plus tokens.css (generated) and tool.css
   full/                full-app panes (TopBar, QueuePane, ComparePane, CompareView, SettingsPane …)
   start.ts             start settings from the URL or the page, FULL_APP_URL, HANDOVER_ORIGINS
-  fullapp.ts           "Open full app" from the embed (plain link, or the handover with files)
+  fullapp.ts           "Launch full app" from the embed (plain link, or the handover with files)
   handover.ts          the tab-to-tab handover protocol (postMessage, origin checks)
   presets.ts           preset validation (storage is shared with older builds)
   files.ts drop.svelte.ts notice.svelte.ts samples.ts   files in and out, page-wide drop, notices, samples
@@ -82,6 +82,15 @@ builds keep the defaults below.
 - **Clear the queue** in the full app asks first, in a small dialog (Cancel is the default).
 - Settings and presets are saved in `localStorage` (`scalir:settings:v1`, `scalir:presets:v1`) on
   the home page and in the full app; a landing page embed (`persist: false`) never writes them.
+- **The converted tally** ("You've converted 3.7 MB of images for free using Scalir!", where the
+  old "0 bytes uploaded" line was) is the one thing every embed and the full app keep on the device,
+  under `scalir:converted:v1`: the total original size of images converted here, each file counted
+  once when its batch ends. It is in no analytics event and not in the hand-over, and nothing shows
+  until something has been converted. The embed on scalir.org and the app on app.scalir.org are
+  different origins, so each keeps its own total.
+- **The sign-up sentence** beside it ("Want more stats? Sign up for an account…") is built but off:
+  it only exists in a build given `VITE_SIGNUP_URL`, and the desktop app never shows it. Builds
+  without it (the default, the self-host image) do not contain the sentence at all.
 
 ## The embed's mount contract
 
@@ -96,7 +105,7 @@ const handle = mount(document.getElementById('tool'), {
   format: 'jpeg',         // 'auto' | 'jpeg' | 'png' | 'webp' | 'avif'; default: the goal's format
   settings: { maxDim: 100000, maxMB: 10, qualityFloor: 50 }, // page presets, each optional; maxDim 100000 means full size; null or invalid values are ignored; any that differs from the goal's clears the goal
   persist: false,         // true only on the home page: load and save settings and presets; default false
-  showFullApp: true,      // show "Open full app"; default true
+  showFullApp: true,      // show "Launch full app"; default true
   anchor: 'tool',         // the root element's id, for in-page links; default 'tool'
   initialFiles: [],       // File[] dropped on the shell before the bundle loaded; they run at once
   track: (event, data) => {}, // analytics callback; default none; if it throws, the tool carries on
@@ -158,12 +167,16 @@ so `connect-src` never needs another origin.
   works offline. The same `dist-app` is the desktop app and the self-host image.
 - It starts from the URL: `?goal=email&format=jpeg`.
 - Analytics is host-gated (`src/lib/analytics.ts`): Umami loads only on the hosts listed there,
-  never on localhost, the desktop app or a self-hosted copy. app.scalir.org needs its own Umami
-  site id there (Plan 3); until then the full app sends nothing.
+  never on localhost, the desktop app or a self-hosted copy. app.scalir.org has its own Umami
+  site id there (`aea08042-861f-498a-96ae-ac405e652672`), and its events carry no query string or
+  hash (`data-exclude-search`, `data-exclude-hash`), so file names and handover parameters never
+  reach analytics.
+- The app build ships its own `robots.txt` (crawling allowed, no Sitemap line, because the app is
+  `noindex`) and none of the old landing site's `sitemap.xml`, `llms.txt` or `img/` (`vite.config.app.ts`).
 
-## The handover ("Open full app" with files)
+## The handover ("Launch full app" with files)
 
-With no files, "Open full app" is a plain link with `?goal=…&format=…`. With files:
+With no files, "Launch full app" is a plain link with `?goal=…&format=…`. With files:
 
 1. The embed opens `FULL_APP_URL?goal=…&format=…&handover=1&from=<the page's origin>` in a new tab
    (not `noopener`: the app needs `window.opener`).
@@ -182,7 +195,8 @@ Build-time settings (Vite env, set when building):
 
 | Variable | Used by | Default |
 |---|---|---|
-| `VITE_FULL_APP_URL` | the embed: where "Open full app" goes | `https://app.scalir.org/` |
+| `VITE_FULL_APP_URL` | the embed: where "Launch full app" goes | `https://app.scalir.org/` |
+| `VITE_SIGNUP_URL` | the sign-up link in the converted tally's second sentence; empty (default) leaves the sentence out of the bundle | empty |
 | `VITE_HANDOVER_ORIGINS` | the full app: comma-separated origins allowed to hand files over | `https://scalir.org,https://staging.scalir.org` |
 | `EMBED_BASE` | `build:embed`: the bundle's base path | `/apps/image-optimiser/` |
 

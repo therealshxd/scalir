@@ -18,6 +18,9 @@
   import QueuePane from './full/QueuePane.svelte';
   import ComparePane from './full/ComparePane.svelte';
   import SettingsPane from './full/SettingsPane.svelte';
+  import MobileBar from './full/MobileBar.svelte';
+  import GoalPicker from './ui/GoalPicker.svelte';
+  import ConvertedTracker from './ui/ConvertedTracker.svelte';
 
   interface Props {
     session: Session;
@@ -124,15 +127,29 @@
   function clearQueue() {
     session.reset();
     selected = 0;
+    picked = false;
     say(null);
   }
 
   // ---- Queue and compare ----
   // compare-opened counts a visitor choosing another image (a click, Enter or Space), not each
   // step of Up and Down through the list.
+  // A visitor who has not chosen a file lands on one that worked: when a run ends with the shown
+  // file failed (broken files sort first in a folder), the first good one is shown instead.
+  let picked = false;
+  $effect(() => {
+    if (picked || !results.length) return;
+    const cur = untrack(() => selected);
+    if (results[cur] && results[cur]!.status !== 'ok') {
+      const ok = results.findIndex((r) => r && r.status === 'ok' && r.outBytes);
+      if (ok >= 0) untrack(() => { selected = ok; });
+    }
+  });
+
   function select(i: number, how: { click: boolean; pointer: boolean }) {
     if (i === selected) return;
     selected = i;
+    picked = true;
     if (how.click) track('compare-opened');
     // Stacked panes: a tap on a row brings its before and after into view.
     const pane = document.querySelector<HTMLElement>('.sc-app .sc-pane--compare');
@@ -171,21 +188,43 @@
   );
 
   let empty = $derived(queue.length === 0);
+
+  // ---- Phone: settings in a sheet ----
+  // Under 720 px the settings are not a column but a sheet that rises from the foot of the screen,
+  // opened from the fixed action bar; the purpose pills stay on the page, since the purpose is the
+  // one decision most visitors make.
+  let stacked = $state(false);
+  $effect(() => {
+    const mq = matchMedia('(max-width: 719px)');
+    stacked = mq.matches;
+    const on = () => (stacked = mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  });
+  let sheet: HTMLDialogElement | undefined = $state();
+  const openSheet = () => sheet?.showModal();
+  // A press on the backdrop (the dialog element itself, outside its box) closes it.
+  const onSheetClick = (e: MouseEvent) => { if (e.target === sheet) sheet?.close(); };
 </script>
 
 <div class="scalir-tool sc-app" class:sc-app--empty={empty}>
   {@render banner?.()}
-  <h1 class="sc-vh">Scalir image optimiser</h1>
 
   <TopBar
     {assetBase}
     {host}
     {totals}
+    processing={session.processing}
     canDownload={!session.processing && ready > 0}
     canSaveFolder={canPickFolder}
     onSaveFolder={saveFolder}
     onDownloadAll={downloadAll}
   />
+
+  <!-- The one decision that matters comes first, above the work, whatever the screen. -->
+  <section class="sc-purpose" aria-label="Purpose">
+    <GoalPicker opts={session.opts} onPick={(id) => session.setGoal(id)} />
+  </section>
 
   <main class="sc-panes">
     <QueuePane
@@ -229,8 +268,26 @@
       {/snippet}
     </ComparePane>
 
-    <SettingsPane {session} {example} count={queue.length} {track} />
+    {#if !stacked}
+      <SettingsPane {session} {example} count={queue.length} {track} />
+    {/if}
   </main>
+
+  {#if stacked}
+    <div class="sc-foot"><ConvertedTracker /></div>
+    <MobileBar
+      hasFiles={!empty}
+      canDownload={!session.processing && ready > 0}
+      canSaveFolder={canPickFolder}
+      onSettings={openSheet}
+      onSaveFolder={saveFolder}
+      onDownloadAll={downloadAll}
+    />
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+    <dialog class="sc-sheet" bind:this={sheet} aria-label="Settings" onclick={onSheetClick}>
+      <SettingsPane {session} {example} count={queue.length} {track} onClose={() => sheet?.close()} />
+    </dialog>
+  {/if}
 
   <input
     bind:this={fileInput}
@@ -254,7 +311,7 @@
     background: var(--sc-surface-ground);
   }
   .sc-panes {
-    display: grid; grid-template-columns: calc(var(--sc-space-3xl) * 5) minmax(0, 1fr) calc(var(--sc-space-3xl) * 5 + var(--sc-space-xl) + var(--sc-space-xs));
+    display: grid; grid-template-columns: calc(var(--sc-space-3xl) * 5) minmax(0, 1fr) calc(var(--sc-space-3xl) * 5 + var(--sc-space-xl) + var(--sc-space-xs) + var(--sc-space-lg));
     flex: 1 1 auto; min-height: 0;
   }
   .sc-panes > :global(.sc-pane) { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -284,6 +341,21 @@
   .sc-app :global(.sc-pane--queue .sc-pane-body) { padding: var(--sc-space-sm); }
 
   .sc-file-input { display: none; }
+  .sc-foot { padding: var(--sc-space-md); }
+
+  /* The purpose band: question, pills and the recipe in one row where there is room. */
+  .sc-purpose {
+    padding: var(--sc-space-sm) var(--sc-space-lg);
+    background: var(--sc-surface-sunken);
+    border-block-end: var(--sc-size-hairline) solid var(--sc-pane-border);
+  }
+  .sc-purpose :global(.sc-goals) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-xs) var(--sc-space-lg); }
+  .sc-purpose :global(.sc-goals .sc-question) { margin: 0; font-size: var(--sc-font-size-body); font-weight: var(--sc-font-weight-bold); }
+  .sc-purpose :global(.sc-goals .sc-recipe) { margin: 0; }
+
+  /* Nothing added yet: the drop zone is the page, so the queue column is not there to be empty. */
+  .sc-app--empty :global(.sc-pane--queue) { display: none; }
+  .sc-app--empty .sc-panes { grid-template-columns: minmax(0, 1fr) calc(var(--sc-space-3xl) * 5 + var(--sc-space-xl) + var(--sc-space-xs) + var(--sc-space-lg)); }
 
   .sc-notice-slot:empty { display: none; }
   .sc-notice {
@@ -301,6 +373,7 @@
   /* Two columns: queue and compare side by side, the settings below both; the page scrolls. */
   @media (max-width: 1119px) {
     .sc-app { height: auto; min-height: 100dvh; }
+    .sc-app--empty .sc-panes { grid-template-columns: minmax(0, 1fr); }
     .sc-panes { grid-template-columns: calc(var(--sc-space-3xl) * 4 + var(--sc-space-lg)) minmax(0, 1fr); align-items: start; }
     .sc-panes > :global(.sc-pane) { overflow: visible; }
     .sc-app :global(.sc-pane--queue) { align-self: stretch; }
@@ -312,10 +385,28 @@
   }
   /* Stacked: queue, compare, settings; with nothing added yet the drop zone comes first. */
   @media (max-width: 719px) {
+    .sc-purpose { padding-inline: var(--sc-space-md); }
+    /* With files on screen the recipe's numbers are in the settings sheet; the pills stay. */
+    .sc-purpose :global(.sc-recipe) { display: none; }
+    .sc-app { padding-block-end: calc(var(--sc-size-control-lg) + var(--sc-space-xl)); }
+    :global(html) { scroll-padding-block-end: calc(var(--sc-size-control-lg) + var(--sc-space-xl)); }
     .sc-panes { grid-template-columns: minmax(0, 1fr); }
-    .sc-app :global(.sc-pane--queue) { border-inline-end: 0; }
-    .sc-app :global(.sc-pane--compare) { border-block-start: var(--sc-size-hairline) solid var(--sc-pane-border); }
-    .sc-app--empty :global(.sc-pane--compare) { order: -1; border-block-start: 0; }
-    .sc-app--empty :global(.sc-pane--queue) { border-block-start: var(--sc-size-hairline) solid var(--sc-pane-border); }
+    /* The photo comes before the list: it is the result, and a tap on a row brings it back into view.
+       The list shows about four rows (the half row says "scroll") and the rest scrolls inside it. */
+    .sc-app :global(.sc-pane--queue .sc-qlist) { max-height: calc(var(--sc-space-3xl) * 4 + var(--sc-space-lg)); overflow-y: auto; overscroll-behavior: contain; }
+    .sc-app :global(.sc-pane--queue) { border-inline-end: 0; border-block-start: var(--sc-size-hairline) solid var(--sc-pane-border); }
+    .sc-app :global(.sc-pane--compare) { order: -1; border-block-start: 0; }
   }
+
+  /* The settings sheet (phone): rises from the foot, as tall as it needs up to most of the screen. */
+  .sc-sheet {
+    position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; max-height: 88dvh;
+    padding: 0; border: 0; border-block-start: var(--sc-size-hairline) solid var(--sc-pane-border);
+    border-radius: var(--sc-radius-xl) var(--sc-radius-xl) 0 0;
+    background: var(--sc-pane-bg); color: var(--sc-text-primary); overflow-y: auto;
+  }
+  .sc-sheet::backdrop { background: color-mix(in srgb, var(--sc-surface-ground) 85%, transparent); }
+  .sc-sheet :global(.sc-pane--settings) { border: 0; }
+  /* Done stays in reach however far the groups are opened. */
+  .sc-sheet :global(.sc-pane-head) { position: sticky; inset-block-start: 0; z-index: 1; background: var(--sc-pane-bg); }
 </style>

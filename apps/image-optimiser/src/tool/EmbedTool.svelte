@@ -21,6 +21,8 @@
   import Results from './ui/Results.svelte';
   import FineTune from './ui/FineTune.svelte';
   import Icon from './ui/Icon.svelte';
+  import ConvertedTracker from './ui/ConvertedTracker.svelte';
+  import { SIGNUP_URL } from './converted.svelte';
   import Compare from './ui/Compare.svelte';
   import { ensureToolStyles } from './ui/styles';
 
@@ -219,7 +221,7 @@
       say({
         text: 'Your files stay here. Add them again in the full app.',
         kind: 'warn',
-        link: { href: fullHref, text: 'Open full app without files' },
+        link: { href: fullHref, text: 'Launch full app without files' },
       });
     }
   }
@@ -297,10 +299,10 @@
           onclick={() => (fineOpen = !fineOpen)}
         >{fineOpen ? 'Hide fine-tune' : 'Fine-tune'}<Icon name="chevron" class="sc-chevron" /></button>
       </div>
+      <div class="sc-tracker-slot" class:sc-tracker-slot--signup={!!SIGNUP_URL}><ConvertedTracker /></div>
       <div class="sc-footer-group">
-        <span class="sc-private"><span class="sc-dot" aria-hidden="true"></span>0 bytes uploaded</span>
         {#if showFullApp}
-          <a class="sc-quiet" href={fullHref} aria-disabled={handingOver || undefined} onclick={openFullApp}>Open full app<Icon name="out" /></a>
+          <a class="sc-btn sc-btn--secondary sc-launch" href={fullHref} aria-disabled={handingOver || undefined} onclick={openFullApp}>Launch full app<Icon name="out" /></a>
         {/if}
       </div>
     </div>
@@ -364,19 +366,18 @@
     padding-block: var(--sc-space-md);
   }
   .sc-footer-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-sm) var(--sc-space-md); min-width: 0; }
-  .sc-private {
-    display: inline-flex; align-items: center; gap: var(--sc-space-xs);
-    color: var(--sc-text-muted);
-    font-size: var(--sc-font-size-small);
-    letter-spacing: var(--sc-font-tracking-small);
-    font-variant-numeric: tabular-nums;
+  /* The converted tally. On a wide panel it sits beside Launch full app and wraps its words into the
+     button's own height. Anywhere narrower, and wherever the build has the sign-up sentence, it takes a
+     row of its own under the controls. Its room is kept whether or not there is a tally yet, so the
+     panel never jumps when the first batch finishes. */
+  .sc-tracker-slot { flex: 1 0 100%; order: 3; min-width: 0; --line: calc(var(--sc-font-size-small) * var(--sc-font-leading-compact)); min-block-size: var(--line); }
+  .sc-tracker-slot--signup { min-block-size: calc(var(--line) * 2 + var(--sc-space-2xs)); }
+  @container sc-tool (min-width: 1000px) {
+    .sc-footer:not(:has(.sc-tracker-slot--signup)) { flex-wrap: nowrap; }
+    .sc-footer:not(:has(.sc-tracker-slot--signup)) .sc-footer-group { flex: none; }
+    .sc-tracker-slot:not(.sc-tracker-slot--signup) { flex: 1 1 0; order: 0; min-block-size: 0; text-align: end; }
   }
-  .sc-dot {
-    width: var(--sc-space-xs); height: var(--sc-space-xs);
-    border-radius: var(--sc-radius-pill);
-    background: var(--sc-state-done);
-  }
-  /* Open full app while its handover waits for the new tab: further clicks do nothing. */
+  /* Launch full app while its handover waits for the new tab: further clicks do nothing. */
   .sc-footer a[aria-disabled='true'] { cursor: progress; }
   .sc-fine-toggle :global(.sc-chevron) {
     transition: rotate var(--sc-duration-fast) var(--sc-easing-standard);
@@ -395,5 +396,8 @@
     .sc-band { padding: var(--sc-space-md); }
     .sc-footer { padding-block: var(--sc-space-md); flex-direction: column; align-items: stretch; }
     .sc-footer-group:first-child { flex-direction: column; align-items: flex-start; }
+    .sc-launch { width: 100%; }
+    .sc-tracker-slot { flex: none; min-block-size: calc(var(--line) * 2); }
+    .sc-tracker-slot--signup { min-block-size: calc(var(--line) * 4 + var(--sc-space-2xs)); }
   }
 </style>

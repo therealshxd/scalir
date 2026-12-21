@@ -157,7 +157,8 @@ describe('full app', () => {
       { tag: 'BUTTON', text: 'Download all (ZIP)', track: 'download-zip' },
     ]);
     const save = page.getByRole('button', { name: 'Save all to folder' });
-    expect(await save.isDisabled()).toBe(true);
+    // One primary action per state: with nothing added, the export actions are not shown at all.
+    expect(await save.count()).toBe(0);
     // It has left the queue pane, and comes on once there are finished files.
     await addFiles(page, [JPG]);
     expect(await page.locator('.sc-pane--queue').getByRole('button', { name: 'Save all to folder' }).count()).toBe(0);
@@ -166,8 +167,13 @@ describe('full app', () => {
 
   test('settings groups open and close with the keyboard', async () => {
     const page = await open();
-    // "What they are for" starts open; the rest start folded, each with its summary.
-    expect(await groupHead(page, 'What they are for').getAttribute('aria-expanded')).toBe('true');
+    // Size starts open (the purpose is above the work, in its own band); the rest start folded,
+    // each with its summary.
+    expect(await groupHead(page, 'Size').getAttribute('aria-expanded')).toBe('true');
+    expect(await page.locator('.sc-purpose').getByRole('button', { name: 'Website' }).getAttribute('aria-pressed')).toBe('true');
+    await page.locator('.sc-purpose').getByRole('button', { name: 'Email' }).click();
+    expect(await page.locator('.sc-purpose').getByRole('button', { name: 'Email' }).getAttribute('aria-pressed')).toBe('true');
+    await groupHead(page, 'Size').click(); // fold it, so the loop below opens each one in turn
     for (const title of ['Size', 'Format and quality', 'File names', 'My presets']) {
       const head = groupHead(page, title);
       expect(await head.getAttribute('aria-expanded')).toBe('false');
@@ -229,8 +235,8 @@ describe('full app', () => {
     const focusedIndex = () => page.evaluate(() => [...document.querySelectorAll('.sc-qitem')].indexOf(document.activeElement as Element));
     expect(await tabIndexes()).toEqual(['0', '-1', '-1']);
 
-    // Tab from Clear (the last control in the queue header) lands on the current row, and the
-    // next Tab leaves the list.
+    // Tab from Clear (the last control above a short list: Sort shows from eight files) lands on
+    // the current row, and the next Tab leaves the list.
     await page.getByRole('button', { name: 'Clear the queue' }).focus();
     await page.keyboard.press('Tab');
     expect(await focusedIndex()).toBe(0);
@@ -254,8 +260,8 @@ describe('full app', () => {
     const clear = page.locator('.sc-pane--queue .sc-pane-head').getByRole('button', { name: 'Clear the queue' });
     const dialog = page.getByRole('dialog', { name: 'Clear the queue?' });
     const items = page.locator('.sc-qitem');
-    // Nothing to clear yet.
-    expect(await clear.isDisabled()).toBe(true);
+    // Nothing to clear yet: with an empty queue the queue column is not shown at all.
+    expect(await clear.isVisible()).toBe(false);
 
     await addFiles(page, [JPG, PNG]);
     expect(await clear.isEnabled()).toBe(true);
@@ -278,15 +284,15 @@ describe('full app', () => {
     expect(await items.count()).toBe(2);
     expect(await clear.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // Confirming empties the queue, with no notice to undo; Clear is then off and focus is on Add files.
+    // Confirming empties the queue, with no notice to undo; the queue column is then gone and focus is on Choose files.
     await clear.click();
     await dialog.getByRole('button', { name: 'Clear the queue' }).click();
     await expect.poll(() => items.count()).toBe(0);
     expect(await dialog.isVisible()).toBe(false);
     expect(await page.locator('.sc-app .sc-notice').count()).toBe(0);
     expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0);
-    expect(await clear.isDisabled()).toBe(true);
-    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Add files');
+    expect(await clear.isVisible()).toBe(false);
+    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Choose files');
   });
 
   test('analytics: data-track buttons fire, and compare-opened only on a chosen image', async () => {
@@ -401,7 +407,8 @@ describe('full app', () => {
       await page.waitForTimeout(16);
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY + 100);
+    // The photo is now on the first screen and the page is short, so the page can only scroll part of the swipe.
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY + 40);
     expect(await handle.getAttribute('aria-valuenow')).toBe('50');
     // The frame and the handle still leave vertical swipes to the page.
     expect(await frame.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y');

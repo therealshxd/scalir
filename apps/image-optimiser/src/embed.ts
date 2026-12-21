@@ -8,6 +8,7 @@ import { createSession } from './tool/session.svelte';
 import { FULL_APP_URL } from './tool/start';
 import { openFullApp } from './tool/fullapp';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
+import { converted } from './tool/converted.svelte';
 import type { GoalId } from './core/goals';
 import type { OutputFormat } from './core/types';
 
@@ -97,6 +98,7 @@ export function mount(el: HTMLElement, options: MountOptions = {}): MountHandle 
       settings: o.settings && typeof o.settings === 'object' ? o.settings : undefined,
     },
     track,
+    onConverted: converted().add,
   });
 
   el.replaceChildren();

@@ -70,7 +70,10 @@
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    // animation frames stop in a hidden or throttled tab; the figures must still land on the
+    // numbers the rows show, so a timer settles them at the end of the count whatever the frames did.
+    const settle = setTimeout(() => { shownBefore = toBefore; shownAfter = toAfter; }, ms + 60);
+    return () => { cancelAnimationFrame(raf); clearTimeout(settle); };
   });
 </script>
 
@@ -78,11 +81,13 @@
   <div class="sc-results-head" bind:this={head}>
     <div class="sc-summary">
       <p class="sc-status">{status}</p>
-      <p class="sc-total">
-        <span class="sc-total-before">{fmtTotal(shownBefore)}</span>
-        <span class="sc-to">to</span>
-        <span class="sc-total-after" class:sc-total-after--warn={totals.pct < 0}>{fmtTotal(shownAfter)}</span>
-      </p>
+      {#if processing || outputs > 0}
+        <p class="sc-total">
+          <span class="sc-total-before">{fmtTotal(shownBefore)}</span>
+          <span class="sc-to">to</span>
+          <span class="sc-total-after" class:sc-total-after--warn={totals.pct < 0}>{fmtTotal(shownAfter)}</span>
+        </p>
+      {/if}
       <p class="sc-vh" role="status">{announce}</p>
     </div>
     <div class="sc-head-actions">
@@ -121,7 +126,7 @@
     {/each}
     {#if totals.count > 1}
       <div class="sc-lrow-total" role="row">
-        <span role="cell">Total, {totals.count} images</span>
+        <span role="cell">{processing ? `So far, ${totals.done} of ${totals.count} images` : `Total, ${totals.count} images`}</span>
         <span role="cell" class="sc-num sc-fig sc-before">{fmtTotal(totals.before)}</span>
         <span role="cell" class="sc-num sc-after" class:sc-after--warn={totals.pct < 0}>
           <span class="sc-fig">{fmtTotal(totals.after)}</span>
@@ -231,9 +236,10 @@
   }
 
   @container sc-tool (max-width: 559px) {
-    .sc-head-actions { width: 100%; }
-    .sc-head-actions :global(.sc-btn--primary) { flex: 1 1 100%; }
-    .sc-head-actions :global(.sc-btn--secondary) { flex: 1 1 auto; }
+    /* The one thing most visitors want first and full width, the two helpers sharing a line. */
+    .sc-head-actions { width: 100%; gap: var(--sc-space-xs); }
+    .sc-head-actions :global(.sc-btn--primary) { flex: 1 1 100%; order: -1; }
+    .sc-head-actions :global(.sc-btn--secondary) { flex: 1 1 auto; padding-inline: var(--sc-space-sm); }
     .sc-results { --sc-ledger-cols: minmax(0, 1fr); }
     .sc-lrow-head { display: none; }
     /* The total line would repeat the figure above word for word at this width. */

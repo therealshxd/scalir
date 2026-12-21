@@ -15,7 +15,7 @@ Both long-lived branches have a live deployment:
 | Branch | Environment | URL |
 |---|---|---|
 | `main` | **Production** (stable release) | https://scalir.org |
-| `dev` | **Preview / WIP** (latest work in progress, may be unstable) | https://scalir.shad.digital |
+| `dev` | **Preview / WIP** (latest work in progress, may be unstable) | https://scalir-app-staging.shad.digital |
 
 Use the preview to try features before they ship in a release.
 
@@ -102,9 +102,10 @@ apps/
                      covers the layout, commands, the embed's mount() contract and the handover.
 design/              design tokens (tokens.json, W3C format), the self-hosted font and reference comps
 docs/                specs and plans
-site/                coming in Plan 2: the Payload 3 site that will serve scalir.org's pages
 DESIGN.md PRODUCT.md the design system and the product context
 ```
+
+The website at scalir.org is built from its own repository, which uses this one's embed.
 
 Inside `apps/image-optimiser/`, the engine (`src/core/`) is isolated from the UI and the codecs
 (through a `Codecs` interface), so it is unit-tested in Node; `src/tool/` holds the new embed and

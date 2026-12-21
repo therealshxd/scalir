@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart';
+  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart' | 'sliders';
 </script>
 
 <script lang="ts">
@@ -8,7 +8,7 @@
   let { name, class: cls = '' }: { name: IconName; class?: string } = $props();
 </script>
 
-<svg class="sc-icon {cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<svg class="sc-icon sc-icon--{name} {cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   {#if name === 'upload'}
     <path d="M12 15V4" /><path d="m7 9 5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
   {:else if name === 'folder'}
@@ -31,6 +31,8 @@
     <path d="m9 8-4 4 4 4" /><path d="m15 8 4 4-4 4" />
   {:else if name === 'heart'}
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+  {:else if name === 'sliders'}
+    <path d="M4 7h9" /><path d="M17 7h3" /><circle cx="15" cy="7" r="2" /><path d="M4 17h3" /><path d="M11 17h9" /><circle cx="9" cy="17" r="2" />
   {:else if name === 'alert'}
     <path d="M12 3 2 20h20z" /><path d="M12 10v4" /><path d="M12 17h.01" />
   {/if}

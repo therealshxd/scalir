@@ -8,6 +8,7 @@
   import type { RowResult } from '../session.svelte';
   import Icon from '../ui/Icon.svelte';
   import Thumb from '../ui/Thumb.svelte';
+  import FileName from '../ui/FileName.svelte';
   import { fmtBytes, rowState, savedPct, verdict } from '../ui/format';
 
   interface Props {
@@ -25,6 +26,37 @@
 
   const uid = $props.id();
   let list: HTMLUListElement | undefined = $state();
+
+  // ---- Sorting and finding failures (for batches of dozens) ----
+  // The list shows the queue in a display order; the selection and everything else stay keyed by the
+  // file's place in the queue, so sorting never changes which file is which.
+  type Sort = 'queue' | 'saving' | 'least' | 'size' | 'name';
+  const SORTS: readonly { id: Sort; label: string }[] = [
+    { id: 'queue', label: 'Order added' }, { id: 'saving', label: 'Biggest saving' },
+    { id: 'least', label: 'Smallest saving' }, { id: 'size', label: 'Largest file' }, { id: 'name', label: 'Name' },
+  ];
+  let sort = $state<Sort>('queue');
+  let onlyAttention = $state(false);
+  const needsAttention = (i: number) => {
+    const k = rowState(results[i], processing);
+    return k === 'error' || k === 'larger';
+  };
+  let attention = $derived(queue.reduce((n, _, i) => n + (needsAttention(i) ? 1 : 0), 0));
+  const saving = (i: number) => {
+    const r = results[i];
+    return r && r.status === 'ok' ? savedPct(r.origBytes, r.newBytes) : Number.NEGATIVE_INFINITY;
+  };
+  let order = $derived.by(() => {
+    let idx = queue.map((_, i) => i);
+    if (onlyAttention && attention > 0) idx = idx.filter(needsAttention);
+    if (sort === 'saving') idx.sort((a, b) => saving(b) - saving(a) || a - b);
+    else if (sort === 'least') idx.sort((a, b) => saving(a) - saving(b) || a - b);
+    else if (sort === 'size') idx.sort((a, b) => queue[b].size - queue[a].size || a - b);
+    else if (sort === 'name') idx.sort((a, b) => queue[a].name.localeCompare(queue[b].name) || a - b);
+    return idx;
+  });
+  // The filter lets go by itself once nothing needs attention.
+  $effect(() => { if (attention === 0) onlyAttention = false; });
 
   // ---- Clear, after a confirmation ----
   let dialog: HTMLDialogElement;
@@ -49,13 +81,16 @@
     dialog.close();
   }
   // Cancel, Escape and the backdrop leave the queue as it is and put focus back on Clear. After a
-  // clear, Clear is disabled, so focus goes to Add files, the next thing to do.
+  // clear, the queue column is gone, so focus goes to Choose files, the next thing to do.
   async function onClosed() {
     if (!confirmed) { clearButton.focus(); return; }
     confirmed = false;
     onClear();
     await tick();
-    addButton.focus();
+    // With the queue empty its column is not shown: the next thing to do is the drop zone's
+    // Choose files.
+    const next = document.querySelector<HTMLElement>('.sc-app .sc-drop .sc-btn--primary');
+    (next ?? addButton).focus();
   }
   // A press on the backdrop (the dialog element itself, outside its box) cancels.
   function onDialogClick(e: MouseEvent) { if (e.target === dialog) dialog.close(); }
@@ -74,11 +109,12 @@
     };
   }
 
-  function onKey(e: KeyboardEvent, i: number) {
-    const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? queue.length - 1 : -1;
-    if (to < 0 || to >= queue.length || to === i) return;
+  // Arrow keys move through the list as it is shown (sorted or filtered); `pos` is the place in it.
+  function onKey(e: KeyboardEvent, pos: number) {
+    const to = e.key === 'ArrowDown' ? pos + 1 : e.key === 'ArrowUp' ? pos - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : -1;
+    if (to < 0 || to >= order.length || to === pos) return;
     e.preventDefault();
-    onSelect(to, { click: false, pointer: false });
+    onSelect(order[to], { click: false, pointer: false });
     list?.querySelectorAll<HTMLButtonElement>('.sc-qitem')[to]?.focus();
   }
 </script>
@@ -101,22 +137,38 @@
 
   <div class="sc-pane-body">
     {#if queue.length}
+      {#if queue.length >= 8 || attention > 0}
+        <div class="sc-qtools">
+          {#if queue.length >= 8}<label class="sc-qsort">
+            <span class="sc-small sc-muted">Sort</span>
+            <select bind:value={sort}>
+              {#each SORTS as s (s.id)}<option value={s.id}>{s.label}</option>{/each}
+            </select>
+          </label>{/if}
+          {#if attention > 0}
+            <button type="button" class="sc-quiet sc-qattn" aria-pressed={onlyAttention} onclick={() => (onlyAttention = !onlyAttention)}>
+              {onlyAttention ? 'Show all' : 'Needs attention'}<span class="sc-fig sc-qwarn">{attention}</span>
+            </button>
+          {/if}
+        </div>
+      {/if}
       <ul class="sc-qlist" bind:this={list} aria-label="Your images">
-        {#each queue as item, i (i)}
+        {#each order as i, pos (i)}
+          {@const item = queue[i]}
           {@const row = rowOf(i)}
           <li>
             <button
               type="button"
               class="sc-qitem"
               aria-current={i === selected ? 'true' : undefined}
-              tabindex={i === selected ? 0 : -1}
+              tabindex={(order.includes(selected) ? i === selected : pos === 0) ? 0 : -1}
               data-state={row.kind}
               onclick={(e) => onSelect(i, { click: true, pointer: e.detail > 0 })}
-              onkeydown={(e) => onKey(e, i)}
+              onkeydown={(e) => onKey(e, pos)}
             >
               <Thumb name={item.name} bytes={item.bytes} out={results[i]?.outBytes} outType={results[i]?.outType} />
               <span class="sc-qtext">
-                <span class="sc-qname">{row.title}</span>
+                <span class="sc-qname"><FileName name={row.title} /></span>
                 <!-- Two cells: the figures, then the saving in a right-aligned column ("45%", read
                      as "45% smaller"). Word states take the whole line under the figures. -->
                 <span class="sc-qmeta sc-small">
@@ -177,6 +229,16 @@
   .sc-qh { display: flex; align-items: baseline; gap: var(--sc-space-xs); }
   .sc-qhead-actions { display: flex; align-items: center; gap: var(--sc-space-xs); }
   .sc-qhead-actions .sc-quiet:disabled { color: var(--sc-text-disabled); }
+  .sc-qtools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sc-space-2xs) var(--sc-space-sm); padding: 0 var(--sc-space-xs) var(--sc-space-xs); }
+  .sc-qsort { display: inline-flex; align-items: center; gap: var(--sc-space-xs); }
+  .sc-qsort select {
+    min-height: var(--sc-size-control-md); padding: 0 var(--sc-space-xs);
+    background: var(--sc-input-bg); color: var(--sc-input-text);
+    border: var(--sc-size-hairline) solid var(--sc-input-border); border-radius: var(--sc-input-radius);
+  }
+  @media (pointer: fine) { .sc-qsort select, .sc-qattn { min-height: var(--sc-size-control-sm); } }
+  .sc-qattn .sc-fig { margin-inline-start: var(--sc-space-2xs); }
+  .sc-qlist > li { content-visibility: auto; contain-intrinsic-size: auto var(--sc-space-3xl); }
   .sc-qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-2xs); }
   .sc-qitem {
     position: relative; overflow: hidden;
@@ -243,6 +305,7 @@
   }
 
   .sc-qempty { color: var(--sc-text-muted); padding: var(--sc-space-xs) var(--sc-space-2xs); text-wrap: pretty; }
+  @media (pointer: coarse) { .sc-qdrop { display: none; } }
   .sc-qdrop {
     margin-block-start: var(--sc-space-sm);
     padding: var(--sc-space-md);

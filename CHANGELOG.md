@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
+### Added
+- **A converted tally**: "You've converted 3.7 MB of images for free using Scalir!" replaces the
+  "0 bytes uploaded" line, in the embed and the full app. The total is kept on the device, counts each
+  file once, and is never sent anywhere. Nothing shows until something has been converted. A sign-up
+  sentence is built but off until accounts exist (build setting `VITE_SIGNUP_URL`; never in the desktop
+  app).
+
+### Changed
+- **Buttons match shad.digital**: two rounded corners, white and Iris, and a line that draws itself round
+  them on hover. Nothing moves for people who ask their device for less motion.
+- **"Launch full app" is a proper button** in the landing pages' tool, in place of a text link.
+- **The "0 bytes uploaded" line is gone.** The privacy promise stays in the drop zone.
+- **A new look, shared with Shad Digital**: violet on near-black, Manrope headings and Inter text,
+  both self-hosted. Scalir keeps its name and mark.
+- **"What are these images for?" comes first** in the full app, on every screen size. On a phone the
+  photo leads, Download all stays at the bottom, and settings open in a sheet.
+- **Big batches are easier**: overall progress, sorting, and a filter for files that need attention.
+- **Long file names are cut in the middle**, so the extension always shows.
+
+### Fixed
+- "Launch full app" no longer drops to a second line when the running total appears.
+- **No bigger files.** A photo that was already well compressed could grow when converted or resized.
+  It is now saved at the best quality that is smaller than the original, never below your lowest
+  quality. Converting HEIC to JPG keeps its quality instead, so it may still be larger.
+- **Failed files look failed**, with the reason and no Compare or Download buttons.
+
 ### Added
 - **`mount()` takes start settings.** `settings: { maxDim, maxMB, qualityFloor }` presets the longest
   side, size cap and lowest quality a landing page starts with (for example full size up to 10 MB
@@ -388,7 +416,7 @@ First slice of the **v1.3 "Web-design workflow"** milestone, shipped as its own 
 - Web Worker processing, ZIP / save-to-folder output, EXIF orientation handling.
 - Desktop builds (Tauri 2) for Windows and Linux; Docker images for self-hosting.
 
-[Unreleased]: https://github.com/therealshxd/scalir/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/therealshxd/scalir/compare/v1.4.0...HEAD
 [1.1.3]: https://github.com/therealshxd/scalir/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/therealshxd/scalir/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/therealshxd/scalir/compare/v1.1.0...v1.1.1

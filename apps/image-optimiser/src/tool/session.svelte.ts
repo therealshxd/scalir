@@ -27,6 +27,9 @@ export interface SessionDeps {
   start?: StartSettings;               // from the section or the URL
   track: (event: string, data?: Record<string, unknown>) => void;
   rerunDelayMs?: number;               // default 300, for fine-tune typing
+  // The original size of the images that finished OK in a batch, each file once ever (the tally
+  // kept on this device, never sent anywhere). Called once when a batch ends, not per file.
+  onConverted?: (originalBytes: number) => void;
 }
 
 /**
@@ -231,6 +234,19 @@ export function createSession(deps: SessionDeps): Session {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let destroyed = false;
 
+  // Files already added to the tally: a re-run with another goal or format, a per-image quality and
+  // a failure never add again. Keyed by the queue entry itself, which a re-run keeps.
+  const counted = new WeakSet<Queued>();
+  function countFinished() {
+    if (!deps.onConverted) return;
+    let sum = 0;
+    queue.forEach((item, i) => {
+      const r = raw[i];
+      if (r && r.status === 'ok' && !counted.has(item)) { counted.add(item); sum += item.size; }
+    });
+    if (sum > 0) deps.onConverted(sum);
+  }
+
   function saveOpts() { if (persist) saveSettings($state.snapshot(opts) as UiOpts); }
   // Presets are shared by every tab on this device. Each change starts from what is stored now
   // (another tab may have added some since this one loaded), merged by id with this tab's own, so
@@ -324,6 +340,7 @@ export function createSession(deps: SessionDeps): Session {
     pool.terminate();
     activePool = null;
     processing = false;
+    countFinished(); // the batch is over: one update, not one per file
   }
 
   function rerunNow(): Promise<void> {
@@ -426,6 +443,7 @@ export function createSession(deps: SessionDeps): Session {
     clearTimer();
     const done = totals.done;
     stopActive();
+    countFinished(); // what finished before the stop still counts
     notice = `Cancelled. Optimised ${done} of ${queue.length}.`;
   }
 

@@ -1,28 +1,30 @@
 <script lang="ts">
-  // The recipe: five groups, each folded to its current value as a sentence. "What they are for"
-  // (the goals) starts open; Size, Format and quality, File names and My presets fold. Every
+  // The recipe's details: four groups, each folded to its current value as a sentence. Size starts
+  // open; Format and quality, File names and My presets fold. (The purpose, "What are these images
+  // for?", is not here: it sits above the work, in the full app's purpose band.) Every
   // change goes to the session, which saves it on this device and re-runs the queue.
   import { untrack } from 'svelte';
   import type { Session } from '../session.svelte';
   import type { UiOpts } from '../../lib/persist';
-  import { goalById, QUALITY_FLOOR, qualityLevelOf, type QualityLevel } from '../../core/goals';
+  import { QUALITY_FLOOR, qualityLevelOf, type QualityLevel } from '../../core/goals';
   import { NO_RESIZE, PRESETS, type Preset } from '../../core/presets';
   import { makeOutName, withSequenceNumber } from '../../core/naming';
   import { extForFmt, extOf } from '../../core/rules';
   import type { OutputFormat } from '../../core/types';
   import { presetEventValue } from '../presets';
-  import GoalPicker from '../ui/GoalPicker.svelte';
   import FormatPicker from '../ui/FormatPicker.svelte';
   import SettingsGroup from './SettingsGroup.svelte';
   import NumberField from './NumberField.svelte';
+  import ConvertedTracker from '../ui/ConvertedTracker.svelte';
 
   interface Props {
     session: Session;
     example: { name: string; outName?: string; index: number } | null;   // the selected file
     count: number;
     track: (event: string, data?: Record<string, unknown>) => void;
+    onClose?: () => void;        // set when the pane is a sheet (phone): shows Done
   }
-  let { session, example, count, track }: Props = $props();
+  let { session, example, count, track, onClose }: Props = $props();
 
   const uid = $props.id();
   const MB = 1024 * 1024;
@@ -35,17 +37,13 @@
   ];
   const levelLabel = (l: QualityLevel) => LEVELS.find((x) => x.id === l)!.label;
 
-  // ---- What they are for ----
-  let goalOpen = $state(true);
-  let goal = $derived(goalById(opts.goal ?? ''));
-
   // ---- Size ----
   type Mode = 'longest' | 'width' | 'height' | 'percent' | 'keep';
   const MODES: readonly { id: Mode; label: string }[] = [
     { id: 'longest', label: 'Longest side' }, { id: 'width', label: 'Width' }, { id: 'height', label: 'Height' },
     { id: 'percent', label: 'Percent' }, { id: 'keep', label: 'Keep size' },
   ];
-  let sizeOpen = $state(false);
+  let sizeOpen = $state(true);
   let mode = $derived<Mode>(opts.resizeMode === 'longest' && opts.maxDim >= NO_RESIZE ? 'keep' : opts.resizeMode);
   // The longest side to go back to after "Keep size".
   let lastLongest = untrack(() => (opts.maxDim < NO_RESIZE ? opts.maxDim : 1920));
@@ -133,14 +131,14 @@
 <section class="sc-pane sc-pane--settings" aria-labelledby="{uid}-h">
   <div class="sc-pane-head">
     <h2 id="{uid}-h">Settings</h2>
-    <span class="sc-small sc-muted">Saved on this device</span>
+    {#if onClose}
+      <button type="button" class="sc-quiet" onclick={onClose}>Done</button>
+    {:else}
+      <span class="sc-small sc-muted">Saved on this device</span>
+    {/if}
   </div>
 
   <div class="sc-groups">
-    <SettingsGroup title="What they are for" summary={goal ? goal.label : 'Your own settings'} bind:open={goalOpen}>
-      <GoalPicker {opts} compact onPick={(id) => session.setGoal(id)} />
-    </SettingsGroup>
-
     <SettingsGroup title="Size" summary={sizeSummary} bind:open={sizeOpen}>
       <div class="sc-pills" role="group" aria-label="Resize by">
         {#each MODES as m (m.id)}
@@ -251,9 +249,14 @@
       </ul>
     </SettingsGroup>
   </div>
+  <!-- The converted tally closes the column. In the phone's sheet it is left out (it sits under the page). -->
+  {#if !onClose}
+    <div class="sc-pane-foot"><ConvertedTracker /></div>
+  {/if}
 </section>
 
 <style>
+  .sc-pane-foot { padding: var(--sc-space-md); }
   .sc-groups { padding-inline: var(--sc-space-md); }
 
   .sc-pills { display: flex; flex-wrap: wrap; gap: var(--sc-space-xs); }

@@ -1,4 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
+import { rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 import { samples } from './vite.config.embed';
@@ -19,10 +21,34 @@ const appAtRoot: Plugin = {
   },
 };
 
+// public/ also holds the old landing site's sitemap, pictures and robots.txt (it still builds from
+// the same folder). The app is a different site: it ships no sitemap or landing pictures, and its
+// robots.txt only allows crawling (the app is noindex, so it must stay crawlable) with no Sitemap
+// line. Runs before the PWA plugin builds its precache list, so none of it is cached either.
+// The folder this build writes to: build:e2e uses its own.
+let outDir = '';
+const appPublicFiles: Plugin = {
+  name: 'scalir-app-public-files',
+  apply: 'build',
+  configResolved(config) {
+    outDir = resolve(config.root, config.build.outDir);
+  },
+  closeBundle: {
+    order: 'pre',
+    handler() {
+      rmSync(join(outDir, 'sitemap.xml'), { force: true });
+      rmSync(join(outDir, 'llms.txt'), { force: true });
+      rmSync(join(outDir, 'img'), { recursive: true, force: true });
+      writeFileSync(join(outDir, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+    },
+  },
+};
+
 export default defineConfig({
   base: './',
   plugins: [
     appAtRoot,
+    appPublicFiles,
     svelte(),
     samples(), // the sample photos, as samples/ (public/ no longer holds them)
     VitePWA({
@@ -32,8 +58,8 @@ export default defineConfig({
         name: 'Scalir — Bulk Image Optimiser',
         short_name: 'Scalir',
         description: 'Resize and compress images in your browser. Private, free, no uploads.',
-        theme_color: '#0f1115',
-        background_color: '#0f1115',
+        theme_color: '#0a0a0f',
+        background_color: '#0a0a0f',
         display: 'standalone',
         start_url: './',
         icons: [

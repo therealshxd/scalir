@@ -521,3 +521,62 @@ describe('output names', () => {
     expect(makeOutName('con.png', base, null)).toBe('_con.png');
   });
 });
+
+describe('optimise · no bigger file when a smaller lossy encode exists', () => {
+  // A codec whose WebP is bigger than the JPEG it came from, as a smooth portrait can be at the
+  // top of the ladder (a 479 KB JPEG became a 784 KB WebP).
+  class BigWebp extends MockCodecs {
+    size(fmt: Fmt, q: number, px: number) {
+      return fmt === 'webp' ? Math.round(px * (q / 100) * 0.5 * 1.6) : super.size(fmt, q, px);
+    }
+  }
+  const jpegOf = (n: number) => { const b = new Uint8Array(n); b.set(header('jpeg')); return b; };
+  const base = { outputFormat: 'webp' as const, maxBytes: 1 * MB, qualityFloor: 60 };
+
+  it('searches down the ladder for a WebP smaller than the original, never below the floor', async () => {
+    const original = jpegOf(600_000);
+    const r = await optimise('p.jpg', original, new BigWebp(mkImage(1000, 1000)), { ...base, maxDim: 100000 });
+    expect(r.converted).toBe(true);
+    expect(r.newBytes).toBeLessThan(original.length);
+    // The best quality that is still smaller: 74 (8000 x q < 600000), not a lower one.
+    expect(r.newBytes).toBe(8000 * 74);
+    expect(r.compressed).toBe(true);
+  });
+
+  it('does the same for a photo that is only resized, in its own format', async () => {
+    const original = jpegOf(500_000);
+    const r = await optimise('p.jpg', original, new MockCodecs(mkImage(2000, 1000)), { ...base, outputFormat: 'jpeg', maxDim: 1600 });
+    expect(r.resized).toBe(true);
+    expect(r.converted).toBe(false);
+    expect(r.newBytes).toBeLessThan(original.length);
+  });
+
+  it('lets a HEIC saved as JPEG grow rather than cut its quality', async () => {
+    const original = new Uint8Array(300_000); original.set(header('heic'));
+    const r = await optimise('p.heic', original, new MockCodecs(mkImage(1000, 1000)), { ...base, outputFormat: 'jpeg', maxDim: 100000 });
+    const top = await new MockCodecs(mkImage(1000, 1000)).encode('jpeg', mkImage(1000, 1000), 95);
+    expect(r.newBytes).toBe(top.length);
+    expect(r.newBytes).toBeGreaterThan(original.length);
+  });
+
+  it("keeps today's result when even the floor is not smaller", async () => {
+    const original = jpegOf(300_000);
+    const r = await optimise('p.jpg', original, new BigWebp(mkImage(1000, 1000)), { ...base, maxDim: 100000 });
+    expect(r.newBytes).toBe(8000 * 95); // the top of the ladder, as before
+    expect(r.newBytes).toBeGreaterThan(original.length);
+  });
+
+  it('leaves a normal photo, whose WebP is already smaller, byte for byte as it was', async () => {
+    const original = jpegOf(600_000);
+    const r = await optimise('p.jpg', original, new MockCodecs(mkImage(1000, 1000)), { ...base, maxDim: 100000 });
+    expect(r.newBytes).toBe(Math.round(1_000_000 * 0.95 * 0.5 * 0.4)); // q95, untouched
+  });
+
+  it('leaves a per-image quality choice and lossless PNG alone', async () => {
+    const original = jpegOf(300_000);
+    const fixed = await optimise('p.jpg', original, new BigWebp(mkImage(1000, 1000)), { ...base, maxDim: 100000, fixedQuality: 90 });
+    expect(fixed.newBytes).toBe(8000 * 90);
+    const png = await optimise('p.jpg', original, new BigWebp(mkImage(1000, 1000)), { ...base, outputFormat: 'png', maxDim: 100000, maxBytes: 10 * MB });
+    expect(png.newBytes).toBe(3_000_000);
+  });
+});

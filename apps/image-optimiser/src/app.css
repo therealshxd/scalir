@@ -1,6 +1,6 @@
 :root {
-  --bg: #0f1115; --panel: #181b22; --line: #2a2f3a; --text: #e6e8ec;
-  --muted: #9aa3b2; --accent: #22d3ee; --accent-ink: #08303a;
+  --bg: #0a0a0f; --panel: #110f1b; --line: #2e2842; --text: #f5f3f8;
+  --muted: #c3bbdc; --accent: #a797ff; --accent-ink: #0a0a0f;
   --ok: #38c172; --warn: #f6c343; --err: #ef5350;
   --maxw: 920px;
 }
@@ -16,7 +16,7 @@ footer.site a, p a { text-decoration: underline; }
 
 /* nav */
 .nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px);
-  background: rgba(15,17,21,.82); border-bottom: 1px solid var(--line); }
+  background: rgba(10,10,15,.82); border-bottom: 1px solid var(--line); }
 .nav-inner { max-width: var(--maxw); margin: 0 auto; padding: 12px 20px;
   display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px;
@@ -39,7 +39,7 @@ footer.site a, p a { text-decoration: underline; }
 .hero { text-align: center; padding: 64px 20px 40px; }
 .hero img { width: 76px; height: 76px; border-radius: 18px; margin-bottom: 18px; }
 .hero h1 { font-size: 40px; line-height: 1.1; margin: 0 0 12px; font-weight: 800; }
-.hero h1 .grad { background: linear-gradient(90deg, var(--accent), #7af0ff);
+.hero h1 .grad { background: linear-gradient(90deg, var(--accent), #c9bfff);
   -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero p { color: var(--muted); font-size: 18px; max-width: 56ch; margin: 0 auto 26px; }
 .hero .ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -50,7 +50,7 @@ footer.site a, p a { text-decoration: underline; }
 .step { position: relative; background: var(--panel); border: 1px solid var(--line);
   border-radius: 14px; padding: 22px 18px 18px; }
 .step-num { display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; border-radius: 9px; background: rgba(34,211,238,.14);
+  width: 30px; height: 30px; border-radius: 9px; background: rgba(167,151,255,.16);
   border: 1px solid var(--accent); color: var(--accent); font-weight: 800; font-size: 15px;
   margin-bottom: 12px; }
 .step h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
@@ -79,7 +79,7 @@ footer.site a, p a { text-decoration: underline; }
   padding: 20px; text-align: center; }
 .dl .os { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
 .dl .meta { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
-pre { background: #0f1218; border: 1px solid var(--line); border-radius: 10px;
+pre { background: #0d0c14; border: 1px solid var(--line); border-radius: 10px;
   padding: 14px; overflow-x: auto; font-size: 13px; }
 code { color: var(--accent); }
 

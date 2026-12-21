@@ -16,6 +16,8 @@
 const SITE_IDS: Record<string, string> = {
   'scalir.org': 'ef1fc97f-3c1a-439f-9a0f-adf3d815a501',
   'scalir.shad.digital': 'a6f49f8e-14ea-4aeb-b759-0e4a1f08bea3',
+  // The full app (its own Umami website, so app visits and the tool's events are kept apart).
+  'app.scalir.org': 'aea08042-861f-498a-96ae-ac405e652672',
 };
 const SRC = 'https://analytics.scalir.org/script.js';
 
@@ -33,6 +35,8 @@ function routePath(): string {
   return p !== '/' && p.endsWith('/') ? p.slice(0, -1) : p;
 }
 
+export const analyticsHosts = (): string[] => Object.keys(SITE_IDS);
+
 export function initAnalytics(): void {
   if (typeof window === 'undefined') return;
   const id = SITE_IDS[location.hostname];
@@ -43,9 +47,12 @@ export function initAnalytics(): void {
   s.src = SRC;
   s.setAttribute('data-website-id', id);
   s.setAttribute('data-do-not-track', 'true');
-  // We own pageviews (hash routing) — disable Umami's auto-tracking and record the first view
-  // once the script is ready. Subsequent views are fired from the router on `hashchange`.
+  // We own pageviews — disable Umami's auto-tracking and record the first view
+  // once the script is ready. Later views (the landing site's routes) are fired from its router.
   s.setAttribute('data-auto-track', 'false');
+  // Events must not carry the address's query or hash either (the full app's ?goal=…&handover=…&from=…).
+  s.setAttribute('data-exclude-search', 'true');
+  s.setAttribute('data-exclude-hash', 'true');
   s.addEventListener('load', trackPageview);
   document.head.appendChild(s);
 }
