@@ -1,0 +1,42 @@
+name: Beta channel
+
+# Desktop betas update from releases/download/beta-channel/latest.json (see tauri.beta.conf.json). When
+# any desktop release is published, stable or beta, its update manifest is copied there if it is newer
+# than what the channel has, so beta testers get the next beta, or the next stable release when that is
+# newer. The beta-channel release itself is a pre-release, so it is never "latest" for stable apps.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Copy the manifest if it is newer
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" -R "$REPO" -p latest.json -D new
+          new=$(jq -r .version new/latest.json)
+          if ! gh release view beta-channel -R "$REPO" >/dev/null 2>&1; then
+            gh release create beta-channel -R "$REPO" --prerelease --target main \
+              --title "Beta channel (update feed)" \
+              --notes "The update feed for Scalir desktop betas. Not a download: see the beta releases."
+          fi
+          old=0.0.0
+          if gh release download beta-channel -R "$REPO" -p latest.json -D old 2>/dev/null; then old=$(jq -r .version old/latest.json); fi
+          # Debian version order, with "-" as "~", puts 1.5.0-beta.1 before 1.5.0.
+          newest=$(printf '%s\n%s\n' "${old//-/\~}" "${new//-/\~}" | sort -V | tail -1)
+          if [ "$newest" = "${new//-/\~}" ] && [ "$new" != "$old" ]; then
+            gh release upload beta-channel -R "$REPO" new/latest.json --clobber
+            echo "Beta channel now offers $new (was $old)."
+          else
+            echo "Beta channel keeps $old ($new is not newer)."
+          fi

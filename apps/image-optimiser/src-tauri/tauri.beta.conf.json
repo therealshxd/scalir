@@ -1,0 +1,12 @@
+{
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/therealshxd/scalir/releases/download/beta-channel/latest.json"
+      ]
+    }
+  },
+  "bundle": {
+    "targets": ["nsis", "deb", "rpm", "appimage"]
+  }
+}

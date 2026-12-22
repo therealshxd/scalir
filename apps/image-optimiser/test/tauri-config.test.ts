@@ -37,4 +37,13 @@ describe('tauri config', () => {
   it('lets Tauri tighten scripts but not styles, which would block the tool\'s own stylesheet', () => {
     expect(read('src-tauri/tauri.conf.json').app.security.dangerousDisableAssetCspModification).toEqual(['style-src']);
   });
+
+  it('builds betas with their own update feed and no MSI (MSI refuses a beta version)', () => {
+    const beta = read('src-tauri/tauri.beta.conf.json');
+    expect(beta.plugins.updater.endpoints).toEqual(['https://github.com/therealshxd/scalir/releases/download/beta-channel/latest.json']);
+    expect(beta.bundle.targets).not.toContain('msi');
+    expect(beta.bundle.targets).toContain('nsis');
+    // The stable app keeps updating from the latest stable release.
+    expect(read('src-tauri/tauri.conf.json').plugins.updater.endpoints).toEqual(['https://github.com/therealshxd/scalir/releases/latest/download/latest.json']);
+  });
 });
