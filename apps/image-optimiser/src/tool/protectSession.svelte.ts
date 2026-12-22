@@ -90,6 +90,8 @@ export interface FindState {
   wholeWords: boolean;
   status: 'idle' | 'working' | 'done' | 'error';
   message?: string;
+  /** How many matches the search found that were not marks already. */
+  found: number;
   /** The words that were searched for, as the search used them. */
   searched: string[];
   pagesWithoutText: number[];
@@ -122,6 +124,9 @@ export interface ProtectSession {
   readonly form: PasswordForm;
   readonly redact: RedactState | null;
   readonly formError: string | null;
+  /** Whether a password for this file was already given (to the compressor, or typed here). */
+  knows(i: number): boolean;
+  passwordFor(i: number): string | undefined;
   sync(files: ProtectFile[], known?: (i: number) => string | undefined): void;
   // Passwords
   lockAll(): Promise<void>;
@@ -169,6 +174,11 @@ export interface ProtectSession {
   outputs(pill: 'add' | 'remove' | 'details'): { name: string; bytes: Uint8Array }[];
   destroy(): void;
 }
+
+/** The worker's answer to a request of kind K (the two password answers share one message type). */
+type ReplyOf<K extends PdfWorkerRequest['kind']> = PdfWorkerResponse extends infer R
+  ? R extends { kind: infer RK } ? (K extends RK ? R : never) : never
+  : never;
 
 const NOW = 0, LATER = 1;
 const PASSWORD_MISMATCH = 'The two passwords are different. Type them again.';
@@ -219,12 +229,12 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
 
   function post<K extends PdfWorkerRequest['kind']>(
     req: Omit<Extract<PdfWorkerRequest, { kind: K }>, 'id'>, collect?: (m: PdfWorkerResponse) => void,
-  ): Promise<Extract<PdfWorkerResponse, { kind: K }> | null> {
+  ): Promise<ReplyOf<K> | null> {
     worker ??= deps.createWorker();
     const w = worker;
     const id = ++nextReq;
     return new Promise((resolve) => {
-      const finish = (v: Extract<PdfWorkerResponse, { kind: K }> | null) => {
+      const finish = (v: ReplyOf<K> | null) => {
         w.removeEventListener('message', onMessage);
         w.removeEventListener('error', onError);
         stops.delete(stop);
@@ -233,7 +243,7 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
       const onMessage = (e: { data: PdfWorkerResponse }) => {
         if (e.data.id !== id) return;
         if (e.data.kind === 'failed') return finish(null);
-        if (e.data.kind === req.kind) return finish(e.data as Extract<PdfWorkerResponse, { kind: K }>);
+        if (e.data.kind === req.kind) return finish(e.data as ReplyOf<K>);
         collect?.(e.data);
       };
       const onError = () => finish(null);
@@ -241,7 +251,9 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
       stops.add(stop);
       w.addEventListener('message', onMessage);
       w.addEventListener('error', onError);
-      w.postMessage({ ...req, id } as unknown as PdfWorkerRequest);
+      // Marks and choices are reactive proxies, which cannot be sent to a worker: plain copies go. The file's bytes go as they are.
+      const msg = Object.fromEntries(Object.entries({ ...req, id }).map(([k, v]) => [k, v instanceof Uint8Array ? v : $state.snapshot(v)]));
+      w.postMessage(msg as unknown as PdfWorkerRequest);
     });
   }
   const ask = <K extends PdfWorkerRequest['kind']>(req: Omit<Extract<PdfWorkerRequest, { kind: K }>, 'id'>, prio = NOW) =>
@@ -308,7 +320,7 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
   async function unlock(i: number, password: string) {
     const f = files[i];
     // A file that opens with no password at all holds only its author's limits: it is asked with none.
-    const given = f?.opening === 'ready' ? '' : password;
+    const given = f?.opening === 'ready' ? (passwords.get(f.id) ?? '') : password;
     if (!f || (!given && f.opening !== 'ready')) return;
     f.remove = { status: 'working' };
     const res = await ask<'password-remove'>({ kind: 'password-remove', bytes: f.bytes, password: given });
@@ -416,7 +428,7 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
   }
 
   // ---- Redact ----
-  const blankFind = (): FindState => ({ text: '', matchCase: false, wholeWords: false, status: 'idle', searched: [], pagesWithoutText: [] });
+  const blankFind = (): FindState => ({ text: '', matchCase: false, wholeWords: false, status: 'idle', found: 0, searched: [], pagesWithoutText: [] });
 
   async function openRedact(i: number) {
     const f = files[i];
@@ -433,7 +445,7 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
     const res = await ask<'info'>({ kind: 'info', bytes: f.bytes, password: pw(f) });
     const r = redact;
     if (!r || files[r.file]?.id !== f.id) return;
-    if (!res) { r.phase = 'error'; r.message = `Could not open ${f.name}, on your device. Try again.`; return; }
+    if (!res) { r.phase = 'refused'; r.refusal = 'damaged'; r.message = `Could not open ${f.name}, on your device. Try again.`; return; }
     const info = res.info;
     if (info.status === 'error') {
       r.phase = 'refused'; r.refusal = info.refusal;
@@ -491,6 +503,7 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
     const marked = new Set(r.marks.map((m) => m.id));
     r.proposed = out.matches.filter((m) => !marked.has(`w:${m.id}`));
     r.ticked = r.proposed.map((m) => m.id);
+    r.find.found = out.matches.length;
     r.find.searched = words;
     r.find.pagesWithoutText = out.pagesWithoutText;
     r.find.status = 'done';
@@ -701,6 +714,8 @@ export function createProtectSession(deps: ProtectDeps): ProtectSession {
     get form() { return form; },
     get redact() { return redact; },
     get formError() { return formError(); },
+    knows: (i) => !!files[i] && passwords.has(files[i].id),
+    passwordFor: (i) => (files[i] ? passwords.get(files[i].id) : undefined),
     get canUndo() { return undoStack.length > 0; },
     get canRedo() { return redoStack.length > 0; },
     sync, lockAll, unlock, forgetPassword,

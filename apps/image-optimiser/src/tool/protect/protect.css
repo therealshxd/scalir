@@ -1,0 +1,53 @@
+/* Shared by the Protect and clean screens. Every class starts sc-pp- and the rules sit under
+   .sc-pp, so nothing leaks into the pages around. Colours, sizes and times are the tool's tokens. */
+.sc-pp .sc-pp-body { display: grid; gap: var(--sc-space-md); align-content: start; padding: var(--sc-space-md) var(--sc-space-lg) var(--sc-space-xl); }
+.sc-pp .sc-pp-title { font-size: var(--sc-font-size-title); font-weight: var(--sc-font-weight-bold); line-height: var(--sc-font-leading-snug); text-wrap: balance; }
+.sc-pp .sc-pp-title:focus { outline: none; }
+.sc-pp .sc-pp-title:focus-visible { outline: var(--sc-focus-width) solid var(--sc-focus-ring); outline-offset: var(--sc-focus-offset); }
+.sc-pp .sc-pp-lead { color: var(--sc-text-muted); text-wrap: pretty; max-width: 60ch; }
+.sc-pp .sc-pp-p { text-wrap: pretty; max-width: 60ch; }
+
+.sc-pp .sc-pp-form { display: grid; gap: var(--sc-space-sm); max-width: 26rem; }
+.sc-pp .sc-pp-field { display: grid; gap: var(--sc-space-3xs); }
+.sc-pp .sc-pp-field > label, .sc-pp .sc-pp-label { font-weight: var(--sc-font-weight-semibold); }
+.sc-pp .sc-pp-input {
+  width: 100%; min-height: var(--sc-size-control-md); padding-inline: var(--sc-space-sm);
+  border: var(--sc-size-hairline) solid var(--sc-input-border); border-radius: var(--sc-input-radius);
+  background: var(--sc-input-bg); color: var(--sc-input-text); font: inherit;
+}
+.sc-pp .sc-pp-input[aria-invalid='true'] { border-color: var(--sc-input-border-error); }
+.sc-pp .sc-pp-error { color: var(--sc-text-error); text-wrap: pretty; }
+.sc-pp .sc-pp-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-xs) var(--sc-space-sm); }
+.sc-pp .sc-pp-check { display: flex; align-items: flex-start; gap: var(--sc-space-xs); min-height: var(--sc-size-control-md); }
+.sc-pp .sc-pp-check input { flex: none; width: 1.25rem; height: 1.25rem; margin-block-start: var(--sc-space-3xs); }
+
+.sc-pp .sc-pp-note {
+  display: flex; align-items: flex-start; gap: var(--sc-space-sm); padding: var(--sc-space-sm) var(--sc-space-md);
+  border-radius: var(--sc-radius-md); background: var(--sc-surface-raised); text-wrap: pretty;
+}
+.sc-pp .sc-pp-note--warn { background: var(--sc-notice-warn-bg); color: var(--sc-notice-warn-text); }
+.sc-pp .sc-pp-note--error { background: var(--sc-notice-error-bg); color: var(--sc-notice-error-text); }
+
+/* The ledger: hairlines, tabular figures, a rule above the total. No boxes. */
+.sc-pp .sc-pp-ledger { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--sc-space-lg); max-width: 40rem; }
+.sc-pp .sc-pp-ledger > .sc-pp-lrow { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding-block: var(--sc-space-xs); border-block-start: var(--sc-size-hairline) solid var(--sc-ledger-rule); }
+.sc-pp .sc-pp-ledger > .sc-pp-lrow--head { color: var(--sc-text-muted); font-size: var(--sc-font-size-small); border-block-start: 0; }
+.sc-pp .sc-pp-ledger > .sc-pp-lrow--total { border-block-start-color: var(--sc-ledger-total-rule); font-weight: var(--sc-font-weight-semibold); }
+.sc-pp .sc-pp-num { text-align: end; font-variant-numeric: tabular-nums; }
+.sc-pp .sc-pp-hit { font-weight: var(--sc-font-weight-heavy); text-decoration: underline; text-underline-offset: 0.2em; }
+
+.sc-pp .sc-pp-progress { height: var(--sc-progress-height); border-radius: var(--sc-radius-pill); background: var(--sc-progress-track); overflow: hidden; max-width: 40rem; }
+.sc-pp .sc-pp-progress > i { display: block; height: 100%; width: var(--sc-pp-progress, 0%); background: var(--sc-progress-fill); transition: width var(--sc-duration-slow) var(--sc-easing-out); }
+
+.sc-pp .sc-pp-disclosure > summary { cursor: pointer; min-height: var(--sc-size-control-md); display: flex; align-items: center; gap: var(--sc-space-xs); font-weight: var(--sc-font-weight-semibold); list-style: none; }
+.sc-pp .sc-pp-disclosure > summary::-webkit-details-marker { display: none; }
+.sc-pp .sc-pp-disclosure > summary::before { content: ''; width: 0.5em; height: 0.5em; flex: none; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; rotate: -45deg; transition: rotate var(--sc-duration-fast) var(--sc-easing-out); }
+.sc-pp .sc-pp-disclosure[open] > summary::before { rotate: 45deg; }
+.sc-pp .sc-pp-disclosure[open] > summary { margin-block-end: var(--sc-space-xs); }
+
+.sc-pp .sc-pp-icon-btn {
+  display: inline-grid; place-items: center; flex: none;
+  min-width: var(--sc-size-control-md); min-height: var(--sc-size-control-md);
+  border: 0; border-radius: var(--sc-radius-md); background: var(--sc-surface-clear); color: var(--sc-text-muted);
+}
+.sc-pp .sc-pp-icon-btn:hover { background: var(--sc-surface-hover); color: var(--sc-text-primary); }
