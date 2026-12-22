@@ -41,6 +41,11 @@ export interface VerifyResult {
   pages: number;
   objects: number;
   streams: number;
+  /**
+   * Attachments that are themselves compressed or packed (a zip, a PDF, a gzip): their stored bytes
+   * were searched, but not what is inside them. The screen says so; removing the attachment is the fix.
+   */
+  uninspectedAttachments: number;
   /** False for an encrypted file: its bytes were read through pdf-lib's decryption only. */
   rawFileSearched: boolean;
   /** Set when the file could not be reopened to check. Then nothing is certain, and clean is false. */
@@ -55,6 +60,11 @@ async function sha256(bytes: Uint8Array): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
   return [...h].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** Starts like a PDF, a zip (also Office files), a gzip or another archive: its own content is packed. */
+const isPacked = (b: Uint8Array) =>
+  (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) || (b[0] === 0x50 && b[1] === 0x4b) || (b[0] === 0x1f && b[1] === 0x8b) ||
+  (b[0] === 0x37 && b[1] === 0x7a) || (b[0] === 0x52 && b[1] === 0x61 && b[2] === 0x72);
 
 const squash = (s: string) => s.replace(/\s+/g, '').normalize('NFKC');
 
@@ -115,7 +125,7 @@ export async function verifyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array
     for (const c of counts.values()) c.found = leaks.filter((l) => l.place === c.place).length;
     return {
       clean: leaks.length === 0 && !extra.unreadable, leaks, places: [...counts.values()], byWord, words,
-      pages: 0, objects: 0, streams: 0, rawFileSearched: false, sha256: hash, ...extra,
+      pages: 0, objects: 0, streams: 0, uninspectedAttachments: 0, rawFileSearched: false, sha256: hash, ...extra,
     };
   };
   const hash = await sha256(bytes);
@@ -192,7 +202,7 @@ export async function verifyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array
   pdfLibPass = true;
   const roles = assignRoles(ctx);
   const forms = new Map(words.map((w) => [w, encodings(w)] as const));
-  let objects = 0, streams = 0;
+  let objects = 0, streams = 0, uninspected = 0;
   const pageOf = (info: RoleInfo) => info.page;
   const describe = (info: RoleInfo, place: Place, key?: string) =>
     `${info.page !== undefined && (place === 'page-content' || place === 'annotation') ? `Page ${info.page + 1} ` : ''}${WHERE[place] ?? place}${key ? ` (${key})` : ''}`;
@@ -237,6 +247,7 @@ export async function verifyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array
       const place = placeFor(info, undefined, true);
       see(place);
       if (!data) continue;
+      if (info.role === 'attachment-content' && isPacked(data)) uninspected++;
       const hits = new Set(wordsInStream(data, words, info.role === 'page-content' || type === N('XObject') || s.dict.get(N('Subtype')) === N('Form'), forms));
       if (type === N('ObjStm') || type === N('XRef')) { for (const w of hits) objStreamHits.push({ word: w }); continue; }
       for (const w of hits) {
@@ -265,7 +276,7 @@ export async function verifyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array
     }
     see('file-bytes');
   }
-  return result({ pages, objects, streams, rawFileSearched: !encrypted }, hash);
+  return result({ pages, objects, streams, uninspectedAttachments: uninspected, rawFileSearched: !encrypted }, hash);
 }
 
 // ---- The marked areas ----

@@ -10,7 +10,7 @@ import { openPdf } from '../src/pdf/guard';
 import { heap } from '../src/pdf/heap';
 import { buildCorpus, type Corpus } from './fixtures/pdf/build';
 import { loadDeps, pdfiumView } from './fixtures/pdf/helpers';
-import { ACCOUNT, ARABIC, KEEP, NAME, buildLeaky, withWordIn, type Leaky, type Where } from './fixtures/pdf/redact';
+import { ACCOUNT, ARABIC, KEEP, NAME, buildLeaky, cleanBase, withWordIn, type Leaky, type Where } from './fixtures/pdf/redact';
 import { appendRevision, countStartXref, rawHits } from './fixtures/pdf/raw';
 
 let deps: Awaited<ReturnType<typeof loadDeps>>;
@@ -321,6 +321,17 @@ describe('cleaning each place on its own', () => {
     expect(countStartXref(done.bytes)).toBe(1);
     expect(rawHits(done.bytes, ['Quillfeather'])).toEqual([]);
     expect((await verifyRedactions(P, done.bytes, ['Quillfeather'])).clean).toBe(true);
+  });
+});
+
+describe('attachments that are packed', () => {
+  it('counts an attachment it cannot look inside, so the screen can say so', async () => {
+    const { d } = await cleanBase();
+    await d.attach(Uint8Array.from([0x50, 0x4b, 3, 4, 1, 2, 3, 4]), 'bundle.zip', { mimeType: 'application/zip' });
+    await d.attach(new TextEncoder().encode('plain'), 'a.txt', { mimeType: 'text/plain' });
+    const v = await verifyRedactions(P, await d.save({ useObjectStreams: false }), ['anything']);
+    expect(v.uninspectedAttachments).toBe(1);
+    expect((await verifyRedactions(P, leaky.bytes, ['anything'])).uninspectedAttachments).toBe(0);
   });
 });
 
