@@ -46,8 +46,8 @@ jobs:
       - name: Browser tests
         run: npm run test:e2e
 
-      - name: Production build
-        run: npm run build
+      - name: Full app build
+        run: npm run build:app
 
       - name: Embed bundle build
         run: npm run build:embed

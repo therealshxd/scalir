@@ -30,17 +30,18 @@ branch as GitHub pre-releases (see [CONTRIBUTING.md](./CONTRIBUTING.md#cutting-a
 ```bash
 cd apps/image-optimiser
 npm install
-npm run dev      # http://localhost:5173
+npm run dev:app  # http://localhost:1420
 ```
 
-Build the static site (deployable to any static host):
+Build the static app (deployable to any static host):
 
 ```bash
-npm run build      # full landing site → dist/
-npm run build:app  # the full app (app.scalir.org, desktop, Docker) → dist-app/
-npm run build:embed # the embed for landing pages → dist-embed/
-npm run preview    # preview the production build
+npm run build:app   # the full app (app.scalir.org, desktop, Docker) → dist-app/
+npm run build:embed # the embed the scalir.org website mounts → dist-embed/
+npm run preview:app # preview the built app
 ```
+
+The scalir.org website is not built from this repository: it lives in its own repository and uses this one's embed.
 
 Run the tests:
 
@@ -67,26 +68,16 @@ Where the File System Access API isn't available (Firefox/Safari), the app falls
 
 ## Docker
 
-Two Dockerfiles are provided — pick the one matching what you want to serve:
-
-| File | Builds | Serves | Compose service |
-|---|---|---|---|
-| `apps/image-optimiser/Dockerfile` | `npm run build:app` → `dist-app/` | **tool only** | `scalir` (:8080) |
-| `apps/image-optimiser/Dockerfile.landing` | `npm run build` → `dist/` | full landing site + tool | `scalir-landing` (:8081) |
+The `Dockerfile` (in `apps/image-optimiser/`, with a same-image copy at the repository root) builds the full app (`npm run build:app` → `dist-app/`) and serves it from nginx on port 80.
 
 ```bash
-# Run these from the repository root
-# Tool only (most self-hosters):
+# Run this from the repository root
 docker compose up -d scalir          # → http://localhost:8080
-
-# Full landing site:
-docker compose up -d scalir-landing  # → http://localhost:8081
 ```
 
 **Deployment panels (Dokploy / Coolify / CapRover):** create an **Application** (not a Compose
 service), connect the repo, then set **Build Type → Dockerfile** — this is a *separate card below the
-Git source section*, not inside the GitHub tab. Enter the **Docker File** path (`apps/image-optimiser/Dockerfile` for the
-tool, `apps/image-optimiser/Dockerfile.landing` for the full site, with the build context set to `apps/image-optimiser`) and set the container port to `80`.
+Git source section*, not inside the GitHub tab. Enter the **Docker File** path (`apps/image-optimiser/Dockerfile`, with the build context set to `apps/image-optimiser`) and set the container port to `80`.
 
 ## Self-host vs hosted
 
@@ -103,8 +94,8 @@ Leave it unset for unlimited. Because all processing is client-side, the cap is 
 
 ```
 apps/
-  image-optimiser/   the optimiser: engine, the embed for scalir.org's landing pages, the full app
-                     (app.scalir.org, desktop, Docker) and today's landing site. Its own README
+  image-optimiser/   the optimiser: engine, the embed the scalir.org website mounts and the full app
+                     (app.scalir.org, desktop, Docker). Its own README
                      covers the layout, commands, the embed's mount() contract and the handover.
 design/              design tokens (tokens.json, W3C format), the self-hosted font and reference comps
 docs/                specs and plans
@@ -114,8 +105,8 @@ DESIGN.md PRODUCT.md the design system and the product context
 The website at scalir.org is built from its own repository, which uses this one's embed.
 
 Inside `apps/image-optimiser/`, the engine (`src/core/`) is isolated from the UI and the codecs
-(through a `Codecs` interface), so it is unit-tested in Node; `src/tool/` holds the new embed and
-full app, and `src/lib/` the old site until Plan 3.
+(through a `Codecs` interface), so it is unit-tested in Node; `src/tool/` holds the embed and
+full app, and `src/lib/` the shared helpers.
 
 ## Roadmap
 

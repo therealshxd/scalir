@@ -3,13 +3,12 @@
 The in-browser bulk image optimiser behind scalir.org. Every codec (MozJPEG, libwebp, libpng,
 AVIF, libheif) runs as WebAssembly in worker threads on the visitor's device: nothing is uploaded.
 
-One engine, three front ends:
+One engine, two front ends (the scalir.org website lives in its own repository and mounts the embed):
 
 | Front end | Where it runs | Built by | Output |
 |---|---|---|---|
-| **Embed** | The tool section at the top of every scalir.org landing page (the website, in its own repository) | `npm run build:embed` | `dist-embed/` |
+| **Embed** | The tool section at the top of every scalir.org landing page | `npm run build:embed` | `dist-embed/` |
 | **Full app** | app.scalir.org, the desktop app (Tauri) and the self-host Docker image | `npm run build:app` | `dist-app/` |
-| Old landing site | Today's scalir.org, kept unchanged until Plan 3 replaces it | `npm run build` / `build:seo` | `dist/` |
 
 Design: `DESIGN.md` and `PRODUCT.md` at the repo root, tokens in `design/tokens.json`.
 
@@ -33,10 +32,10 @@ src/tool/              the new tool (embed and full app)
 src/embed.ts           the embed bundle's entry: mount(el, options)
 src/main-app.ts        the full app's entry (with AppStandalone.svelte and app.html)
 src/embed-dev.ts       embed-dev.html: the embed on a stand-in landing page, for `npm run dev:embed`
-src/lib/               the old site's pages and tool, plus shared helpers (persist, workerPool, analytics)
+src/lib/               shared helpers (persist, workerPool, analytics) and the PDF worker
 src-tauri/             the desktop app (Tauri 2); it ships dist-app
 samples/               four licensed sample photos and their licences (LICENCES.md); the app and
-                       embed builds ship them as samples/, the old landing build never does
+                       embed builds ship them as samples/
 scripts/tokens-css.mjs generates src/tool/ui/tokens.css from design/tokens.json
 test/                  unit tests (vitest, Node)
 test/e2e/              browser tests (Playwright's Chromium driven from vitest)
@@ -46,14 +45,11 @@ test/e2e/              browser tests (Playwright's Chromium driven from vitest)
 
 ```bash
 npm install
-npm run dev          # old site at http://localhost:5173
 npm run dev:embed    # the embed on a stand-in page: http://localhost:5173/apps/image-optimiser/embed-dev.html
 npm run dev:app      # the full app at http://localhost:1420 (what `tauri dev` opens)
 npm run build:app    # full app → dist-app/ (app.html is renamed index.html)
 npm run preview:app  # serve dist-app
 npm run build:embed  # embed bundle → dist-embed/ (base /apps/image-optimiser/, override EMBED_BASE)
-npm run build        # old landing site → dist/
-npm run build:seo    # old site plus prerender, with smoke checks on every page
 npm run tokens       # design/tokens.json → src/tool/ui/tokens.css (never edit tokens.css by hand)
 npm test             # unit tests
 npm run check        # svelte-check
@@ -172,7 +168,7 @@ so `connect-src` never needs another origin.
   hash (`data-exclude-search`, `data-exclude-hash`), so file names and handover parameters never
   reach analytics.
 - The app build ships its own `robots.txt` (crawling allowed, no Sitemap line, because the app is
-  `noindex`) and none of the old landing site's `sitemap.xml`, `llms.txt` or `img/` (`vite.config.app.ts`).
+  `noindex`; `vite.config.app.ts`).
 
 ## The handover ("Launch full app" with files)
 
@@ -206,7 +202,7 @@ break the handover: don't set it on pages that carry the tool, nor on app.scalir
 ## Docker
 
 `Dockerfile` builds the full app (`npm run build:app`) and serves `dist-app` from nginx: the
-self-host image. `Dockerfile.landing` builds the old landing site. See the root README.
+self-host image. See the root README.
 
 ```bash
 docker build -t scalir-tool . && docker run --rm -p 8080:80 scalir-tool   # http://localhost:8080

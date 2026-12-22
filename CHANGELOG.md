@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **The old website code.** The pages that used to be built from this repository for scalir.org
+  (the home, features, roadmap, download and keyword pages, with their build scripts, the extra
+  Docker image and its nginx settings) are gone: the website now lives in its own repository and
+  mounts this one's embed. The full app, the embed, the desktop app and self-hosting with Docker
+  are unchanged. If you built the old site yourself, `npm run build`, `build:seo`, `dev` and
+  `scalir-landing` no longer exist; use `npm run build:app` and the `scalir` service instead.
+
 ### Fixed
 - **Restricted PDFs stay restricted.** A password-protected PDF whose author also limited printing or
   editing could lose those limits when compressed with the owner's password. Such files are now left
