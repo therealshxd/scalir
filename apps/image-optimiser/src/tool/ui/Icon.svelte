@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart' | 'sliders' | 'doc' | 'lock';
+  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart' | 'sliders' | 'doc' | 'lock'
+    | 'rotate-left' | 'rotate-right' | 'trash' | 'undo' | 'redo' | 'scissors' | 'arrow-left' | 'arrow-right' | 'check';
 </script>
 
 <script lang="ts">
@@ -37,6 +38,24 @@
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
   {:else if name === 'sliders'}
     <path d="M4 7h9" /><path d="M17 7h3" /><circle cx="15" cy="7" r="2" /><path d="M4 17h3" /><path d="M11 17h9" /><circle cx="9" cy="17" r="2" />
+  {:else if name === 'rotate-right'}
+    <path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" />
+  {:else if name === 'rotate-left'}
+    <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
+  {:else if name === 'trash'}
+    <path d="M4 7h16" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="m6 7 1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12" /><path d="M9 7V4h6v3" />
+  {:else if name === 'undo'}
+    <path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+  {:else if name === 'redo'}
+    <path d="m15 14 5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h3" />
+  {:else if name === 'scissors'}
+    <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9" /><path d="M14.5 14.5 20 20" /><path d="M8.1 8.1 12 12" />
+  {:else if name === 'arrow-left'}
+    <path d="M19 12H5" /><path d="m11 6-6 6 6 6" />
+  {:else if name === 'arrow-right'}
+    <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+  {:else if name === 'check'}
+    <path d="m5 12 5 5 9-10" />
   {:else if name === 'alert'}
     <path d="M12 3 2 20h20z" /><path d="M12 10v4" /><path d="M12 17h.01" />
   {/if}

@@ -13,10 +13,12 @@
     level?: 2 | 3;                    // 3 under a pane heading (the full app)
     where?: string;                   // "on this page" (embed) or "in this window" (full app)
     kind?: 'images' | 'pdfs';
+    /** The PDF job the zone is for: what the lead and the foot line say. */
+    job?: 'smaller' | 'pages';
   }
   let {
     dragging, canPickFolder, loadingSamples, onChooseFiles, onChooseFolder, onSamples,
-    level = 2, where = 'on this page', kind = 'images',
+    level = 2, where = 'on this page', kind = 'images', job = 'smaller',
   }: Props = $props();
 
   let things = $derived(kind === 'pdfs' ? 'PDFs' : 'images');
@@ -31,8 +33,8 @@
 
 <div class="sc-drop" class:sc-drop--active={dragging} role="region" aria-labelledby="{uid}-drop-h">
   <Icon name="upload" class="sc-drop-icon" />
-  <svelte:element this={`h${level}`} class="sc-drop-h" id="{uid}-drop-h">{dragging ? 'Drop to start' : `Drop ${things} anywhere ${where}`}</svelte:element>
-  <p class="sc-drop-lead">They start shrinking the moment they land.</p>
+  <svelte:element this={`h${level}`} class="sc-drop-h" id="{uid}-drop-h">{dragging ? 'Drop to start' : job === 'pages' && kind === 'pdfs' ? 'Drop PDFs to put their pages in order' : `Drop ${things} anywhere ${where}`}</svelte:element>
+  <p class="sc-drop-lead">{job === 'pages' && kind === 'pdfs' ? 'Merge several files, reorder, rotate, delete or save just some pages.' : 'They start shrinking the moment they land.'}</p>
   <div class="sc-drop-actions">
     <button type="button" class="sc-btn sc-btn--primary sc-btn--lg" onclick={onChooseFiles}>Choose files</button>
     {#if canPickFolder}
@@ -49,7 +51,7 @@
       >{loadingSamples ? 'Loading sample photos…' : 'Try with sample photos'}</button>
     {/if}
   </div>
-  <p class="sc-drop-formats">{kind === 'pdfs' ? 'Text stays sharp and searchable. Pictures shrink to suit.' : 'JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP'}</p>
+  <p class="sc-drop-formats">{kind === 'pdfs' ? (job === 'pages' ? 'PDF pages become JPG, PNG or WebP too.' : 'Text stays sharp and searchable. Pictures shrink to suit.') : 'JPG, PNG, WebP, AVIF, HEIC, GIF, TIFF and BMP'}</p>
   <p class="sc-drop-private"><span class="sc-dot" aria-hidden="true"></span>Nothing is uploaded. Your {things} stay on this device.</p>
   {#if where === 'in this window'}
     <p class="sc-drop-credits"><a href={LICENCES} target="_blank" rel="noopener">Open source licences<span class="sc-vh">{" (opens in a new tab)"}</span></a></p>

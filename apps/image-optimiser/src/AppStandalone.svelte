@@ -5,14 +5,18 @@
   import FullApp from './tool/FullApp.svelte';
   import type { Session } from './tool/session.svelte';
   import type { PdfSession } from './tool/pdfSession.svelte';
+  import type { PagesSession } from './tool/pagesSession.svelte';
+  import type { Job } from './tool/jobs';
 
   interface Props {
     session: Session;
     track?: (event: string, data?: Record<string, unknown>) => void;
     pdf?: PdfSession;
+    pages?: PagesSession;
     startTool?: 'images' | 'pdfs';
+    startJob?: Job;
   }
-  let { session, track, pdf, startTool }: Props = $props();
+  let { session, track, pdf, pages, startTool, startJob }: Props = $props();
 
   const base = import.meta.env.BASE_URL;
   // Where the app is running, for the top bar; the desktop app's webview host means nothing.
@@ -55,7 +59,7 @@
   }
 </script>
 
-<FullApp {session} assetBase={base} {host} {track} {pdf} {startTool}>
+<FullApp {session} assetBase={base} {host} {track} {pdf} {pages} {startTool} {startJob}>
   {#snippet banner()}
     {#if update}
       <div class="sc-update" role="region" aria-label="Update">

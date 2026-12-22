@@ -46,4 +46,11 @@ describe('tauri config', () => {
     // The stable app keeps updating from the latest stable release.
     expect(read('src-tauri/tauri.conf.json').plugins.updater.endpoints).toEqual(['https://github.com/therealshxd/scalir/releases/latest/download/latest.json']);
   });
+
+  it('lets the window close from the page, the one permission the unsaved-pages prompt needs', () => {
+    // Listening for the close request makes the app close the window itself afterwards, and the
+    // "Close anyway" button does the same, so both need the permission to destroy the window.
+    const caps = read('src-tauri/capabilities/default.json');
+    expect(caps.permissions).toEqual(expect.arrayContaining(['core:default', 'core:window:allow-destroy']));
+  });
 });

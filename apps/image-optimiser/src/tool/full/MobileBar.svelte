@@ -11,8 +11,9 @@
     onSettings?: () => void;           // the PDF tool has no settings sheet
     onSaveFolder: () => void;
     onDownloadAll: () => void;
+    primaryLabel?: string;             // "Download PDF"; the default is "Download all (ZIP)"
   }
-  let { hasFiles, canDownload, canSaveFolder, onSettings, onSaveFolder, onDownloadAll }: Props = $props();
+  let { hasFiles, canDownload, canSaveFolder, onSettings, onSaveFolder, onDownloadAll, primaryLabel }: Props = $props();
 </script>
 
 <div class="sc-mbar" role="region" aria-label="Actions">
@@ -28,7 +29,7 @@
   {/if}
   {#if hasFiles}
     <button type="button" class="sc-btn sc-btn--primary sc-mbar-main" data-track="download-zip" disabled={!canDownload} onclick={onDownloadAll}>
-      <Icon name="down" />Download all<span class="sc-vh"> (ZIP)</span>
+      <Icon name="down" />{#if primaryLabel}{primaryLabel}{:else}Download all<span class="sc-vh"> (ZIP)</span>{/if}
     </button>
   {/if}
 </div>

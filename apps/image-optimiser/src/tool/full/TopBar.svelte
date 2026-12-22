@@ -5,6 +5,7 @@
   // scroll beneath it, so it never covers focus.
   import Icon from '../ui/Icon.svelte';
   import { fmtTotal, type Running } from '../ui/format';
+  import type { Job } from '../jobs';
 
   interface Props {
     assetBase: string;          // where the app's icons are served from, with a trailing slash
@@ -17,8 +18,17 @@
     onDownloadAll: () => void;
     tool?: 'images' | 'pdfs';
     onTool?: (t: 'images' | 'pdfs') => void;   // shows the switch
+    job?: Job;                  // the PDF job showing; the page heading and the totals follow it
+    /** Replaces the primary action's words ("Download PDF", "Download 3 PDFs (ZIP)"). */
+    primaryLabel?: string;
+    /** No primary in the bar: the job keeps its own (redaction's lives with the marks). */
+    primaryHidden?: boolean;
+    /** The totals line in the job's own words ("42 pages in 1 file"), when the job is not about sizes. */
+    totalsText?: string;
+    /** A job's own run, shown on the bar's foot. */
+    runLabel?: string;
   }
-  let { assetBase, host, totals, processing, canDownload, canSaveFolder, onSaveFolder, onDownloadAll, tool = 'images', onTool }: Props = $props();
+  let { assetBase, host, totals, processing, canDownload, canSaveFolder, onSaveFolder, onDownloadAll, tool = 'images', onTool, job = 'smaller', primaryLabel, primaryHidden = false, totalsText, runLabel }: Props = $props();
 
   const HOME = 'https://scalir.org';
   const SHAD = 'https://shad.digital';
@@ -32,7 +42,7 @@
 </script>
 
 <header class="sc-topbar">
-  <h1 class="sc-vh">{tool === 'pdfs' ? 'Scalir PDF compressor' : 'Scalir image optimiser'}</h1>
+  <h1 class="sc-vh">{tool === 'pdfs' ? (job === 'pages' ? 'Scalir PDF page organiser' : job === 'protect' ? 'Scalir PDF protect and clean' : 'Scalir PDF compressor') : 'Scalir image optimiser'}</h1>
   <div class="sc-topbar-start">
     <a class="sc-brand" href={HOME} target="_blank" rel="noreferrer">
       <img src="{assetBase}favicon-256.png" alt="" width="24" height="24" />
@@ -49,7 +59,9 @@
   </div>
 
   <p class="sc-totals sc-small">
-    {#if totals.count === 0}
+    {#if totalsText && !processing}
+      {totalsText}
+    {:else if totals.count === 0}
       {tool === 'pdfs' ? 'No PDFs yet' : 'No images yet'}
     {:else if processing}
       Working: <span class="sc-fig sc-totals-fig">{totals.done} of {totals.count}</span> done, on your device
@@ -73,16 +85,18 @@
         onclick={onSaveFolder}
       ><Icon name="folder" />Save all to folder</button>
     {/if}
-    <button
-      type="button"
-      class="sc-btn sc-btn--primary"
-      data-track="download-zip"
-      disabled={!canDownload}
-      onclick={onDownloadAll}
-    ><Icon name="down" />Download all (ZIP)</button>
+    {#if !primaryHidden}
+      <button
+        type="button"
+        class="sc-btn sc-btn--primary"
+        data-track="download-zip"
+        disabled={!canDownload}
+        onclick={onDownloadAll}
+      ><Icon name="down" />{primaryLabel ?? 'Download all (ZIP)'}</button>
+    {/if}
   </div>
   {#if processing && totals.count > 0}
-    <div class="sc-run" role="progressbar" aria-label={tool === 'pdfs' ? 'PDFs done' : 'Images done'} aria-valuemin="0" aria-valuemax={totals.count} aria-valuenow={totals.done}>
+    <div class="sc-run" role="progressbar" aria-label={runLabel ?? (tool === 'pdfs' ? 'PDFs done' : 'Images done')} aria-valuemin="0" aria-valuemax={totals.count} aria-valuenow={totals.done}>
       <i style:transform="scaleX({totals.count ? totals.done / totals.count : 0})"></i>
     </div>
   {/if}

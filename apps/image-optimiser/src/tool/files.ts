@@ -1,10 +1,12 @@
 // Files in and out of the tool, shared by the embed and the full app: the folder picker
 // (Chromium), single downloads, the ZIP, and saving straight to a folder. Nothing here touches
 // the network: downloads are object URLs made on the device.
-import type { OptimiseResult } from '../core/types';
 import { SUPPORTED_EXT, extOf } from '../core/rules';
 import { freeName } from '../core/naming';
-import type { RowResult } from './session.svelte';
+
+/** What a download needs of a result: a name, a type and bytes. A row of the image tool or of the
+ *  PDF compressor is one, and so is a file the page organiser has built. */
+export interface Saveable { status: string; outName: string; outBytes?: Uint8Array; outType: string }
 
 export const ACCEPT = ['image/*', ...SUPPORTED_EXT.map((e) => `.${e}`)].join(',');
 
@@ -43,17 +45,17 @@ export function saveBlob(blob: Blob, name: string): void {
 }
 
 /** Every finished result that has bytes to save, in queue order. */
-export function outputs(results: readonly (RowResult | undefined)[]): OptimiseResult[] {
-  return results.filter((r): r is OptimiseResult => !!r && r.status === 'ok' && !!r.outBytes);
+export function outputs<T extends Saveable>(results: readonly (T | undefined)[]): T[] {
+  return results.filter((r): r is T => !!r && r.status === 'ok' && !!r.outBytes);
 }
 
-export function downloadResult(r: RowResult | undefined): void {
+export function downloadResult(r: Saveable | undefined): void {
   if (!r?.outBytes) return;
   saveBlob(new Blob([r.outBytes as BlobPart], { type: r.outType }), r.outName);
 }
 
 /** A ZIP of every output, under the names the rows show (the session keeps them unique). */
-export async function zipBlob(results: readonly (RowResult | undefined)[]): Promise<Blob | null> {
+export async function zipBlob(results: readonly (Saveable | undefined)[]): Promise<Blob | null> {
   const rows = outputs(results);
   if (!rows.length) return null;
   const { default: JSZip } = await import('jszip');
@@ -63,9 +65,9 @@ export async function zipBlob(results: readonly (RowResult | undefined)[]): Prom
 }
 
 /** Downloads the ZIP. Throws when it cannot be made: the caller tells the visitor. */
-export async function downloadZip(results: readonly (RowResult | undefined)[]): Promise<void> {
+export async function downloadZip(results: readonly (Saveable | undefined)[], name = 'scalir-optimised.zip'): Promise<void> {
   const blob = await zipBlob(results);
-  if (blob) saveBlob(blob, 'scalir-optimised.zip');
+  if (blob) saveBlob(blob, name);
 }
 
 /**
@@ -91,7 +93,7 @@ export async function writeNewFile(dir: DirHandle, name: string, data: BlobPart)
  * Writes every output into a folder the visitor picks. Returns how many files were saved, or null
  * when they cancel; throws when a file cannot be written.
  */
-export async function saveToFolder(results: readonly (RowResult | undefined)[]): Promise<number | null> {
+export async function saveToFolder(results: readonly (Saveable | undefined)[]): Promise<number | null> {
   const w = window as PickerWindow;
   if (!w.showDirectoryPicker) return null;
   let dir: DirHandle;
