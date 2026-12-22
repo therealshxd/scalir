@@ -59,7 +59,7 @@ jobs:
         run: npm ci
 
       - name: Build, sign + release
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Signs the updater artifacts so installed apps accept the update.
@@ -75,7 +75,7 @@ jobs:
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-beta.') }}
           args: ${{ contains(github.ref_name, '-beta.') && '--config src-tauri/tauri.beta.conf.json' || '' }}
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
           updaterJsonPreferNsis: true
 
       - name: Upload Windows installer artifact
