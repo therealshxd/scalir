@@ -78,6 +78,9 @@ describe('privacy', () => {
     expect(bytesContain(out, 'Canon')).toBe(false);
     expect(out.length).toBeLessThan(withGps.length);
     expect(out.length).toBeGreaterThan(sample.length * 0.9); // the original picture, not a re-encode
+    // The embed's after-save prompt is not part of the full app.
+    expect(await page.locator('.sc-after-save').count()).toBe(0);
+    expect(await page.getByText('Star Scalir on GitHub').count()).toBe(0);
     await page.close();
   });
 });

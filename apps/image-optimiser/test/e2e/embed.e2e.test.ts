@@ -60,6 +60,45 @@ describe('embed bundle', () => {
     await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
   });
 
+  test('the after-save prompt shows only after a save, is dismissible, and reports its clicks', async () => {
+    const page = await open();
+    const prompt = page.locator('.sc-after-save');
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+    expect(await prompt.count()).toBe(0); // optimised, not yet saved
+    const download = page.getByRole('button', { name: /^Download / }).filter({ hasNotText: 'ZIP' }).first();
+    const [dl] = await Promise.all([page.waitForEvent('download'), download.click()]);
+    expect(dl.suggestedFilename()).toBeTruthy();
+    await prompt.waitFor();
+    const links = prompt.getByRole('link');
+    expect(await links.allInnerTexts()).toEqual(['Open the full app', 'Star Scalir on GitHub', 'Shad Digital']);
+    for (const l of await links.all()) {
+      expect(await l.getAttribute('target')).toBe('_blank');
+      expect(await l.getAttribute('rel')).toContain('noopener');
+    }
+    expect(await links.nth(1).getAttribute('href')).toBe('https://github.com/therealshxd/scalir');
+    expect(await links.nth(2).getAttribute('href')).toBe('https://shad.digital');
+    // Clicks are reported (the new tab is not needed: stop the navigation).
+    await page.context().route('**/*', (r) => r.abort());
+    for (const l of await links.all()) await l.click({ modifiers: ['Control'] }).catch(() => {});
+    const events = (await page.evaluate(() => (window as unknown as { __events: { event: string }[] }).__events)).map((e) => e.event);
+    expect(events).toEqual(expect.arrayContaining(['after-save-full-app', 'after-save-github', 'after-save-shad-digital']));
+    await page.context().unroute('**/*');
+    await prompt.getByRole('button', { name: 'Dismiss this message' }).click();
+    expect(await prompt.count()).toBe(0);
+  });
+
+  test('the after-save prompt leaves out the full app link when the full app is hidden', async () => {
+    const page = await open('?fullapp=0');
+    await page.setInputFiles('.scalir-tool input[type="file"]', JPG);
+    await page.locator('.sc-lrow', { hasText: '% smaller' }).first().waitFor({ timeout: 20_000 });
+    const zip = page.getByRole('button', { name: 'Download all (ZIP)' });
+    await expect.poll(() => zip.isEnabled(), { timeout: 20_000 }).toBe(true);
+    await Promise.all([page.waitForEvent('download'), zip.click()]);
+    await page.locator('.sc-after-save').waitFor();
+    expect(await page.locator('.sc-after-save').getByRole('link').allInnerTexts()).toEqual(['Star Scalir on GitHub', 'Shad Digital']);
+  });
+
   test('thumbnails fill their frame (cover, centred) and the headline total matches the total row', async () => {
     const page = await open();
     await page.setInputFiles('.scalir-tool input[type="file"]', [
