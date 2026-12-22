@@ -136,14 +136,14 @@ async function textLines(d: PDFDocument, page: ReturnType<PDFDocument['addPage']
 
 // ---- Arabic, with the whole font embedded (pdf-lib's font support is not installed here) ----
 
-const FONT_CANDIDATES = {
+export const FONT_CANDIDATES = {
   arabic: ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/dejavu/DejaVuSans.ttf', '/usr/share/fonts/TTF/DejaVuSans.ttf'],
   chinese: [
     '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
     '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf', '/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc',
   ],
 };
-const findFont = (list: string[]) => list.find((p) => existsSync(p));
+export const findFont = (list: string[]) => list.find((p) => existsSync(p));
 
 /** Glyph numbers for some characters, from a TrueType font's cmap (format 4 or 12). */
 function glyphMap(ttf: Uint8Array, chars: number[]): Map<number, number> {
@@ -185,7 +185,7 @@ function glyphMap(ttf: Uint8Array, chars: number[]): Map<number, number> {
 }
 
 /** Draw right-to-left text with a whole TrueType font as an embedded CID font (Identity-H). */
-async function embedWholeFont(d: PDFDocument, ttf: Uint8Array, text: string) {
+export async function embedWholeFont(d: PDFDocument, ttf: Uint8Array, text: string) {
   const codes = [...new Set([...text].map((c) => c.codePointAt(0)!))];
   const glyphs = glyphMap(ttf, codes);
   const ctx = d.context;

@@ -7,6 +7,9 @@
   // With a PDF session, the top bar's switch turns the same workbench into the PDF compressor: its
   // own queue and purpose, page 1 before and after in the centre, and no settings column. Files
   // dropped go to the tool that takes them, whichever is showing.
+  // The PDF side has three jobs behind a switch in the purpose band: Make smaller (the compressor),
+  // Organise pages (merge, reorder, rotate, delete, extract, split, PDF to images) and Protect and
+  // clean (not built yet). The address says which: ?tool=pdf&job=smaller|pages|protect.
   import { tick, untrack, type Snippet } from 'svelte';
   import type { Session } from './session.svelte';
   import type { Options, OptimiseResult } from '../core/types';
@@ -14,7 +17,7 @@
   import { ACCEPT, canPickFolder, pickFolderImages, downloadResult, downloadZip, saveToFolder, outputs } from './files';
   import { useDocumentDrop } from './drop.svelte';
   import { createNotices } from './notice.svelte';
-  import { fmtTotal, runningTotal, statusLine } from './ui/format';
+  import { fmtBytes, fmtTotal, runningTotal, statusLine } from './ui/format';
   import Icon from './ui/Icon.svelte';
   import { ensureToolStyles } from './ui/styles';
   import TopBar from './full/TopBar.svelte';
@@ -26,6 +29,13 @@
   import ConvertedTracker from './ui/ConvertedTracker.svelte';
   import PdfPane from './full/PdfPane.svelte';
   import { isPdf, type PdfSession } from './pdfSession.svelte';
+  import type { PagesSession, OutFile, ImageSettings } from './pagesSession.svelte';
+  import type { PageImageFormat } from '../pdf/images';
+  import { type Job, JOBS } from './jobs';
+  import { pagesWord } from './pagesModel';
+  import JobSwitch from './full/JobSwitch.svelte';
+  import PagesPane from './pages/PagesPane.svelte';
+  import ProtectPlaceholder from './full/ProtectPlaceholder.svelte';
 
   interface Props {
     session: Session;
@@ -34,20 +44,47 @@
     track?: (event: string, data?: Record<string, unknown>) => void;
     banner?: Snippet;            // above the top bar (the desktop app's update notice)
     pdf?: PdfSession;            // the PDF compressor, behind the top bar's switch
+    pages?: PagesSession;        // Organise pages, the PDF side's second job
     startTool?: 'images' | 'pdfs';
+    startJob?: Job;
   }
-  let { session, assetBase = './', host = '', track = () => {}, banner, pdf, startTool = 'images' }: Props = $props();
+  let { session, assetBase = './', host = '', track = () => {}, banner, pdf, pages, startTool = 'images', startJob = 'smaller' }: Props = $props();
 
   let tool = $state<'images' | 'pdfs'>(untrack(() => (startTool === 'pdfs' && pdf ? 'pdfs' : 'images')));
   let pdfSelected = $state(0);
+  let job = $state<Job>(untrack(() => (pages ? startJob : startJob === 'pages' ? 'smaller' : startJob)));
+  function writeAddress() {
+    // The address says which tool and job are open, so a reload or a link comes back to them.
+    const url = new URL(location.href);
+    if (tool === 'pdfs') { url.searchParams.set('tool', 'pdf'); url.searchParams.set('job', job); }
+    else { url.searchParams.delete('tool'); url.searchParams.delete('job'); }
+    history.replaceState(history.state, '', url);
+  }
   function switchTool(t: 'images' | 'pdfs') {
     if (t === tool || (t === 'pdfs' && !pdf)) return;
     tool = t;
     say(null);
-    // The address says which tool is open, so a reload or a link comes back to it.
-    const url = new URL(location.href);
-    if (t === 'pdfs') url.searchParams.set('tool', 'pdf'); else url.searchParams.delete('tool');
-    history.replaceState(history.state, '', url);
+    writeAddress();
+    if (t === 'pdfs' && job === 'pages') void importFromSmaller();
+  }
+
+  // Files added in Make smaller also go to Organise pages, once, the first time it is opened after
+  // they arrived: `considered` counts how many of the compressor's queue it has already seen.
+  let considered = 0;
+  async function importFromSmaller() {
+    if (!pdf || !pages) return;
+    const q = pdf.queue;
+    const from = Math.min(considered, q.length);
+    considered = q.length;
+    const fresh = q.slice(from).filter((f) => f.bytes.length > 0);
+    if (fresh.length) await pages.addBytes(fresh.map((f) => ({ name: f.name, bytes: f.bytes })));
+  }
+  function setJob(j: Job) {
+    if (j === job) return;
+    job = j;
+    say(null);
+    writeAddress();
+    if (j === 'pages') void importFromSmaller();
   }
 
   ensureToolStyles();
@@ -57,11 +94,28 @@
   let queue = $derived(session.queue);
   let results = $derived(session.results);
   let pdfMode = $derived(tool === 'pdfs' && !!pdf);
-  let totals = $derived(pdfMode ? runningTotal(pdf!.queue, pdf!.results) : runningTotal(queue, results));
+  let pagesMode = $derived(pdfMode && job === 'pages' && !!pages);
+  let protectMode = $derived(pdfMode && job === 'protect');
+  let totals = $derived(pagesMode
+    ? { before: 0, after: 0, pct: 0, failed: 0, done: pages!.progress?.done ?? 0, count: pages!.progress?.of ?? 0 }
+    : pdfMode ? runningTotal(pdf!.queue, pdf!.results) : runningTotal(queue, results));
   // What the top bar and the phone's bar act on: the tool that is showing.
   let activeResults = $derived(pdfMode ? pdf!.results : results);
-  let activeProcessing = $derived(pdfMode ? pdf!.processing : session.processing);
+  let activeProcessing = $derived(pagesMode ? pages!.building : pdfMode ? pdf!.processing : session.processing);
   let ready = $derived(outputs(activeResults).length);
+  // Organise pages has its own totals line and its own primary action.
+  let pageCount = $derived(pages?.items.length ?? 0);
+  let canDownload = $derived(pagesMode ? !pages!.building && !pages!.reading && pages!.scopedCount > 0 : !activeProcessing && ready > 0);
+  let totalsText = $derived(pagesMode && pageCount ? `${pagesWord(pageCount)} in ${pages!.fileCount === 1 ? '1 file' : `${pages!.fileCount} files`}` : undefined);
+  let primaryLabel = $derived.by(() => {
+    if (!pagesMode) return undefined;
+    if (pages!.building) return pages!.saveAs === 'images' ? 'Making the images…' : 'Making the PDF…';
+    if (pages!.saveAs === 'images') return 'Download images (ZIP)';
+    if (pages!.saveAs === 'several' && pages!.parts.length > 1) return `Download ${pages!.parts.length} PDFs (ZIP)`;
+    return 'Download PDF';
+  });
+  let markedFile = $state<number | null>(null);
+  let pagesHeading: HTMLElement | undefined = $state();
   let selected = $state(0);
   let loadingSamples = $state(false);
   let fileInput: HTMLInputElement | undefined = $state();
@@ -69,6 +123,9 @@
 
   const notices = createNotices(untrack(() => session));
   const say = notices.say;
+  let spoken = $state('');
+  // Organise pages speaks through the notice slot and the live region of this window.
+  $effect(() => { pages?.bind({ say: (n) => say(n), announce: (t) => { spoken = ''; queueMicrotask(() => (spoken = t)); } }); });
 
   // Keep the selection on a file that exists.
   $effect(() => {
@@ -78,7 +135,7 @@
 
   $effect(() => {
     const n = pdf?.queue.length ?? 0;
-    untrack(() => { if (pdfSelected > n - 1) pdfSelected = Math.max(0, n - 1); });
+    untrack(() => { if (pdfSelected > n - 1) pdfSelected = Math.max(0, n - 1); if (considered > n) considered = n; });
   });
 
   // ---- Files in ----
@@ -90,8 +147,21 @@
     const files = pdf ? all.filter((f) => !isPdf(f)) : all;
     if (pdfs.length) {
       if (!files.length) switchTool('pdfs');
-      if (pdf!.queue.length === 0) pdfSelected = 0;
-      pdf!.addFiles(pdfs).catch(() => say({ text: 'Could not read those PDFs. Try adding them again.', kind: 'error' }));
+      if (job === 'pages' && pages) {
+        // Organise pages lays every PDF out as one document.
+        pages!.addFiles(pdfs).catch(() => say({ text: 'Could not read those PDFs. Try adding them again.', kind: 'error' }));
+      } else {
+        if (pdf!.queue.length === 0) pdfSelected = 0;
+        pdf!.addFiles(pdfs).catch(() => say({ text: 'Could not read those PDFs. Try adding them again.', kind: 'error' }));
+        if (job === 'protect') say({ text: `${pdfs.length === 1 ? '1 PDF' : `${pdfs.length} PDFs`} added to Make smaller. Protect and clean arrives in the next update.`, kind: 'info' });
+        else if (pdfs.length >= 2 && pages && !files.length) {
+          // The one cross-job promotion: on a drop, never a permanent banner.
+          say({
+            text: `${pdfs.length} PDFs added. Want one file instead?`, kind: 'info',
+            actions: [{ label: 'Put them together in Organise pages', run: () => setJob('pages') }],
+          });
+        }
+      }
       if (files.length) say({ text: `${pdfs.length === 1 ? '1 PDF' : `${pdfs.length} PDFs`} went to the PDF tool, at the top.`, kind: 'info' });
     }
     if (!files.length) return;
@@ -149,6 +219,7 @@
 
   // ---- Files out ----
   async function downloadAll() {
+    if (pagesMode) return void savePages('download');
     try {
       await downloadZip(activeResults);
     } catch {
@@ -157,6 +228,7 @@
   }
 
   async function saveFolder() {
+    if (pagesMode) return void savePages('folder');
     try {
       const n = await saveToFolder(activeResults);
       if (n === null) return;
@@ -166,8 +238,92 @@
     }
   }
 
+  // Organise pages: the settings of the Images tab say how a page becomes a picture. Auto and AVIF
+  // are not offered for pages, so they save JPG. The size is the goal's longest side.
+  function imageSettings(): ImageSettings {
+    const f = session.opts.outputFormat;
+    const format: PageImageFormat = f === 'png' || f === 'webp' ? f : 'jpeg';
+    const d = session.opts.maxDim;
+    return { format, longestSide: d > 0 && d < 100_000 ? d : null, quality: 85 };
+  }
+
+  /** Makes the file or files and hands them over: a download, or a folder. Edits wait meanwhile. */
+  async function savePages(how: 'download' | 'folder') {
+    if (!pages || pages.building) return;
+    say(null);
+    const out = await pages.build(imageSettings());
+    if (!out.ok) {
+      say({ text: `Could not make the file. ${out.message} Your pages are as you left them.`, kind: 'error', actions: [{ label: 'Try again', run: () => void savePages(how) }] });
+      return;
+    }
+    try {
+      if (how === 'folder') {
+        const n = await saveToFolder(out.files);
+        if (n === null) return;
+      } else if (out.files.length === 1 && pages.saveAs !== 'images') downloadResult(out.files[0]);
+      else await downloadZip(out.files, out.zipName);
+    } catch {
+      say({ text: 'Could not save the file. Your pages are as you left them. Try again.', kind: 'error', actions: [{ label: 'Try again', run: () => void savePages(how) }] });
+      return;
+    }
+    pages.markSaved();
+    track('pdf-pages-saved', { as: pages.saveAs, pages: out.pages });
+    const named = out.files.length === 1 ? out.files[0].outName : `${out.files.length} files`;
+    const asPdfs = pages.saveAs !== 'images';
+    say({
+      text: `Saved ${named}, ${pagesWord(out.pages)}, ${fmtBytes(out.bytes)}.${out.failedPages ? ` ${pagesWord(out.failedPages)} could not be drawn.` : ''}${out.lost.length && !out.failedPages ? ` ${out.lost.length === 1 ? 'One thing' : `${out.lost.length} things`} could not be kept: see Result.` : ''}`,
+      kind: 'info',
+      actions: [
+        ...(asPdfs ? [{ label: 'Make it smaller', run: () => void makeSmaller(out.files) }] : []),
+        { label: 'Keep editing', run: () => say(null) },
+      ],
+    });
+    spoken = '';
+    queueMicrotask(() => (spoken = `Saved ${named}, ${pagesWord(out.pages)}, ${fmtBytes(out.bytes)}.`));
+  }
+
+  /** After a download: the saved PDFs join the compressor's list, as new files. */
+  async function makeSmaller(files: OutFile[]) {
+    if (!pdf) return;
+    say(null);
+    await pdf.addFiles(files.map((f) => new File([f.outBytes as BlobPart], f.outName, { type: 'application/pdf' }))).catch(() => {});
+    considered = pdf.queue.length;
+    pdfSelected = Math.max(0, pdf.queue.length - files.length);
+    setJob('smaller');
+  }
+
+  // ---- Leave this page? ----
+  // Only while there are page edits that have not been saved: not after a clean download, and not
+  // for files that were only added. The desktop app asks the same through its window's close event.
+  $effect(() => {
+    if (!pages?.dirty) return;
+    const on = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', on);
+    return () => window.removeEventListener('beforeunload', on);
+  });
+  $effect(() => {
+    if (!pages?.dirty || !('__TAURI_INTERNALS__' in window)) return;
+    let live = true;
+    let off: (() => void) | undefined;
+    (async () => {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      const win = getCurrentWindow();
+      const un = await win.onCloseRequested((e) => {
+        if (!pages.dirty) return;
+        e.preventDefault();
+        say({
+          text: 'You have changes to your pages that are not saved. Close anyway?', kind: 'warn',
+          actions: [{ label: 'Close anyway', run: () => void win.destroy() }, { label: 'Keep editing', run: () => say(null) }],
+        });
+      });
+      if (live) off = un; else un();
+    })().catch(() => {});
+    return () => { live = false; off?.(); };
+  });
+
   // "Clear the queue", once the visitor has confirmed it in the queue pane's dialog.
   function clearQueue() {
+    if (pagesMode) { pages!.reset(); say(null); return; }
     if (pdfMode) { pdf!.reset(); pdfSelected = 0; say(null); return; }
     session.reset();
     selected = 0;
@@ -226,12 +382,12 @@
   let example = $derived(item ? { name: item.name, outName: result?.outName || undefined, index: selected } : null);
 
   // ---- Announcements ----
-  let finished = $derived(!activeProcessing && totals.count > 0 && totals.done === totals.count);
+  let finished = $derived(!pagesMode && !activeProcessing && totals.count > 0 && totals.done === totals.count);
   let announce = $derived(
-    finished ? `${statusLine(totals, false, pdfMode ? { one: 'PDF', many: 'PDFs' } : undefined)}. ${fmtTotal(totals.before)} to ${fmtTotal(totals.after)}.` : '',
+    pagesMode ? spoken : finished ? `${statusLine(totals, false, pdfMode ? { one: 'PDF', many: 'PDFs' } : undefined)}. ${fmtTotal(totals.before)} to ${fmtTotal(totals.after)}.` : '',
   );
 
-  let empty = $derived(pdfMode ? pdf!.queue.length === 0 : queue.length === 0);
+  let empty = $derived(pagesMode ? pages!.files.length === 0 && !pages!.reading : protectMode ? false : pdfMode ? pdf!.queue.length === 0 : queue.length === 0);
 
   // ---- Phone: settings in a sheet ----
   // Under 720 px the settings are not a column but a sheet that rises from the foot of the screen,
@@ -258,12 +414,17 @@
       <div class="sc-notice sc-notice--{n.kind}">
         {#if n.kind !== 'info'}<Icon name="alert" class="sc-notice-icon" />{/if}
         <p>{n.text}</p>
+        {#if n.actions}
+          <span class="sc-notice-actions">
+            {#each n.actions as a (a.label)}<button type="button" class="sc-quiet" onclick={a.run}>{a.label}</button>{/each}
+          </span>
+        {/if}
       </div>
     {/if}
   </div>
 {/snippet}
 
-<div class="scalir-tool sc-app" class:sc-app--empty={empty} class:sc-app--pdf={pdfMode}>
+<div class="scalir-tool sc-app" class:sc-app--empty={empty} class:sc-app--pdf={pdfMode} class:sc-app--protect={protectMode}>
   {@render banner?.()}
 
   <TopBar
@@ -271,17 +432,31 @@
     {host}
     {totals}
     processing={activeProcessing}
-    canDownload={!activeProcessing && ready > 0}
-    canSaveFolder={canPickFolder}
+    {canDownload}
+    canSaveFolder={canPickFolder && !protectMode}
     onSaveFolder={saveFolder}
     onDownloadAll={downloadAll}
     {tool}
     onTool={pdf ? switchTool : undefined}
+    job={pdfMode ? job : 'smaller'}
+    {primaryLabel}
+    primaryHidden={protectMode}
+    {totalsText}
+    runLabel={pagesMode ? 'Making your file' : undefined}
   />
 
   <!-- The one decision that matters comes first, above the work, whatever the screen. -->
-  <section class="sc-purpose" aria-label="Purpose">
+  <section class="sc-purpose" class:sc-purpose--jobs={pdfMode} aria-label="Purpose">
     {#if pdfMode}
+      <div class="sc-purpose-jobs"><JobSwitch {job} onPick={setJob} /></div>
+    {/if}
+    {#if pagesMode}
+      <p class="sc-purpose-line">{pages!.items.length
+        ? `${pages!.summary}. ${pages!.selected.size ? `${pages!.selected.size} selected.` : 'Select pages to rotate, delete or save only those.'}`
+        : 'Drag pages to reorder. Select pages to rotate, delete or save only those.'}</p>
+    {:else if protectMode}
+      <p class="sc-purpose-line">Add or remove a password, redact words and remove hidden details.</p>
+    {:else if pdfMode}
       <GoalPicker pdf={{ goal: pdf!.goal, onPick: (id) => pdf!.setGoal(id) }} />
     {:else}
       <GoalPicker opts={session.opts} onPick={(id) => session.setGoal(id)} />
@@ -289,7 +464,41 @@
   </section>
 
   <main class="sc-panes">
-    {#if pdfMode}
+    {#if protectMode}
+      <ProtectPlaceholder notice={noticeSlot} />
+    {:else if pagesMode}
+      <QueuePane
+        queue={[]}
+        results={[]}
+        processing={false}
+        selected={-1}
+        onSelect={() => {}}
+        onAddFiles={chooseFiles}
+        onStop={() => {}}
+        onClear={clearQueue}
+        noun={{ one: 'PDF', many: 'PDFs' }}
+        heading="Files"
+        onRemove={(id) => pages!.removeFile(id)}
+        onHover={(id) => (markedFile = id)}
+        rows={pages!.files.map((f) => ({
+          id: f.id, name: f.name, bytes: new Uint8Array(0),
+          line: f.status === 'ok' ? `${pagesWord(f.pages)}, ${fmtBytes(f.size)}` : fmtBytes(f.size),
+          kind: f.status === 'ok' ? 'ok' : f.status === 'reading' ? 'working' : 'error',
+          word: f.status === 'password' || f.status === 'wrong-password' ? 'Needs its password' : f.status === 'locked' ? 'Locked by its author' : f.status === 'signed' ? 'Signed' : f.status === 'toobig' || f.status === 'toomany' ? 'Too big' : 'Could not read',
+        }))}
+      />
+      <PagesPane
+        pages={pages!}
+        opts={session.opts}
+        onGoal={(g) => session.setGoal(g)}
+        onFormat={(f) => session.setFormat(f)}
+        dragging={drop.dragging}
+        onChooseFiles={chooseFiles}
+        notice={noticeSlot}
+        {markedFile}
+        bind:heading={pagesHeading}
+      />
+    {:else if pdfMode}
       <QueuePane
         queue={pdf!.queue}
         results={pdf!.results}
@@ -351,14 +560,17 @@
 
   {#if stacked}
     {#if !pdfMode}<div class="sc-foot"><ConvertedTracker /></div>{/if}
-    <MobileBar
-      hasFiles={!empty}
-      canDownload={!activeProcessing && ready > 0}
-      canSaveFolder={canPickFolder}
-      onSettings={pdfMode ? undefined : openSheet}
-      onSaveFolder={saveFolder}
-      onDownloadAll={downloadAll}
-    />
+    {#if !protectMode && !(pagesMode && pages!.selected.size)}
+      <MobileBar
+        hasFiles={!empty}
+        {canDownload}
+        canSaveFolder={canPickFolder}
+        onSettings={pdfMode ? undefined : openSheet}
+        onSaveFolder={saveFolder}
+        onDownloadAll={downloadAll}
+        {primaryLabel}
+      />
+    {/if}
     {#if !pdfMode}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <dialog class="sc-sheet" bind:this={sheet} aria-label="Settings" onclick={onSheetClick}>
@@ -431,6 +643,13 @@
   .sc-purpose :global(.sc-goals .sc-question) { margin: 0; font-size: var(--sc-font-size-body); font-weight: var(--sc-font-weight-bold); }
   .sc-purpose :global(.sc-goals .sc-recipe) { margin: 0; }
 
+  /* The PDF side's purpose band: the job switch first, then the job's own line or pills. */
+  .sc-purpose--jobs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-xs) var(--sc-space-lg); }
+  .sc-purpose-line { margin: 0; color: var(--sc-text-muted); text-wrap: pretty; flex: 1 1 18rem; }
+  .sc-purpose-jobs { min-width: 0; }
+  .sc-app--protect .sc-panes { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 559px) { .sc-purpose-jobs { flex: 1 1 100%; } .sc-purpose-jobs :global(.sc-jobs) { width: 100%; } }
+
   /* The PDF tool has no settings column (the narrower layouts below set their own columns). */
   @media (min-width: 1120px) {
     .sc-app--pdf .sc-panes { grid-template-columns: calc(var(--sc-space-3xl) * 5) minmax(0, 1fr); }
@@ -451,6 +670,8 @@
   .sc-notice--error { background: var(--sc-notice-error-bg); color: var(--sc-notice-error-text); }
   .sc-notice--info { background: var(--sc-surface-raised); color: var(--sc-text-primary); }
   .sc-notice :global(.sc-notice-icon) { margin-block-start: var(--sc-space-3xs); }
+  .sc-notice p { margin: 0; flex: 1 1 auto; min-width: 0; text-wrap: pretty; }
+  .sc-notice-actions { display: inline-flex; flex-wrap: wrap; gap: 0 var(--sc-space-md); margin-inline-start: auto; }
   .sc-notice--warn :global(.sc-notice-icon) { color: var(--sc-notice-warn-icon); }
   .sc-notice--error :global(.sc-notice-icon) { color: var(--sc-notice-error-icon); }
 

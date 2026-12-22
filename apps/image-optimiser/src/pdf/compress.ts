@@ -14,14 +14,13 @@ import { zlibSync } from 'fflate';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { heap } from './heap';
 import { savePacked } from './writer';
+import { dropStructural } from './scrub';
 import type { ImageDataLike, OptimiseResult } from '../core/types';
 
 import { pdfGoalById, PDF_GOALS, type PdfGoalId } from './goals';
+import { openPdf, editRefusal, REFUSAL_MESSAGES, FULL_PERMISSIONS, type PdfRefusal } from './guard';
 
-export { PDF_GOALS, pdfGoalById, type PdfGoalId };
-
-/** Why a file was left alone. The app offers a password box for 'password'. */
-export type PdfRefusal = 'password' | 'wrong-password' | 'locked' | 'signed' | 'damaged';
+export { PDF_GOALS, pdfGoalById, type PdfGoalId, type PdfRefusal };
 
 export type PdfResult = OptimiseResult & { refusal?: PdfRefusal; pictures?: number; pages?: number };
 
@@ -34,24 +33,11 @@ export interface PdfDeps {
 
 export interface PdfOptions { goal: PdfGoalId; password?: string }
 
-const MESSAGES: Record<PdfRefusal, string> = {
-  password: 'This PDF needs its password to open.',
-  'wrong-password': 'That password did not open this PDF.',
-  locked: 'Its author locked this PDF against changes, so Scalir leaves it as it is.',
-  signed: 'This PDF is signed. Any change would break the signature, so Scalir leaves it as it is.',
-  damaged: 'This file is damaged or is not a PDF.',
-};
-
 // Smaller pictures than this are left alone: the saving is not worth any loss.
 const MIN_PICTURE_BYTES = 20_000;
 // A new picture must save at least this share, or the original stays.
 const WORTHWHILE = 0.9;
 
-// PDFium's permission bits (PDF 1.7, table 22) that a password-only file has: print, change,
-// copy, comment, fill in, accessibility, assemble, print well.
-const ALL_PERMISSIONS = 4 | 8 | 16 | 32 | 256 | 512 | 1024 | 2048;
-
-const FPDF_ERR_PASSWORD = 4;
 const OBJ_IMAGE = 3;
 const OBJ_FORM = 5;
 const BITMAP_GREY = 1;
@@ -66,7 +52,7 @@ function base(name: string, bytes: Uint8Array): PdfResult {
   };
 }
 
-const refuse = (r: PdfResult, why: PdfRefusal): PdfResult => ({ ...r, status: 'error', refusal: why, message: MESSAGES[why] });
+const refuse = (r: PdfResult, why: PdfRefusal): PdfResult => ({ ...r, status: 'error', refusal: why, message: REFUSAL_MESSAGES[why] });
 
 /** The original, unchanged, with a reason that the UI shows. */
 const keep = (r: PdfResult, bytes: Uint8Array, message: string): PdfResult => ({
@@ -195,34 +181,21 @@ interface Placement { inches: number; page: number; path: number[] }
 
 export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOptions, deps: PdfDeps): Promise<PdfResult> {
   const P = deps.pdfium;
-  const M = P.pdfium;
   const goal = pdfGoalById(opts.goal) ?? PDF_GOALS[0];
   const r = base(name, bytes);
   const password = opts.password ?? '';
 
   // ---- 1. Open with PDFium and check it may be changed ----
-  const buf = M.wasmExports.malloc(Math.max(1, bytes.length));
-  heap(P).set(bytes, buf);
-  const doc = P.FPDF_LoadMemDocument(buf, bytes.length, password);
-  if (!doc) {
-    M.wasmExports.free(buf);
-    if (P.FPDF_GetLastError() === FPDF_ERR_PASSWORD) return refuse(r, password ? 'wrong-password' : 'password');
-    return refuse(r, 'damaged');
-  }
+  const opened = openPdf(P, bytes, password);
+  if ('refusal' in opened) return refuse(r, opened.refusal);
+  const { doc } = opened;
 
   try {
-    const pages = P.FPDF_GetPageCount(doc);
+    const pages = opened.pages;
     r.pages = pages;
-    if (P.FPDF_GetSignatureCount(doc) > 0) return refuse(r, 'signed');
-    const encrypted = P.FPDF_GetSecurityHandlerRevision(doc) > 0;
-    // An encrypted file that opens without a password is restricted by its owner; so is one whose
-    // password gives less than every permission. Saving it would need the owner's password.
-    // The permissions the file itself stores, not what this password may do: the owner's password
-    // (or a user password equal to it) opens everything, and re-saving would quietly lift the
-    // author's restrictions.
-    if (encrypted && (!password || ((P.FPDF_GetDocUserPermissions(doc) >>> 0) & ALL_PERMISSIONS) !== ALL_PERMISSIONS)) {
-      return refuse(r, 'locked');
-    }
+    const encrypted = opened.encrypted;
+    const why = editRefusal(opened);
+    if (why) return refuse(r, why);
 
     // ---- 2. Where each picture is shown: the largest placement decides how many pixels it needs ----
     const placements = new Map<string, Placement>();
@@ -330,13 +303,13 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
 
     // Every permission, as the original had (a file with fewer was refused above): pdf-lib denies
     // whatever is not named.
+    // The old file's cross-reference and packed-object streams are written fresh on save; an
+    // encrypted file's ones would otherwise be copied in as stray objects.
+    dropStructural(pdf.context);
     if (encrypted) {
       pdf.encrypt({
         userPassword: password, ownerPassword: password, algorithm: 'AES-256',
-        permissions: {
-          printing: 'highResolution', modifying: true, copying: true, annotating: true,
-          fillingForms: true, contentAccessibility: true, documentAssembly: true,
-        },
+        permissions: FULL_PERMISSIONS,
       });
     }
     const out = await savePacked(pdf);
@@ -346,7 +319,6 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
     }
     return { ...r, action: 'compressed', compressed: true, outBytes: out, newBytes: out.length };
   } finally {
-    P.FPDF_CloseDocument(doc);
-    M.wasmExports.free(buf);
+    opened.close();
   }
 }

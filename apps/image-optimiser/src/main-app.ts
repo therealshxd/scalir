@@ -9,6 +9,8 @@ import { receiveFromOpener } from './tool/handover';
 import { WorkerPool, defaultPoolSize } from './lib/workerPool';
 import { converted } from './tool/converted.svelte';
 import { createPdfSession, defaultMaxBytes } from './tool/pdfSession.svelte';
+import { createPagesSession, defaultMaxPages } from './tool/pagesSession.svelte';
+import { jobFromSearch } from './tool/jobs';
 
 // Host-gated like the old site: only the hosts listed in analytics.ts load Umami. The click
 // delegate sends the events of `data-track` buttons (Download all, Save all to folder, the goals).
@@ -47,7 +49,18 @@ const pdf = createPdfSession({
   maxBytes: defaultMaxBytes(),
   track,
 });
+// Organise pages has a worker of its own, made when its first file arrives.
+const pages = createPagesSession({
+  createWorker: () => new Worker(new URL('./lib/pdf.worker.ts', import.meta.url), { type: 'module' }),
+  persist: true,
+  maxBytes: defaultMaxBytes(),
+  maxPages: defaultMaxPages(),
+  say: () => {},
+  announce: () => {},
+  track,
+});
 const startTool = new URLSearchParams(location.search).get('tool') === 'pdf' ? 'pdfs' : 'images';
+const startJob = jobFromSearch(location.search);
 
 receiveFromOpener({
   win: window,
@@ -58,7 +71,7 @@ receiveFromOpener({
 
 const app = mount(AppStandalone, {
   target: document.getElementById('app')!,
-  props: { session, track, pdf, startTool },
+  props: { session, track, pdf, pages, startTool, startJob },
 });
 
 export default app;

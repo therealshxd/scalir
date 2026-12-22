@@ -2,7 +2,7 @@
   // "Save as": the output format as one segmented row of pressed buttons.
   import type { OutputFormat } from '../../core/types';
 
-  let { value, onPick }: { value: OutputFormat; onPick: (f: OutputFormat) => void } = $props();
+  let { value, onPick, label = 'Save as' }: { value: OutputFormat; onPick: (f: OutputFormat) => void; label?: string } = $props();
 
   const uid = $props.id();
   const lid = `${uid}-save-as`;
@@ -17,7 +17,7 @@
 </script>
 
 <div class="sc-format">
-  <span class="sc-label" id={lid}>Save as</span>
+  <span class="sc-label" id={lid}>{label}</span>
   <div class="sc-seg-frame">
     <div class="sc-seg" role="group" aria-labelledby={lid}>
       {#each FORMATS as f (f.id)}

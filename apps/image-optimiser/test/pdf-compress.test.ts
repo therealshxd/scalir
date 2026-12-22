@@ -243,6 +243,8 @@ describe('compressPdf', () => {
       // Printing, copying and changing stay allowed, as they were in the original.
       expect(opened.permissions & (4 | 8 | 16 | 32 | 2048)).toBe(4 | 8 | 16 | 32 | 2048);
       expect(opened.text).toContain('Quarterly report 1');
+      // Only the new cross-reference stream: the old file's one is not copied in as a stray object.
+      expect(new TextDecoder('latin1').decode(r.outBytes!).match(/\/Type\s*\/XRef\b/g)).toHaveLength(1);
     });
 
     it('leaves a restricted file alone even when the owner password is given', async () => {

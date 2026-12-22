@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Organise pages**, in the full app and the desktop app: a new job beside Make smaller, chosen with
+  the switch at the start of the purpose band (the address is `?tool=pdf&job=pages`). Drop one or more
+  PDFs and their pages appear as one document. Join several files into one, drag pages into a new
+  order, turn them, delete them, save only some of them, split the result into several PDFs, or save
+  every page as a picture in a ZIP. Nothing is changed until you download, every step can be undone
+  (up to 100 of them), and each page keeps its own size.
+- **Everything works without dragging.** Move pages with the Earlier and Later buttons, a position
+  number, or Alt and the arrow keys; select with Space and Shift; turn with R; delete with Delete. The
+  pages are one list for screen readers, each with a plain description, and very long documents only
+  draw the pages near the screen.
+- **Says what a merge keeps.** Links, comments, bookmarks and form fields come along for the pages they
+  belong to; after saving, the page lists anything that could not be kept, such as attached files or
+  the reading-order tags.
+- **A nudge and a way back.** Drop two or more PDFs in Make smaller and it offers to put them together.
+  After downloading from Organise pages, "Make it smaller" sends the new file to Make smaller.
+- **Protect and clean** appears in the switch and says it is coming in the next update.
+- **A prompt before you lose unsaved page edits**, in the browser and in the desktop app.
+
 ### Fixed
 - **Restricted PDFs stay restricted.** A password-protected PDF whose author also limited printing or
   editing could lose those limits when compressed with the owner's password. Such files are now left

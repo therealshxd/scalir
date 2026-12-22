@@ -1,3 +1,14 @@
+<script lang="ts" module>
+  export interface FileRow {
+    id: number; name: string; bytes: Uint8Array;
+    /** The second line: "30 pages, 2.1 MB". */
+    line: string;
+    kind: 'working' | 'ok' | 'error' | 'waiting';
+    /** What a file in trouble says ("Needs its password"). */
+    word: string;
+  }
+</script>
+
 <script lang="ts">
   // The queue: every file in queue order with its thumbnail, its sizes and the verdict (the
   // embed's badges: "77% smaller", "Already small, kept as is", "12% larger"). Each row is a
@@ -22,8 +33,15 @@
     onStop: () => void;
     onClear: () => void;
     noun?: { one: string; many: string };   // "image"/"images", or "PDF"/"PDFs"
+    /** Organise pages: the files that make up the document, each with its page count. Rows are not
+     *  selectable: they are the legend of the grid, and Remove takes a file's pages out. */
+    rows?: FileRow[];
+    heading?: string;
+    onRemove?: (id: number) => void;
+    onHover?: (id: number | null) => void;
   }
-  let { queue, results, processing, selected, onSelect, onAddFiles, onStop, onClear, noun = { one: 'image', many: 'images' } }: Props = $props();
+  let { queue, results, processing, selected, onSelect, onAddFiles, onStop, onClear, noun = { one: 'image', many: 'images' }, rows, heading = 'Queue', onRemove, onHover }: Props = $props();
+  let count = $derived(rows ? rows.length : queue.length);
 
   const uid = $props.id();
   let list: HTMLUListElement | undefined = $state();
@@ -66,13 +84,15 @@
   let cancelButton: HTMLButtonElement;
   let confirmed = false;
   let clearText = $derived(
-    queue.length === 1
-      ? `This removes 1 ${noun.one} and its result. Your original file isn't affected.`
-      : `This removes all ${queue.length} ${noun.many} and their results. Your original files aren't affected.`,
+    rows
+      ? (count === 1 ? `This removes 1 ${noun.one} and its pages from the document. Your original file isn't affected.` : `This removes all ${count} ${noun.many} and their pages from the document. Your original files aren't affected.`)
+      : count === 1
+        ? `This removes 1 ${noun.one} and its result. Your original file isn't affected.`
+        : `This removes all ${count} ${noun.many} and their results. Your original files aren't affected.`,
   );
 
   function askClear() {
-    if (!queue.length || dialog.open) return;
+    if (!count || dialog.open) return;
     confirmed = false;
     dialog.showModal();
     cancelButton.focus();
@@ -122,7 +142,7 @@
 
 <section class="sc-pane sc-pane--queue" aria-labelledby="{uid}-h">
   <div class="sc-pane-head">
-    <h2 id="{uid}-h" class="sc-qh">Queue <span class="sc-fig sc-muted sc-small">{queue.length}</span></h2>
+    <h2 id="{uid}-h" class="sc-qh">{heading} <span class="sc-fig sc-muted sc-small">{count}</span></h2>
     <div class="sc-qhead-actions">
       <button type="button" class="sc-quiet" bind:this={addButton} onclick={onAddFiles}><Icon name="plus" />Add files</button>
       <button
@@ -130,14 +150,33 @@
         class="sc-quiet"
         bind:this={clearButton}
         aria-haspopup="dialog"
-        disabled={!queue.length}
+        disabled={!count}
         onclick={askClear}
       >Clear<span class="sc-vh">{' the queue'}</span></button>
     </div>
   </div>
 
   <div class="sc-pane-body">
-    {#if queue.length}
+    {#if rows}
+      <ul class="sc-qlist" aria-label="Your {noun.many}">
+        {#each rows as row (row.id)}
+          <li onmouseenter={() => onHover?.(row.id)} onmouseleave={() => onHover?.(null)} onfocusin={() => onHover?.(row.id)} onfocusout={() => onHover?.(null)}>
+            <div class="sc-qitem sc-qitem--file" data-state={row.kind}>
+              <Thumb name={row.name} bytes={row.bytes} />
+              <span class="sc-qtext">
+                <span class="sc-qname"><FileName name={row.name} /></span>
+                <span class="sc-qmeta sc-small">
+                  <span class="sc-fig sc-qsizes">{row.line}</span>
+                  {#if row.kind === 'working' || row.kind === 'waiting'}<span class="sc-qsave"><span class="sc-badge sc-badge--pending">Reading</span></span>
+                  {:else if row.kind === 'error'}<span class="sc-qerror sc-qword">{row.word}</span>{/if}
+                </span>
+              </span>
+              {#if onRemove}<button type="button" class="sc-quiet sc-qremove" onclick={() => onRemove(row.id)} aria-label="Remove {row.name}"><Icon name="close" /></button>{/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {:else if queue.length}
       {#if queue.length >= 8 || attention > 0}
         <div class="sc-qtools">
           {#if queue.length >= 8}<label class="sc-qsort">
@@ -196,9 +235,9 @@
       <p class="sc-qempty">No {noun.many} yet. Add some, or drop them anywhere in this window.</p>
     {/if}
 
-    {#if queue.length}
+    {#if count}
       <p class="sc-qdrop sc-small">Drop more {noun.many} anywhere</p>
-      {#if processing}
+      {#if processing && !rows}
         <div class="sc-qactions">
           <button type="button" class="sc-quiet" onclick={onStop}>Stop</button>
         </div>
@@ -239,6 +278,8 @@
   }
   @media (pointer: fine) { .sc-qsort select, .sc-qattn { min-height: var(--sc-size-control-sm); } }
   .sc-qattn .sc-fig { margin-inline-start: var(--sc-space-2xs); }
+  .sc-qremove { min-width: var(--sc-size-control-md); justify-content: center; }
+  .sc-qremove :global(.sc-icon) { width: 1em; height: 1em; }
   .sc-qlist > li { content-visibility: auto; contain-intrinsic-size: auto var(--sc-space-3xl); }
   .sc-qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-2xs); }
   .sc-qitem {
@@ -257,6 +298,7 @@
     background: var(--sc-queue-item-bg-selected);
     border-color: var(--sc-queue-item-border-selected);
   }
+  .sc-qitem--file { grid-template-columns: auto minmax(0, 1fr) auto; }
   .sc-qtext { display: grid; min-width: 0; }
   .sc-qname {
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
