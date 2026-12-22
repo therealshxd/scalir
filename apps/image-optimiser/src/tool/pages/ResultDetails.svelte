@@ -109,9 +109,10 @@
       {/if}
 
       {#if pages.saveAs !== 'images'}
-        <p class="sc-small sc-muted sc-pkeeps">
-          Each page keeps its own size. Text, fonts and pictures are copied as they are. Links, bookmarks and form fields are carried over where the pages they point to stay in the file, and anything that could not be kept is listed after you save.
-        </p>
+        <div class="sc-small sc-muted sc-pkeeps">
+          <p>Each page keeps its own size, and its text, fonts and pictures are copied as they are, not redrawn. Links, comments, bookmarks and form fields come along for the pages they belong to. A link or bookmark that points at a page you left out is removed.</p>
+          <p>Not carried over: the tags that give screen readers the reading order, custom page numbers (such as i, ii, iii), attached files, scripts, layers, named destinations and, when files are merged, their titles and authors. A digital signature cannot survive any change. After you save, the list below says what applied to your files.</p>
+        </div>
       {/if}
       {#if pages.last && (pages.last.kept.length || pages.last.lost.length)}
         <div class="sc-plast" aria-live="polite">
@@ -145,7 +146,8 @@
   .sc-pcuts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-xs) var(--sc-space-md); }
   .sc-pcuts form { display: inline-flex; align-items: center; gap: var(--sc-space-2xs); }
   .sc-perr { color: var(--sc-text-error); margin: 0; }
-  .sc-pkeeps, .sc-pfield p { margin: 0; text-wrap: pretty; max-width: 62ch; }
+  .sc-pkeeps { display: grid; gap: var(--sc-space-xs); max-width: 62ch; }
+  .sc-pkeeps p, .sc-pfield p { margin: 0; text-wrap: pretty; max-width: 62ch; }
   .sc-plast { display: grid; gap: var(--sc-space-3xs); padding: var(--sc-space-sm); border-radius: var(--sc-radius-md); background: var(--sc-surface-sunken); max-width: 62ch; }
   .sc-plast ul { margin: 0; padding-inline-start: var(--sc-space-md); }
   .sc-plast p { margin: 0; }

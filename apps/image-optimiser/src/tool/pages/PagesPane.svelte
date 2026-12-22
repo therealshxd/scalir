@@ -118,6 +118,7 @@
     {#if n}<span class="sc-small sc-muted sc-fig sc-ppos">{pagesWord(n)}</span>{/if}
     {#if !empty}
       <span class="sc-pundo">
+        {#if pages.canUndo && n}<button type="button" class="sc-quiet sc-pstart" onclick={() => pages.startAgain()}>Start again</button>{/if}
         <button type="button" class="sc-quiet sc-picon" aria-disabled={!pages.canUndo} aria-label={pages.canUndo ? `Undo ${pages.undoLabel}` : 'Nothing to undo'} onclick={() => pages.undo()}><Icon name="undo" /></button>
         <button type="button" class="sc-quiet sc-picon" aria-disabled={!pages.canRedo} aria-label={pages.canRedo ? `Redo ${pages.redoLabel}` : 'Nothing to redo'} onclick={() => pages.redo()}><Icon name="redo" /></button>
       </span>
@@ -203,6 +204,7 @@
   .sc-pname-h:focus-visible { outline: var(--sc-focus-width) solid var(--sc-focus-ring); }
   .sc-ppos { flex: none; }
   .sc-pundo { display: inline-flex; flex: none; gap: var(--sc-space-2xs); }
+  .sc-pstart { white-space: nowrap; }
   .sc-picon { min-width: var(--sc-size-control-md); justify-content: center; }
   .sc-picon[aria-disabled='true'] { color: var(--sc-text-disabled); cursor: default; }
   .sc-picon :global(.sc-icon) { width: 1.25em; height: 1.25em; }

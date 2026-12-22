@@ -71,7 +71,7 @@ describe('moving', () => {
   });
 
   it('never loses or repeats a page', () => {
-    let d = six();
+    let d: readonly PageItem[] = six();
     for (const by of [1, -3, 2, 5, -1]) d = moveSelected(d, sel(2, 4), by);
     expect(keys(d).sort()).toEqual([1, 2, 3, 4, 5, 6]);
   });

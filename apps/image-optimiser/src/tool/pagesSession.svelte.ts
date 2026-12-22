@@ -199,7 +199,6 @@ export function createPagesSession(deps: PagesDeps) {
   }
 
   const editable = () => !building;
-  const sel = () => selected;
   const focusOn = (key: number | null) => { focusReq = { key, n: focusReq.n + 1 }; };
 
   // ---- Reading files ----

@@ -85,3 +85,31 @@ test('the PDF tool loads its engine and compresses under the same policy', async
   expect(blocked).toEqual([]);
   await context.close();
 });
+
+test('Organise pages merges two PDFs and builds the file under the same policy', async () => {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, serviceWorkers: 'block', acceptDownloads: true });
+  const page = await context.newPage();
+  const blocked: string[] = [];
+  page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) blocked.push(m.text()); });
+  await page.route((u) => u.origin === app.origin && (u.pathname === '/' || u.pathname.endsWith('.js')), async (route) => {
+    const response = await route.fetch();
+    const isPage = new URL(route.request().url()).pathname === '/';
+    const { body, csp } = isPage ? asTauriServes(await response.text()) : { body: await response.text(), csp: security.csp };
+    await route.fulfill({ response, body, headers: { ...response.headers(), 'content-security-policy': csp } });
+  });
+
+  await page.goto(`${app.origin}/?tool=pdf&job=pages`);
+  await page.locator('.sc-app').waitFor();
+  const make = async (n: number) => { const d = await PDFDocument.create(); for (let i = 0; i < n; i++) d.addPage([300, 400]); return Buffer.from(await d.save()); };
+  await page.setInputFiles('.sc-app input[type="file"]', [
+    { name: 'a.pdf', mimeType: 'application/pdf', buffer: await make(2) },
+    { name: 'b.pdf', mimeType: 'application/pdf', buffer: await make(1) },
+  ]);
+  await expect.poll(() => page.locator('.sc-pgrid [role="option"]').count(), { timeout: 30_000 }).toBe(3);
+  await expect.poll(() => page.locator('.sc-pgrid img').count(), { timeout: 15_000 }).toBe(3);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.sc-topbar-actions .sc-btn--primary').click()]);
+  expect(download.suggestedFilename()).toBe('merged.pdf');
+  expect((await PDFDocument.load(readFileSync((await download.path())!))).getPageCount()).toBe(3);
+  expect(blocked).toEqual([]);
+  await context.close();
+});

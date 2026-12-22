@@ -271,7 +271,7 @@
     const named = out.files.length === 1 ? out.files[0].outName : `${out.files.length} files`;
     const asPdfs = pages.saveAs !== 'images';
     say({
-      text: `Saved ${named}, ${pagesWord(out.pages)}, ${fmtBytes(out.bytes)}.${out.failedPages ? ` ${pagesWord(out.failedPages)} could not be drawn.` : ''}`,
+      text: `Saved ${named}, ${pagesWord(out.pages)}, ${fmtBytes(out.bytes)}.${out.failedPages ? ` ${pagesWord(out.failedPages)} could not be drawn.` : ''}${out.lost.length && !out.failedPages ? ` ${out.lost.length === 1 ? 'One thing' : `${out.lost.length} things`} could not be kept: see Result.` : ''}`,
       kind: 'info',
       actions: [
         ...(asPdfs ? [{ label: 'Make it smaller', run: () => void makeSmaller(out.files) }] : []),

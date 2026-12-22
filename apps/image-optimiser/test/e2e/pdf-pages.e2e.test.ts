@@ -168,6 +168,20 @@ describe('Organise pages', () => {
     await page.context().close();
   });
 
+  test('Start again asks once, then puts every page back as it was added', async () => {
+    const page = await open();
+    await addBoth(page);
+    await cards(page).first().click();
+    await page.keyboard.press('Delete');
+    await expect.poll(() => cards(page).count()).toBe(4);
+    await page.getByRole('button', { name: 'Start again' }).click();
+    expect(await page.locator('.sc-notice').innerText()).toContain('Put everything back as it was?');
+    expect(await cards(page).count()).toBe(4); // nothing happens until it is confirmed
+    await page.locator('.sc-notice').getByRole('button', { name: 'Start again' }).click();
+    await expect.poll(() => cards(page).count()).toBe(5);
+    await page.context().close();
+  });
+
   test('extracts a typed range: select 2-3, save only those', async () => {
     const page = await open();
     await addBoth(page);
@@ -339,6 +353,41 @@ describe('Leaving the page', () => {
     await download(page, 'merged.pdf');
     await page.reload();
     expect(seen).toEqual(['beforeunload']); // the download made it clean: no second prompt
+    await page.context().close();
+  });
+});
+
+describe('Many pages', () => {
+  async function bigPdf(count: number): Promise<Buffer> {
+    const d = await PDFDocument.create();
+    for (let i = 0; i < count; i++) d.addPage([200, 260]);
+    return Buffer.from(await d.save());
+  }
+
+  test('300 pages are all in the page, so select all and counts work; pictures come as they are needed', async () => {
+    const page = await open();
+    await page.setInputFiles('.sc-app input[type="file"]', [pdfFile('long.pdf', await bigPdf(300))]);
+    await expect.poll(() => cards(page).count(), { timeout: 30_000 }).toBe(300);
+    await page.getByRole('button', { name: 'All pages' }).click();
+    await expect.poll(() => page.locator('.sc-psel-count').innerText()).toBe('300 selected');
+    // Far fewer pictures than pages have been drawn: only the ones near the screen.
+    await expect.poll(() => page.locator('.sc-pgrid img').count(), { timeout: 15_000 }).toBeGreaterThan(0);
+    expect(await page.locator('.sc-pgrid img').count()).toBeLessThan(300);
+    await page.context().close();
+  });
+
+  test('above 1,500 pages only the rows near the screen are in the page, and Go to page and End still find a page', async () => {
+    const page = await open();
+    await page.setInputFiles('.sc-app input[type="file"]', [pdfFile('huge.pdf', await bigPdf(1700))]);
+    await expect.poll(() => page.locator('.sc-totals').innerText(), { timeout: 60_000 }).toContain('1700 pages in 1 file');
+    expect(await page.getByRole('listbox').getAttribute('aria-label')).toBe('Pages, 1700');
+    expect(await cards(page).count()).toBeLessThan(120);
+    await page.getByLabel('Go to page').fill('1500');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? ''), { timeout: 10_000 }).toMatch(/^Page 1500 of 1700/);
+    await page.keyboard.press('End');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? ''), { timeout: 10_000 }).toMatch(/^Page 1700 of 1700/);
+    expect(await cards(page).count()).toBeLessThan(120);
     await page.context().close();
   });
 });

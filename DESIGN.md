@@ -603,7 +603,9 @@ it only appears once the PDF tool exists, never as a disabled "Soon" control). I
 address. The PDF tool is the same workbench: its own queue, the purpose pills ("What is this PDF for?":
 Email, Website, Print, Smallest, with the recipe saying the pixels per inch), page 1 before and after side
 by side in the centre instead of the slider, and no settings column. A file with a password gets a password
-box in the centre pane. Files dropped go to the tool that takes them, with a notice when some went to the
+box in the centre pane. From 1.4.2 a job switch starts the purpose band (Make smaller, Organise pages, Protect and clean; see
+"PDF jobs and Organise pages"), `?job=` joins `?tool=pdf` in the address, and the totals line and the one
+primary action follow the job. Files dropped go to the tool that takes them, with a notice when some went to the
 other one. Centre: totals, "4 images, 3.24 MB to 0.85 MB", figures tabular (no "0 bytes uploaded": the privacy promise is the drop zone's line, and the tally has its own place).
 Right, in this order: **Donate** (a quiet button with a heart in `text.link`, muted text, opens PayPal in a
 new tab, `rel="noreferrer"`; no longer a bordered button, so it does not weigh as much as the
@@ -732,6 +734,141 @@ parallax. Bars animate `transform: scaleX`, not width.
 variable. Under `@media (prefers-reduced-motion: reduce)` the generated `tokens.css` sets every
 `--sc-duration-*` to `0ms`, so the whole tool goes still at once: rows appear, bars jump, the total
 shows its final value. No component may hard-code a duration.
+
+### PDF jobs and Organise pages (1.4.2)
+
+The PDF side has three jobs, not three tabs and not fifty tools, behind one switch at the **start of the
+purpose band** (the first decision, under the top bar, never in a rail or a sheet):
+
+| Job | Short label under 560 px | What lives there |
+|---|---|---|
+| Make smaller | Smaller | Compress; the four purpose pills (1.4.1) |
+| Organise pages | Pages | Merge, reorder, rotate, delete, extract, split, PDF to images (1.4.2) |
+| Protect and clean | Protect | Passwords, redaction, hidden details (a placeholder, "Coming in the next update", until it is built) |
+
+The switch is a `.sc-seg` (`aria-pressed`, `role="group"` named "What do you want to do?"). The buttons'
+accessible names are always the full labels; only the visible text shortens. The address is
+`?tool=pdf&job=smaller|pages|protect`. Dropped PDFs never change the job, except while the Images tab is
+showing: they go to the PDFs tab on the job last used. The one cross-job promotion is the **merge
+nudge**: dropping 2 or more PDFs in Make smaller adds a quiet action to the notice, "2 PDFs added. Want
+one file instead? **Put them together in Organise pages**". The other is after a download from Organise
+pages: "Saved merged.pdf, 42 pages, 1.2 MB." with **Make it smaller** (adds the saved files to the
+compressor's list as new files) and **Keep editing**. A notice can carry quiet action buttons and an
+expiry (Delete says "2 pages deleted. **Undo**" for 8 seconds).
+
+**Files cross jobs one way.** Files added in Make smaller are laid out in Organise pages the first time
+it is opened after they arrived (each once, so removing one there keeps it removed). Files dropped in
+Organise pages are not compressed behind the person's back.
+
+**Top bar by job.** `primaryLabel` and `primaryHidden` change the one primary. Make smaller: "Download all
+(ZIP)". Organise pages: the totals line is "42 pages in 1 file" and the primary follows Save as:
+**Download PDF**, **Download 3 PDFs (ZIP)** or **Download images (ZIP)** ("Making the PDF…" while it
+builds, with the thin run bar on the bar's foot); Save to folder where supported. Protect and clean:
+no primary yet.
+
+**Organise pages is a workbench in the 1.4.1 mould**: the queue pane (titled "Files", each file with its
+page count and a Remove button; hovering or focusing a file outlines its pages in the grid, so the list
+is the legend) and the centre pane, no settings column. The person edits **one document made of page
+references** ("page 7 of file B, turned 90 degrees, with a cut before it"). Nothing is rewritten until
+Download, so every edit is instant and undo is cheap. Dropped files append their pages in the order
+dropped, with a notice and **Go to them**.
+
+**The toolbar** sticks to the top of the centre pane's own scroll container (never the page; under 1120
+px, where the page scrolls, to the top of the window), and every card sets `scroll-margin-block-start` to
+the toolbar's height so a focused card is never hidden under it (WCAG 2.4.11). Row A with nothing
+selected: Select (All, None), Pages [3-7, 10] with Select, Size (S, M, L: cards 104, 148, 220 px wide,
+16 px gap), Go to page. Row B: Save as (One PDF, Several PDFs, Images) and "Saving all 42". With pages
+selected row A becomes their actions as a `role="toolbar"` (one tab stop, Arrow keys between buttons):
+"3 selected", Rotate left, Rotate right, Delete, Earlier, Later, **Extract these**, More, Clear
+selection. Under 660 px of pane width the actions are 44 px icon buttons with accessible names, except
+Delete, which keeps its word. Under 720 px they are a fixed bar at the foot of the screen that replaces
+the Download bar while pages are selected (Clear selection brings it back), with the rarer actions in
+**More**, an inline tray above the bar (`aria-expanded`, not a modal): Move to start, Move earlier,
+Move later, Move to end, Move to position, Split before here, Save only these, Select all. The select
+tools sit behind "Select pages" on a phone.
+
+**Cards.** White paper (`radius.sm`, hairline edge), the number under it in figures, and the source file's
+name (middle-cut `FileName`) only when 2 or more files are in the document. A card is at least 44 px
+wide. States by shape and weight, not colour alone: rest hairline; hover `border.control`; **selected** 2 px
+`border.selected` plus `surface.selected` behind the card plus a **tick badge** (20 px, `action.primary`)
+top left; focus the 2 px focus ring with its offset; **turned** paper drawn turned with a "90°" chip bottom
+right, so the state is stated and not only drawn; **dragging** the carried cards at 45% opacity, a fixed
+label "Moving 3 pages" at the pointer, and a 3 px `drop-bar.border` bar between cards; **cut** (split
+before) a 3 px bar on the leading edge and "Part 2" with a scissors above the card; **loading** a sunken
+skeleton at the page's own proportions, no spinner; **failed to draw** a page glyph and "No preview", and
+the page still moves, turns and saves. Pictures are drawn by the PDF worker at 320 px on the long side,
+one batch of up to 24 pages at a time, newest request first; about 300 pictures are kept.
+
+**Reordering never needs a drag (WCAG 2.5.7).** Pointer drag starts after 6 px and carries the whole
+selection when the pressed card is selected; the grid scrolls near its edges. On touch a press of 400 ms
+starts the drag, so a swipe still scrolls. Everything is also a button (Earlier, Later, Move to start,
+Move to end, Move to position [n]) and a key (Alt + Arrow moves the selection one place, or one row for
+Up and Down; Alt + Home and Alt + End to the ends). A polite live region says "Page 5 moved to position 2
+of 42." or "3 pages moved. They are now pages 1 to 3."
+
+**The grid for keyboards and screen readers.** `role="listbox"`, `aria-multiselectable`, named "Pages,
+42"; each card `role="option"` with `aria-selected` and one roving tab stop. A card's name is "Page 3 of
+42. From report.pdf, page 7. Turned 90 degrees. Selected. Part 2 starts here." (parts that do not apply
+are left out); the picture is `alt=""`. Keys: Arrows move focus (up and down by a row); Home, End; Page
+Up, Page Down a screenful; Space toggles; Shift + Arrow extends; Ctrl or Cmd + A selects all; Escape
+clears the selection; Delete or Backspace delete (the focused page when nothing is selected); R and Shift + R
+turn right and left, only while a card has focus (not global, so WCAG 2.1.4 is met); Enter opens a large
+preview of the page inline above the grid with Previous, Next and Close (not a modal; Escape closes
+it); Ctrl or Cmd + Z undoes, with Shift or Ctrl + Y redoes. Focus after Delete goes to the card now
+at the same place, or the last; after Undo to the first restored card.
+
+**Many pages.** Up to 1,500 pages every card is in the page (so select all, counts and roving focus
+work) and only the pictures are on demand, within about three screens of the view; the cards use
+`content-visibility: auto` with a fixed intrinsic size. Above 1,500 pages the grid is row-windowed:
+only the rows near the view are in the page, with spacers of the right height, and Go to page and End
+scroll to the card before focusing it. The cards have fixed sizes so the rows can be placed by arithmetic.
+The most pages laid out at once is 1,500 on phones and tablets and 5,000 elsewhere (a guess until a
+device trial gives the number); a larger file is refused with the number in the message. The last Size
+choice is kept in `localStorage` (`scalir:pages-size:v1`).
+
+**Save as and Result.** Save as changes only what Download builds, never the grid. One PDF is
+`merged.pdf` when 2 or more files were added, otherwise `{name}-edited.pdf`. Several PDFs is a ZIP of
+`{name}-part-1.pdf` and on (one PDF when there is only one part). Images is a ZIP of
+`{name}-page-001.jpg` and on, numbered by the page's place in the new document. Under the toolbar a
+settings group, **Result**, says it in one sentence when closed ("One PDF, 42 pages, merged.pdf"), and
+holds the file name, **Pages to save** (All 42 pages, or Only the 5 selected; this is how a range is
+extracted, and Extract these sets it and moves focus here), the parts ledger and the quick cuts for
+Several PDFs (Every [n] pages, One PDF for each file you added, One page each, After pages [12, 30], or
+Split before here on a card), and for Images the Images tab's own goal pills and "Picture format"
+control (the same settings, said in one sentence), with the longest side from the goal. Auto and AVIF
+save JPG, and the sentence says so. There is no page-size control.
+
+**What a merge keeps, said plainly.** Before saving, the Result group says: each page keeps its own
+size; text, fonts and pictures are copied, not redrawn; links, comments, bookmarks and form fields come
+along for the pages they belong to, and a link or bookmark to a page that was left out is removed. Not
+carried over: the reading-order tags, custom page numbers, attached files, scripts, layers, named
+destinations and, when files are merged, their titles and authors; a signature cannot survive any
+change. After saving, the list from the engine for those very files (what was kept, what was not)
+stays under the group, and the done notice says how many things could not be kept.
+
+**Undo.** Each edit (delete, rotate, move, cut, add file, remove file) is a step of 100 holding page
+references only. Undo and Redo are quiet icon buttons in the pane head whose names change ("Undo delete
+3 pages"; "Nothing to undo", `aria-disabled`). **Start again**, a quiet action in the pane head while there is
+anything to undo, asks once inline in the notice ("Put everything back as it was? **Start again** or
+**Keep editing**") and then puts every page back as added. A browser "Leave page?" prompt, and in the
+desktop app the same through the window's close request ("You have changes to your pages that are not
+saved. Close anyway?"), appear only while the document differs from the last save (or, before a save,
+from the files as added): not after a clean download, not for files only added, and not after undoing back.
+
+**States.** Empty: the drop zone, "Drop PDFs to put their pages in order", the queue column hidden.
+Reading: "Reading your PDFs, on your device", rows say Reading. Making the file: the primary reads
+"Making the PDF…", a bar at the foot of the toolbar fills, and edits wait until it ends. Refused files
+never enter the grid and say why in the first sentence, with the original left alone: a password gets
+the unlock form (the password stays in memory, the new file has none); a signed file asks **Use it
+anyway** (the signature is removed on saving) or **Leave it out**; a file locked by its author, a damaged
+file, or one too big for the device says why and can be dismissed. Zero pages left: "No pages left.
+Undo, or add more files."
+
+**Not built as drawn in the plan.** Hover quick actions (Rotate, Delete) on cards are left out: a
+control inside an option of a listbox is not a valid pattern, and the toolbar and keys cover them. The
+scissors on a focused card is the "Split before here" action in More. Pinch to zoom is not built (Size is
+the control). New `thumb.*` tokens were not added: the cards use `surface.selected`, `border.selected`,
+`border.control`, `border.subtle` and `drop-bar.border` as they are.
 
 ## The site (Plan 2)
 
