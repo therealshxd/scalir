@@ -19,10 +19,11 @@ Both long-lived branches have a live deployment:
 
 | Branch | Environment | URL |
 |---|---|---|
-| `main` | **Production** (stable release) | https://scalir.org |
-| `dev` | **Preview / WIP** (latest work in progress, may be unstable) | https://scalir-app-staging.shad.digital |
+| `main` | **Production** (stable release) | https://app.scalir.org |
+| `dev` | **Beta** (what is coming next; may be unfinished) | https://scalir-app-staging.shad.digital |
 
-Use the preview to try features before they ship in a release.
+Try the beta to see features before they ship. Desktop betas are published from the `beta`
+branch as GitHub pre-releases (see [CONTRIBUTING.md](./CONTRIBUTING.md#cutting-a-beta-on-beta)).
 
 ## Quick start
 
