@@ -5,11 +5,11 @@
 // Removing edit history means a full rewrite (never an incremental save), and everything that
 // becomes unused by a removal is dropped from the file, so a removed attachment's bytes are not
 // left behind.
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRef, PDFStream, PDFString, type PDFContext, type PDFObject } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, type PDFContext, type PDFObject } from '@cantoo/pdf-lib';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { editRefusal, FULL_PERMISSIONS, openPdf, REFUSAL_MESSAGES, type PdfRefusal } from './guard';
-import { dropRefs, isHiddenOc, removeHiddenLayerContent } from './layers';
-import { N, arrayOf, dictOf, dropStructural, isImage, isStructural, pageDicts, reachable, streamBytes, stringText } from './scrub';
+import { dropRefs, removeHiddenLayerContent } from './layers';
+import { N, arrayOf, dictOf, dropStructural, isStructural, pageDicts, reachable, streamBytes, stringText } from './scrub';
 import { savePacked } from './writer';
 
 export type DetailGroup =
@@ -124,12 +124,10 @@ function collect(ctx: PDFContext, raw: Uint8Array): Collected {
   }
   const meta = root?.get(N('Metadata'));
   const metaStream = meta instanceof PDFRef ? ctx.lookup(meta) : meta;
-  let xmpHistory = 0;
   if (root && metaStream instanceof PDFStream) {
     const bytes = streamBytes(metaStream);
     const xml = bytes ? utf8(bytes) : '';
     const { facts, history } = xmpFacts(xml);
-    xmpHistory = history;
     push({ id: 'xmp', group: 'author', label: 'Metadata (XMP)', value: short(facts.join('; ') || `${bytes?.length ?? 0} bytes`), size: bytes?.length }, () => { root.delete(N('Metadata')); });
     if (history) {
       push({ id: 'history:xmp', group: 'history', label: 'Edit history in the metadata', value: `${history} recorded step${history === 1 ? '' : 's'}` }, () => {
@@ -144,7 +142,6 @@ function collect(ctx: PDFContext, raw: Uint8Array): Collected {
       });
     }
   }
-  void xmpHistory;
   // Metadata of pages, pictures and forms.
   const metaKeys: { d: PDFDict }[] = [];
   for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
@@ -340,7 +337,6 @@ function collect(ctx: PDFContext, raw: Uint8Array): Collected {
     if (a) for (let i = 0; i < a.size(); i++) {
       const v = a.get(i), ad = dictOf(ctx, v);
       if (ad?.get(N('Subtype')) === N('Widget') && !seenField.has(ad)) walkField(v, '');
-      void p;
     }
   });
 
@@ -405,7 +401,6 @@ function collect(ctx: PDFContext, raw: Uint8Array): Collected {
     push({ id: 'app-data', group: 'app-data', label: 'Private data of other programs', value: apps.size ? `Kept by: ${[...apps].join(', ')}` : 'Last-modified stamps' }, () => { for (const d of piece) { d.delete(N('PieceInfo')); d.delete(N('LastModified')); } });
   }
 
-  void isHiddenOc; void isImage;
   return {
     entries, versions, unused,
     finish() {
@@ -510,8 +505,6 @@ export async function stripDetails(P: WrappedPdfiumModule, bytes: Uint8Array, ch
   const scan = await scanDetails(P, out, { password });
   if (!scan.ok) return { ok: false, refusal: 'failed' };
   const stillIds = new Set(scan.items.map((i) => i.id));
-  void pages;
   return { ok: true, bytes: out, removed: chosen.map((e) => e.item).filter((i) => !stillIds.has(i.id)), scan, stillThere: chosen.map((e) => e.item).filter((i) => stillIds.has(i.id)) };
 }
 
-void PDFHexString; void PDFString;

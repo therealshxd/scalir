@@ -178,12 +178,10 @@ function applyMarks(P: WrappedPdfiumModule, doc: number, pages: number, marks: M
     if (!page) return null;
     const tp = P.FPDFText_LoadPage(page);
     const q = M.wasmExports.malloc(32 * rects.length);
-    const pw = P.FPDF_GetPageWidthF(page), ph = P.FPDF_GetPageHeightF(page);
     try {
       rects.forEach(([l0, b0, r0, t0], k) => {
         const l = clamp(Math.min(l0, r0), -1e5, 1e5), r = clamp(Math.max(l0, r0), -1e5, 1e5);
         const b = clamp(Math.min(b0, t0), -1e5, 1e5), t = clamp(Math.max(b0, t0), -1e5, 1e5);
-        void pw; void ph;
         [l, t, r, t, l, b, r, b].forEach((v, n) => M.setValue(q + k * 32 + n * 4, v, 'float'));
         const buf = M.wasmExports.malloc(2 * 2048);
         const got = P.FPDFText_GetBoundedText(tp, l, t, r, b, buf, 2048);
@@ -687,7 +685,6 @@ export async function redactToPictures(
     }
   } finally {
     opened.close();
-    void M;
   }
   if (staged.pages && opts.password) {
     out.encrypt({ userPassword: password, ownerPassword: password, algorithm: 'AES-256', permissions: FULL_PERMISSIONS });

@@ -47,3 +47,20 @@ export function rawHits(bytes: Uint8Array, words: string[]): { word: string; whe
   }
   return found;
 }
+
+export const countStartXref = (b: Uint8Array) => Buffer.from(b).toString('latin1').split('startxref').length - 1;
+
+/** Adds a second version to a classic-xref file, as an editor's "save" does: new bytes at the end, the old ones kept. */
+export function appendRevision(v1: Uint8Array, key: 'Info', body: string): Uint8Array {
+  const t = Buffer.from(v1).toString('latin1');
+  const num = Number(new RegExp(`/${key} (\\d+) 0 R`).exec(t)![1]);
+  const size = Number(/\/Size (\d+)/.exec(t)![1]);
+  const prev = Number(/startxref\s+(\d+)/.exec(t)![1]);
+  const root = /\/Root (\d+ 0 R)/.exec(t)![1];
+  const obj = `\n${num} 0 obj\n${body}\nendobj\n`;
+  const at = v1.length + obj.indexOf(`${num} 0 obj`) ;
+  const xrefAt = v1.length + obj.length;
+  const tail = `xref\n${num} 1\n${String(at).padStart(10, '0')} 00000 n \ntrailer\n<< /Size ${size} /Root ${root} /Info ${num} 0 R /Prev ${prev} >>\nstartxref\n${xrefAt}\n%%EOF\n`;
+  return Buffer.concat([v1, Buffer.from(obj + tail, 'latin1')]);
+}
+

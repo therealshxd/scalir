@@ -7,7 +7,7 @@
 //
 // What it cannot see: words inside pictures (pixels are never read as text) and spellings that
 // were not searched for. The app says so beside the result.
-import { PDFDocument, PDFName, PDFRef, PDFStream, PDFString, PDFHexString } from '@cantoo/pdf-lib';
+import { PDFDocument, PDFName, PDFStream, PDFString, PDFHexString } from '@cantoo/pdf-lib';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { openPdf, type PdfRefusal } from './guard';
 import { heap } from './heap';
@@ -265,7 +265,6 @@ export async function verifyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array
     }
     see('file-bytes');
   }
-  void PDFRef;
   return result({ pages, objects, streams, rawFileSearched: !encrypted }, hash);
 }
 

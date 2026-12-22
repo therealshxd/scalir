@@ -96,7 +96,11 @@ export function isStructural(o: PDFObject): boolean {
   }
   if (o instanceof PDFInvalidObject) {
     // A cross-reference stream of an encrypted file, which the reader could not decrypt as an object.
-    return /\/Type\s*\/XRef/.test(o.toString().slice(0, 600));
+    // pdf-lib keeps the bytes of an object it could not read in a private field.
+    const data = (o as unknown as { data: Uint8Array }).data;
+    let head = '';
+    for (let i = 0; i < Math.min(600, data.length); i++) head += String.fromCharCode(data[i]);
+    return /\/Type\s*\/XRef/.test(head);
   }
   return false;
 }

@@ -11,23 +11,7 @@ import { heap } from '../src/pdf/heap';
 import { buildCorpus, type Corpus } from './fixtures/pdf/build';
 import { loadDeps, pdfiumView } from './fixtures/pdf/helpers';
 import { ACCOUNT, ARABIC, KEEP, NAME, buildLeaky, withWordIn, type Leaky, type Where } from './fixtures/pdf/redact';
-import { rawHits } from './fixtures/pdf/raw';
-
-const countStartXref = (b: Uint8Array) => Buffer.from(b).toString('latin1').split('startxref').length - 1;
-
-/** Adds a second version to a classic-xref file, as an editor's "save" does: new bytes at the end, the old ones kept. */
-function appendRevision(v1: Uint8Array, key: 'Info', body: string): Uint8Array {
-  const t = Buffer.from(v1).toString('latin1');
-  const num = Number(new RegExp(`/${key} (\\d+) 0 R`).exec(t)![1]);
-  const size = Number(/\/Size (\d+)/.exec(t)![1]);
-  const prev = Number(/startxref\s+(\d+)/.exec(t)![1]);
-  const root = /\/Root (\d+ 0 R)/.exec(t)![1];
-  const obj = `\n${num} 0 obj\n${body}\nendobj\n`;
-  const at = v1.length + obj.indexOf(`${num} 0 obj`) ;
-  const xrefAt = v1.length + obj.length;
-  const tail = `xref\n${num} 1\n${String(at).padStart(10, '0')} 00000 n \ntrailer\n<< /Size ${size} /Root ${root} /Info ${num} 0 R /Prev ${prev} >>\nstartxref\n${xrefAt}\n%%EOF\n`;
-  return Buffer.concat([v1, Buffer.from(obj + tail, 'latin1')]);
-}
+import { appendRevision, countStartXref, rawHits } from './fixtures/pdf/raw';
 
 let deps: Awaited<ReturnType<typeof loadDeps>>;
 let P: WrappedPdfiumModule;
@@ -396,6 +380,29 @@ describe('refusals and passwords', () => {
     expect(textOf(done.bytes)).toContain(KEEP[0]);
     expect(done.textUnderMarks.join(' ')).toContain('hello');
   });
+});
+
+describe('on the shared test set', () => {
+  it.each([
+    ['many-pages-text', 'quarterly'], ['photo-brochure', 'autumn'], ['form-with-fields', 'sam lee'], ['hidden-details', 'secret crm'],
+    ['arabic-embedded-font', 'المناطق'], ['transparent-logo', 'logo'],
+  ])('%s: redacting "%s" leaves a file that opens, is clean, and keeps its other text', async (name, word) => {
+    const c = corpus.cases.find((x) => x.name === name);
+    if (!c) return; // a font this machine does not have: the corpus says so in `skipped`
+    const found = findWords(P, c.bytes, [word]);
+    if (!found.ok) throw new Error(found.refusal);
+    const done = await applyRedactions(P, c.bytes, found.matches.map(markFromMatch), { words: [word] });
+    if (!done.ok) throw new Error(done.refusal);
+    const before = pdfiumView(P, c.bytes)!, after = pdfiumView(P, done.bytes)!;
+    expect(after.pages).toBe(before.pages);
+    expect(after.text.length).toBeGreaterThan(0);
+    expect((await verifyRedactions(P, done.bytes, [word])).leaks).toEqual([]);
+    expect(rawHits(done.bytes, [word])).toEqual([]);
+    // Text that is not the word survives: a third of the original's letters at least, in the same order.
+    const letters = (t: string) => t.replace(/[\s]/g, '');
+    if (found.matches.length < 50) expect(letters(after.text).length).toBeGreaterThan(letters(before.text).length * 0.5);
+    await PDFDocument.load(done.bytes, { updateMetadata: false });
+  }, 120_000);
 });
 
 describe('turning every page into a picture', () => {
