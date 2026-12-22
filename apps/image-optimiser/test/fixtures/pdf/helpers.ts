@@ -6,6 +6,7 @@ import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import type { ImageDataLike } from '../../../src/core/types';
 import type { PdfDeps } from '../../../src/pdf/compress';
 import { heap } from '../../../src/pdf/heap';
+import type { PageImageEncoder } from '../../../src/pdf/images';
 
 const require = createRequire(import.meta.url);
 const root = (p: string) => new URL(`../../../${p}`, import.meta.url);
@@ -75,4 +76,17 @@ export async function pictures(bytes: Uint8Array, password = '') {
   return lib.context.enumerateIndirectObjects()
     .map(([, o]) => o)
     .filter((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of('Subtype'))?.toString() === '/Image');
+}
+
+/** Node builds of the image tool's PNG and WebP encoders, as the PDF worker uses them. */
+export async function loadPageImageEncoder(jpeg: PdfDeps['encodeJpeg']): Promise<PageImageEncoder> {
+  const png = await import('@jsquash/png/encode.js');
+  await png.init(readFileSync(root('node_modules/@jsquash/png/codec/pkg/squoosh_png_bg.wasm')) as never);
+  const webp = await import('@jsquash/webp/encode.js');
+  await webp.init({ wasmBinary: readFileSync(root('node_modules/@jsquash/webp/codec/enc/webp_enc_simd.wasm')) } as never);
+  return async (format, image, quality) => {
+    if (format === 'jpeg') return jpeg(image, quality, false);
+    if (format === 'png') return new Uint8Array(await png.default(image as unknown as ImageData));
+    return new Uint8Array(await webp.default(image as unknown as ImageData, { quality }));
+  };
 }
