@@ -97,8 +97,11 @@ function namedDests(ctx: Ctx, catalog: PDFDict) {
     map = new Map();
     const old = dictOf(ctx, catalog.get(N('Dests')));
     if (old) for (const [k, v] of old.entries()) map.set(`n:${k.decodeText()}`, v);
+    // Each node once: a crafted file can list the same node many times at every level.
+    const seen = new Set<PDFDict>();
     const walk = (node: PDFDict | undefined, depth: number) => {
-      if (!node || depth > 12 || map!.size > 100_000) return;
+      if (!node || depth > 12 || map!.size > 100_000 || seen.has(node) || seen.size > 100_000) return;
+      seen.add(node);
       const names = arrayOf(ctx, node.get(N('Names')));
       if (names) for (let i = 0; i + 1 < names.size(); i += 2) {
         const k = ctx.lookup(names.get(i));
@@ -250,13 +253,23 @@ function prepareSource(src: PDFDocument, keep: Set<number>, allowSigned: boolean
   // a widget does not drag in its sister widgets on other pages.
   if (acro && keptWidgets.size) {
     const roots = arrayOf(ctx, acro.get(N('Fields')));
+    // Each field once, remembering its answer: a crafted file can list the same field many times.
+    const done = new Map<PDFDict, boolean>();
     const prune = (entry: PDFObject, depth: number): boolean => {
       const d = dictOf(ctx, entry);
       if (!d || depth > 16) return false;
+      const known = done.get(d);
+      if (known !== undefined) return known;
+      done.set(d, false); // a field that lists itself again stays out
       const kids = arrayOf(ctx, d.get(N('Kids')));
-      if (!kids) return entry instanceof PDFRef && keptWidgets.has(entry.tag);
+      if (!kids) {
+        const keep = entry instanceof PDFRef && keptWidgets.has(entry.tag);
+        done.set(d, keep);
+        return keep;
+      }
       const stay = kids.asArray().filter((kid) => prune(kid, depth + 1));
       d.set(N('Kids'), ctx.obj(stay));
+      done.set(d, stay.length > 0);
       return stay.length > 0;
     };
     if (roots) for (const r of roots.asArray()) if (prune(r, 0)) facts.fields++;

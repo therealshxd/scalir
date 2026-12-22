@@ -652,6 +652,8 @@ export async function redactToPictures(
   const quality = clamp(Math.round(opts.quality ?? 85), 1, 100);
   const opened = openPdf(P, staged.bytes, password);
   if ('refusal' in opened) return { ok: false, refusal: opened.refusal };
+  // The new file has a password only if the file it came from had one.
+  const keepPassword = opened.encrypted && !!password;
   const M = P.pdfium;
   const out = await PDFDocument.create({ updateMetadata: false });
   try {
@@ -686,7 +688,7 @@ export async function redactToPictures(
   } finally {
     opened.close();
   }
-  if (staged.pages && opts.password) {
+  if (staged.pages && keepPassword) {
     out.encrypt({ userPassword: password, ownerPassword: password, algorithm: 'AES-256', permissions: FULL_PERMISSIONS });
   }
   // The pictures are only written into the file when pdf-lib is asked to, and the packed writer does not ask.

@@ -16,7 +16,8 @@ export function cleanWords(words: string[]): string[] {
   return out;
 }
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
+// Escapes only what has meaning in a pattern. With the u flag, escaping anything else (such as -) is an error.
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 /** A pattern for one word: capitals ignored, and each space matches any run of white space. */
 export function patternFor(word: string): RegExp {

@@ -157,6 +157,26 @@ describe('adding files', () => {
   });
 });
 
+describe('memory', () => {
+  it('a removed file that can still be undone counts against the size limit', async () => {
+    const { s, add } = make({ maxBytes: 12 }); // each fake file is 5 bytes
+    await add('a.pdf');
+    s.removeFile(s.files[0].id);
+    await add('b.pdf');
+    await add('c.pdf');
+    expect(s.files.find((f) => f.name === 'c.pdf')!.status).toBe('toobig');
+  });
+
+  it('lets go of a file once no step of the history uses it', async () => {
+    const { s, add } = make({ maxBytes: 12 });
+    await add('a.pdf');
+    s.undo(); // the add is undone, then a new step drops it for good
+    await add('b.pdf');
+    await add('c.pdf');
+    expect(s.files.filter((f) => f.status === 'ok').map((f) => f.name)).toEqual(['b.pdf', 'c.pdf']);
+  });
+});
+
 describe('editing with history', () => {
   it('selects, rotates, deletes and undoes, naming each step', async () => {
     const { s, add, notices } = make();
@@ -302,6 +322,34 @@ describe('unsaved edits', () => {
     s.deleteSelected();
     await add('b.pdf');
     expect(s.dirty).toBe(true);
+  });
+
+  it('saving only some pages, or pictures of them, does not count as saving the edits', async () => {
+    const { s, add } = make();
+    await add('a.pdf');
+    s.toggle(s.items[0].key);
+    s.rotate(90);
+    s.setScope('selected');
+    s.markSaved();
+    expect(s.dirty).toBe(true); // two pages were not in the saved file
+    s.setScope('all');
+    s.setSaveAs('images');
+    s.markSaved();
+    expect(s.dirty).toBe(true); // pictures are not the edited PDF
+    s.setSaveAs('one');
+    s.markSaved();
+    expect(s.dirty).toBe(false);
+  });
+
+  it('an empty document has nothing to lose', async () => {
+    const { s, add } = make();
+    await add('a.pdf');
+    s.undo(); // takes the add back
+    expect(s.items.length).toBe(0);
+    expect(s.dirty).toBe(false);
+    await add('b.pdf');
+    s.removeFile(s.files.find((f) => f.name === 'b.pdf')!.id);
+    expect(s.dirty).toBe(false);
   });
 
   it('a cut is an edit', async () => {
