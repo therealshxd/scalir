@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart' | 'sliders' | 'doc' | 'lock';
+  export type IconName = 'upload' | 'folder' | 'chevron' | 'out' | 'compare' | 'down' | 'plus' | 'image' | 'alert' | 'close' | 'handle' | 'heart' | 'sliders' | 'doc' | 'lock' | 'lock-open' | 'eye-off' | 'marker' | 'search' | 'file-text';
 </script>
 
 <script lang="ts">
@@ -25,6 +25,16 @@
     <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6" /><path d="M9 17h6" />
   {:else if name === 'lock'}
     <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  {:else if name === 'lock-open'}
+    <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.5-2" />
+  {:else if name === 'eye-off'}
+    <path d="M3 3l18 18" /><path d="M10.6 5.1A9.9 9.9 0 0 1 12 5c5 0 8.5 4.2 9.5 7a12 12 0 0 1-2.6 3.9" /><path d="M6.6 6.7A12 12 0 0 0 2.5 12c1 2.8 4.5 7 9.5 7a9.6 9.6 0 0 0 4.2-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  {:else if name === 'marker'}
+    <path d="m14 4 6 6-9 9H5v-6z" /><path d="m12 6 6 6" /><path d="M5 21h14" />
+  {:else if name === 'search'}
+    <circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" />
+  {:else if name === 'file-text'}
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6" /><path d="M9 17h4" /><path d="M9 9h2" />
   {:else if name === 'plus'}
     <path d="M12 5v14" /><path d="M5 12h14" />
   {:else if name === 'image'}
