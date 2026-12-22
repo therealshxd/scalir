@@ -217,7 +217,10 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
     const encrypted = P.FPDF_GetSecurityHandlerRevision(doc) > 0;
     // An encrypted file that opens without a password is restricted by its owner; so is one whose
     // password gives less than every permission. Saving it would need the owner's password.
-    if (encrypted && (!password || ((P.FPDF_GetDocPermissions(doc) >>> 0) & ALL_PERMISSIONS) !== ALL_PERMISSIONS)) {
+    // The permissions the file itself stores, not what this password may do: the owner's password
+    // (or a user password equal to it) opens everything, and re-saving would quietly lift the
+    // author's restrictions.
+    if (encrypted && (!password || ((P.FPDF_GetDocUserPermissions(doc) >>> 0) & ALL_PERMISSIONS) !== ALL_PERMISSIONS)) {
       return refuse(r, 'locked');
     }
 

@@ -228,7 +228,7 @@ describe('compressPdf', () => {
   describe('files it must not change', () => {
     it('asks for the password, says when it is wrong, and keeps the password on the result', async () => {
       const d = await photoPdf();
-      d.encrypt({ userPassword: 'sesame', ownerPassword: 'sesame' });
+      d.encrypt({ userPassword: 'sesame', ownerPassword: 'sesame', permissions: { printing: 'highResolution', modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
       const before = await save(d);
       expect((await run(before)).refusal).toBe('password');
       const wrong = await run(before, { password: 'nope' });
@@ -243,6 +243,19 @@ describe('compressPdf', () => {
       // Printing, copying and changing stay allowed, as they were in the original.
       expect(opened.permissions & (4 | 8 | 16 | 32 | 2048)).toBe(4 | 8 | 16 | 32 | 2048);
       expect(opened.text).toContain('Quarterly report 1');
+    });
+
+    it('leaves a restricted file alone even when the owner password is given', async () => {
+      // Same password for opening and owning, printing not allowed: the password opens everything,
+      // but the file says no printing, so it must not come back without that restriction.
+      const same = await photoPdf();
+      same.encrypt({ userPassword: 'sesame', ownerPassword: 'sesame', permissions: { printing: false } });
+      expect((await run(await save(same), { password: 'sesame' })).refusal).toBe('locked');
+      // Different passwords: the owner's one must not turn into the open password either.
+      const split = await photoPdf();
+      split.encrypt({ userPassword: 'reader', ownerPassword: 'author', permissions: { printing: false, modifying: false } });
+      expect((await run(await save(split), { password: 'author' })).refusal).toBe('locked');
+      expect((await run(await save(split), { password: 'reader' })).refusal).toBe('locked');
     });
 
     it('leaves a file locked by its author alone', async () => {
