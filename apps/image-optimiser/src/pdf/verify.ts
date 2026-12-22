@@ -317,9 +317,13 @@ export function verifyAreas(
       let bm = 0;
       try {
         const buf = M.wasmExports.malloc(2 * 4096);
-        const got = P.FPDFText_GetBoundedText(tp, l, t, r, b, buf, 4096);
-        const text = got > 1 ? M.UTF16ToString(buf) : '';
-        M.wasmExports.free(buf);
+        let text = '';
+        try {
+          const got = P.FPDFText_GetBoundedText(tp, l, t, r, b, buf, 4096);
+          text = got > 1 ? M.UTF16ToString(buf) : '';
+        } finally {
+          M.wasmExports.free(buf);
+        }
         const textChars = text.replace(/\s/g, '').length;
         const pw = P.FPDF_GetPageWidthF(page), ph = P.FPDF_GetPageHeightF(page);
         const scale = Math.min(2, 2400 / Math.max(pw, ph));

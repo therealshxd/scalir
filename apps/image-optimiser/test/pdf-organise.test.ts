@@ -390,3 +390,39 @@ describe('big files', () => {
     expect(await pageLeaves(r.bytes)).toBe(refs.length);
   }, 60_000);
 });
+
+describe('hostile files', () => {
+  /** A tree whose every node lists the same child `fan` times, `depth` levels deep. */
+  const repeatTree = (d: PDFDocument, depth: number, fan: number, leaf: PDFDict) => {
+    const ctx = d.context;
+    let node: PDFRef = ctx.register(leaf);
+    for (let i = 0; i < depth; i++) node = ctx.register(ctx.obj({ Kids: Array.from({ length: fan }, () => node) }));
+    return node;
+  };
+
+  it('a named-destination tree that repeats a node does not hang the build', async () => {
+    const bytes = await makeDoc('H', [A4, A4], (d) => {
+      const ctx = d.context;
+      const pages = d.getPages();
+      const leaf = ctx.obj({ Names: [PDFString.of('here'), [pages[1].ref, 'Fit']] }) as PDFDict;
+      d.catalog.set(N('Names'), ctx.obj({ Dests: repeatTree(d, 12, 40, leaf) }));
+      pages[0].node.set(N('Annots'), ctx.obj([ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 100, 40], Dest: PDFString.of('here') }))]));
+    });
+    const r = ok(await buildPdf(P, [src('h.pdf', bytes)], [{ source: 0, page: 0 }, { source: 0, page: 1 }]));
+    expect(labels(r.bytes)).toEqual(['H1', 'H2']);
+  }, 15_000);
+
+  it('a form field tree that repeats a node does not hang the build', async () => {
+    const bytes = await makeDoc('F', [A4, A4], (d) => {
+      const ctx = d.context;
+      const page = d.getPages()[0];
+      const widget = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Tx', T: PDFString.of('name'), Rect: [10, 10, 200, 40], P: page.ref }));
+      page.node.set(N('Annots'), ctx.obj([widget]));
+      let node: PDFRef = widget;
+      for (let i = 0; i < 16; i++) node = ctx.register(ctx.obj({ Kids: Array.from({ length: 40 }, () => node) }));
+      d.catalog.set(N('AcroForm'), ctx.obj({ Fields: [node] }));
+    });
+    const r = ok(await buildPdf(P, [src('f.pdf', bytes)], [{ source: 0, page: 0 }]));
+    expect(labels(r.bytes)).toEqual(['F1']);
+  }, 15_000);
+});

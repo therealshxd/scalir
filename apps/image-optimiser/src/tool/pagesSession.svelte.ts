@@ -140,7 +140,8 @@ export function createPagesSession(deps: PagesDeps) {
   const parts = $derived<Part[]>(saveAs === 'several' ? partsOf(scoped) : [{ items: scoped.slice(), first: 1, last: scoped.length }]);
   const sourceNames = $derived(goodFiles.map((f) => f.name));
   const outName = $derived(nameText !== null ? (cleanName(nameText) || defaultName(sourceNames)) : defaultName(sourceNames));
-  const dirty = $derived(signature(items) !== baseline);
+  // An empty document has nothing to lose, whatever was there before.
+  const dirty = $derived(items.length > 0 && signature(items) !== baseline);
 
   // ---- The worker ----
   function ensureWorker(): PdfWorkerLike {
@@ -183,6 +184,19 @@ export function createPagesSession(deps: PagesDeps) {
   }
 
   // ---- History ----
+  /** Lets go of the bytes of every file that no step of the history uses any more, and of files
+   *  left out of the list, so removing and adding files does not hold memory without end. */
+  const laidOut = new Set<number>();
+  function release() {
+    const used = new Set(states.flatMap((st) => st.fileIds));
+    for (const e of entries) {
+      if (!e.bytes.length) continue;
+      // Only a file that was laid out and has left every step: one still being read is not yet in any.
+      const gone = e.dismissed || (laidOut.has(e.id) && !used.has(e.id));
+      if (gone) { e.bytes = new Uint8Array(0); e.password = ''; }
+    }
+  }
+
   function commit(label: string, next: Items, fileIds: number[] = cur.fileIds) {
     const kept = states.slice(0, at + 1);
     kept.push({ label, items: next, fileIds });
@@ -190,6 +204,7 @@ export function createPagesSession(deps: PagesDeps) {
     if (over > 0) kept.splice(0, over);
     states = kept;
     at = kept.length - 1;
+    release();
     // A selection never holds pages that are gone.
     if (selected.size) {
       const live = new Set(next.map((it) => it.key));
@@ -252,6 +267,7 @@ export function createPagesSession(deps: PagesDeps) {
     const wasClean = !dirty;
     const before = items.length;
     const ids = [...cur.fileIds, ...new Set(fresh.map((f) => f.file))];
+    for (const id of ids) laidOut.add(id);
     commit(label, [...items, ...fresh], ids);
     if (wasClean) baseline = signature(cur.items);
     const first = ready.filter((e) => fresh.some((f) => f.file === e.id));
@@ -269,7 +285,8 @@ export function createPagesSession(deps: PagesDeps) {
     if (!list.length) return;
     const my = gen;
     const added: Entry[] = [];
-    let total = goodFiles.reduce((n, f) => n + f.size, 0);
+    // Every file still held counts, including removed ones that can be brought back with undo.
+    let total = entries.reduce((n, f) => n + f.bytes.length, 0);
     for (const it of list) {
       const e: Entry = {
         id: nextId++, name: it.name, size: it.size ?? it.bytes.length, pages: 0, sizes: [], status: 'reading', message: '',
@@ -311,14 +328,14 @@ export function createPagesSession(deps: PagesDeps) {
 
   function evict() {
     const keys = Object.keys(thumbs);
-    if (keys.length <= THUMB_CACHE) return;
+    let over = keys.length - THUMB_CACHE;
     for (const k of keys) {
-      if (keys.length <= THUMB_CACHE) break;
+      if (over <= 0) break;
       if (onScreen.has(k)) continue;
       const t = thumbs[k];
       if (t?.url) URL.revokeObjectURL(t.url);
       delete thumbs[k];
-      keys.splice(keys.indexOf(k), 1);
+      over--;
     }
   }
 
@@ -426,12 +443,12 @@ export function createPagesSession(deps: PagesDeps) {
     /** Leaves a file that could not be used out of the list. */
     leaveOut(id: number) {
       const e = fileById(id);
-      if (e && e.status !== 'ok') e.dismissed = true;
+      if (e && e.status !== 'ok') { e.dismissed = true; release(); }
     },
     removeFile(id: number) {
       const e = fileById(id);
       if (!e) return;
-      if (e.status !== 'ok') { e.dismissed = true; return; }
+      if (e.status !== 'ok') { e.dismissed = true; release(); return; }
       if (!editable()) return;
       const next = items.filter((it) => it.file !== id);
       commit(`remove ${e.name}`, next, cur.fileIds.filter((f) => f !== id));
@@ -698,7 +715,11 @@ export function createPagesSession(deps: PagesDeps) {
     },
 
     /** The saved document is the new "clean": leaving now loses nothing. */
-    markSaved() { baseline = signature(items); },
+    /** After a download. Only a PDF of every page saves the edits; some pages, or pictures, do not. */
+    markSaved() {
+      if (saveAs === 'images' || scoped.length !== items.length) return;
+      baseline = signature(items);
+    },
 
     /** Forget everything (Clear the queue). */
     reset() {
@@ -714,6 +735,7 @@ export function createPagesSession(deps: PagesDeps) {
       selected = new Set();
       anchor = null;
       baseline = '';
+      laidOut.clear();
       reading = 0;
       building = false;
       progress = null;

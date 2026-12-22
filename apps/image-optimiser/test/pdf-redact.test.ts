@@ -456,4 +456,11 @@ describe('turning every page into a picture', () => {
     expect(pdfiumView(P, done.bytes, '')).toBeNull();
     expect(pdfiumView(P, done.bytes, 'sesame')!.encrypted).toBe(true);
   }, 30_000);
+
+  it('does not add a password to a file that had none, even if one was passed along', async () => {
+    const plain = corpus.cases.find((c) => !c.password && c.expect === 'edit')!;
+    const done = await redactToPictures(P, plain.bytes, [], { words: ['nothing-here'], password: 'sesame', dpi: 72 }, deps);
+    if (!done.ok) throw new Error(done.refusal);
+    expect(pdfiumView(P, done.bytes, '')!.encrypted).toBe(false);
+  }, 30_000);
 });
