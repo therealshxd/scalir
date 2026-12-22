@@ -13,6 +13,7 @@ import { PDFDocument, PDFName, PDFRawStream, PDFArray, PDFNumber, decodePDFRawSt
 import { zlibSync } from 'fflate';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { heap } from './heap';
+import { savePacked } from './writer';
 import type { ImageDataLike, OptimiseResult } from '../core/types';
 
 import { pdfGoalById, PDF_GOALS, type PdfGoalId } from './goals';
@@ -45,9 +46,6 @@ const MESSAGES: Record<PdfRefusal, string> = {
 const MIN_PICTURE_BYTES = 20_000;
 // A new picture must save at least this share, or the original stays.
 const WORTHWHILE = 0.9;
-// Packing small objects together saves a little, but the writer gets very slow on files with many
-// objects (a 276-page guide took 29 s instead of 5), so only smaller files are packed.
-const PACK_LIMIT = 20_000;
 
 // PDFium's permission bits (PDF 1.7, table 22) that a password-only file has: print, change,
 // copy, comment, fill in, accessibility, assemble, print well.
@@ -338,8 +336,7 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
         },
       });
     }
-    const objects = ctx.enumerateIndirectObjects().length;
-    const out = await pdf.save({ useObjectStreams: objects <= PACK_LIMIT, updateFieldAppearances: false });
+    const out = await savePacked(pdf);
 
     if (out.length >= bytes.length * 0.98) {
       return keep(r, bytes, replaced ? 'Already about as small as it gets, so it is unchanged.' : 'No pictures to shrink, so it is unchanged.');
