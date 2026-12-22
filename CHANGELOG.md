@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Restricted PDFs stay restricted.** A password-protected PDF whose author also limited printing or
+  editing could lose those limits when compressed with the owner's password. Such files are now left
+  as they are, with the reason.
+- **Saving big PDFs is much faster**: a 142-page guide with 71,000 internal objects now saves in under
+  half a second instead of about 10 seconds.
+
 ## [1.4.1] - 2026-12-22
 
 ### Added
