@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const steps = (s: string) => s.split('\n').filter((l) => l.trim() && !l.startsWith('#')).join('\n');
 
-test.each(['Dockerfile', 'Dockerfile.landing'])('the root %s builds the same image', (name) => {
+test.each(['Dockerfile'])('the root %s builds the same image', (name) => {
   const fromRoot = steps(read(`../../../${name}`))
     .replace('COPY apps/image-optimiser/ ./', 'COPY . .')
     .replaceAll('COPY apps/image-optimiser/', 'COPY ');

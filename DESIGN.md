@@ -990,7 +990,7 @@ obvious action, 44 px targets, reduced motion) and the codecs and features are u
 - **Do** write copy in British English, sentence case, no em dashes, in the visitor's words.
 - **Do** keep the tool high: on Home and every landing page the App section follows the intro
   directly, inside the first viewport on desktop.
-- **Do** prefix every class `sc-`; the old site's global classes (`.section`, `.card`, `.wrap`,
+- **Do** prefix every class `sc-`; the global classes of the website's earlier build (`.section`, `.card`, `.wrap`,
   `.cta`, `.grid`) are off limits.
 
 ### Don't:
@@ -1006,7 +1006,7 @@ obvious action, 44 px targets, reduced motion) and the codecs and features are u
 - **Don't** put the App section inside a prose or rich-text column, or a label grid.
 - **Don't** animate sections into view on scroll or on load; the site's one authored motion is
   the drop landing.
-- **Don't** use the old site's illustrations or a picture of the tool where the tool itself can
+- **Don't** use the earlier website's illustrations or a picture of the tool where the tool itself can
   be on the page.
 - **Don't** open a modal for anything the tool does except the embed's compare dialog and the full
   app's "Clear the queue?" confirmation (added at Shad's request, 2026-12-10); notices and

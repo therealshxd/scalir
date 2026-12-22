@@ -24,15 +24,17 @@ By participating you agree to abide by our [Code of Conduct](./CODE_OF_CONDUCT.m
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev:app    # http://localhost:1420
 ```
 
-There are two build targets — keep both in mind when changing UI or routing:
+There are two build targets — keep both in mind when changing the tool:
 
 ```bash
-npm run build      # full landing site  → dist/
-npm run build:app  # tool only (no marketing pages) → dist-app/
+npm run build:app    # the full app → dist-app/
+npm run build:embed  # the embed the website mounts → dist-embed/
 ```
+
+The scalir.org website is not in this repository; it has its own.
 
 This project pins **npm 11** via the `packageManager` field. Run `corepack enable` once
 (Corepack ships with Node 22) so your local npm matches CI and the Docker builds.
@@ -126,7 +128,7 @@ npm run check      # svelte-check / TypeScript
 > your change and safe to ignore — the tests still pass. Don't "fix" it as part of an
 > unrelated PR.
 
-If your change touches the UI, also do a quick manual pass in `npm run dev` (drag in a
+If your change touches the UI, also do a quick manual pass in `npm run dev:app` (drag in a
 few images, optimise, download) and include a screenshot or short clip in the PR.
 
 ## Architecture notes

@@ -14,7 +14,7 @@ const SAMPLES_DIR = fileURLToPath(new URL('./samples/', import.meta.url));
 const SAMPLE_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', heic: 'image/heic' };
 
 /**
- * The sample photos (samples/, outside public/ so the old landing build never ships them). A build
+ * The sample photos (samples/, outside public/, so the full app's own files are kept apart from them). A build
  * emits each one as samples/<file>; a dev server answers <base>samples/<file> (`npm run dev:embed`
  * for embed-dev.html, `npm run dev:app`). The embed and the full app builds use it.
  */

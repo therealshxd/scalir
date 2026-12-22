@@ -6,13 +6,3 @@ services:
     ports:
       - "8080:80"
     restart: unless-stopped
-
-  # Full landing page + embedded tool (deployed to scalir.org).
-  # Build: npm run build -> dist/
-  scalir-landing:
-    build:
-      context: .
-      dockerfile: Dockerfile.landing
-    ports:
-      - "8081:80"
-    restart: unless-stopped
