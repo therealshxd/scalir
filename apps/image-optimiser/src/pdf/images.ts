@@ -4,7 +4,7 @@
 // worker loads only the ones it needs.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import type { ImageDataLike } from '../core/types';
-import type { PdfRefusal } from './open';
+import type { PdfRefusal } from './guard';
 import { drawPages, type DrawSize, type PageSel } from './render';
 
 export type PageImageFormat = 'jpeg' | 'png' | 'webp';

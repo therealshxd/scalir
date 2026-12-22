@@ -14,7 +14,7 @@ import {
   PDFString, degrees,
 } from '@cantoo/pdf-lib';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
-import { openPdf, REFUSAL_MESSAGES, type PdfRefusal } from './open';
+import { openPdf, REFUSAL_MESSAGES, type PdfRefusal } from './guard';
 import { savePacked } from './writer';
 
 export interface SourceFile { name: string; bytes: Uint8Array; password?: string }
@@ -330,16 +330,16 @@ export async function buildPdf(P: WrappedPdfiumModule, sources: SourceFile[], re
   const signedSources = new Set<number>();
   for (const s of used) {
     const opened = openPdf(P, sources[s].bytes, sources[s].password ?? '');
-    if (!opened.ok) return fail(opened.refusal, s);
+    if ('refusal' in opened) return fail(opened.refusal, s);
     try {
-      if (opened.pdf.locked) return fail('locked', s);
-      if (opened.pdf.signed) {
+      if (opened.locked) return fail('locked', s);
+      if (opened.signed) {
         if (!opts.allowSigned) return fail('signed', s);
         signedSources.add(s);
       }
-      pageCounts.set(s, opened.pdf.pages);
+      pageCounts.set(s, opened.pages);
     } finally {
-      opened.pdf.close();
+      opened.close();
     }
   }
   for (const r of refs) if (r.page >= pageCounts.get(r.source)!) return fail('bad-reference', r.source);

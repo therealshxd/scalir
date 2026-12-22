@@ -13,11 +13,12 @@ import { PDFDocument, PDFName, PDFRawStream, PDFArray, PDFNumber, decodePDFRawSt
 import { zlibSync } from 'fflate';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { heap } from './heap';
-import { openPdf, REFUSAL_MESSAGES, type PdfRefusal } from './open';
 import { savePacked } from './writer';
+import { dropStructural } from './scrub';
 import type { ImageDataLike, OptimiseResult } from '../core/types';
 
 import { pdfGoalById, PDF_GOALS, type PdfGoalId } from './goals';
+import { openPdf, editRefusal, REFUSAL_MESSAGES, FULL_PERMISSIONS, type PdfRefusal } from './guard';
 
 export { PDF_GOALS, pdfGoalById, type PdfGoalId, type PdfRefusal };
 
@@ -186,18 +187,15 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
 
   // ---- 1. Open with PDFium and check it may be changed ----
   const opened = openPdf(P, bytes, password);
-  if (!opened.ok) return refuse(r, opened.refusal);
-  const { doc, pages, encrypted } = opened.pdf;
+  if ('refusal' in opened) return refuse(r, opened.refusal);
+  const { doc } = opened;
 
   try {
+    const pages = opened.pages;
     r.pages = pages;
-    if (opened.pdf.signed) return refuse(r, 'signed');
-    // An encrypted file that opens without a password is restricted by its owner; so is one whose
-    // password gives less than every permission. Saving it would need the owner's password.
-    // The permissions the file itself stores, not what this password may do: the owner's password
-    // (or a user password equal to it) opens everything, and re-saving would quietly lift the
-    // author's restrictions.
-    if (opened.pdf.locked) return refuse(r, 'locked');
+    const encrypted = opened.encrypted;
+    const why = editRefusal(opened);
+    if (why) return refuse(r, why);
 
     // ---- 2. Where each picture is shown: the largest placement decides how many pixels it needs ----
     const placements = new Map<string, Placement>();
@@ -305,13 +303,13 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
 
     // Every permission, as the original had (a file with fewer was refused above): pdf-lib denies
     // whatever is not named.
+    // The old file's cross-reference and packed-object streams are written fresh on save; an
+    // encrypted file's ones would otherwise be copied in as stray objects.
+    dropStructural(pdf.context);
     if (encrypted) {
       pdf.encrypt({
         userPassword: password, ownerPassword: password, algorithm: 'AES-256',
-        permissions: {
-          printing: 'highResolution', modifying: true, copying: true, annotating: true,
-          fillingForms: true, contentAccessibility: true, documentAssembly: true,
-        },
+        permissions: FULL_PERMISSIONS,
       });
     }
     const out = await savePacked(pdf);
@@ -321,6 +319,6 @@ export async function compressPdf(name: string, bytes: Uint8Array, opts: PdfOpti
     }
     return { ...r, action: 'compressed', compressed: true, outBytes: out, newBytes: out.length };
   } finally {
-    opened.pdf.close();
+    opened.close();
   }
 }

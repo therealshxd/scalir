@@ -4,7 +4,7 @@
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import type { ImageDataLike } from '../core/types';
 import { heap } from './heap';
-import { openPdf, type PdfRefusal } from './open';
+import { openPdf, type PdfRefusal } from './guard';
 import { encodePngRgb } from './png';
 
 const FPDF_ANNOT = 0x01;            // draw form fields and comments, as a reader shows them
@@ -72,8 +72,8 @@ export type PdfInfo =
  *  shown, and the caller decides whether it may be changed. */
 export function pdfInfo(P: WrappedPdfiumModule, bytes: Uint8Array, password = ''): PdfInfo {
   const opened = openPdf(P, bytes, password);
-  if (!opened.ok) return { status: 'error', refusal: opened.refusal };
-  const { pdf } = opened;
+  if ('refusal' in opened) return { status: 'error', refusal: opened.refusal };
+  const pdf = opened;
   try {
     const sizes: PageSize[] = [];
     for (let i = 0; i < pdf.pages; i++) {
@@ -96,8 +96,8 @@ export async function drawPages(
   options: { refuseLocked?: boolean } = {},
 ): Promise<{ status: 'ok'; total: number } | { status: 'error'; refusal: PdfRefusal }> {
   const opened = openPdf(P, bytes, password);
-  if (!opened.ok) return { status: 'error', refusal: opened.refusal };
-  const { pdf } = opened;
+  if ('refusal' in opened) return { status: 'error', refusal: opened.refusal };
+  const pdf = opened;
   try {
     if (options.refuseLocked && pdf.locked) return { status: 'error', refusal: 'locked' };
     for (const want of pages ?? Array.from({ length: pdf.pages }, (_, i) => i)) {
