@@ -9,7 +9,7 @@ import { verifyAreas, verifyRedactions } from '../src/pdf/verify';
 import { openPdf } from '../src/pdf/guard';
 import { heap } from '../src/pdf/heap';
 import { buildCorpus, type Corpus } from './fixtures/pdf/build';
-import { loadDeps, pdfiumView } from './fixtures/pdf/helpers';
+import { loadDeps, pdfiumView, pictures } from './fixtures/pdf/helpers';
 import { ACCOUNT, ARABIC, KEEP, NAME, buildLeaky, cleanBase, withWordIn, type Leaky, type Where } from './fixtures/pdf/redact';
 import { appendRevision, countStartXref, rawHits } from './fixtures/pdf/raw';
 
@@ -456,4 +456,48 @@ describe('turning every page into a picture', () => {
     expect(pdfiumView(P, done.bytes, '')).toBeNull();
     expect(pdfiumView(P, done.bytes, 'sesame')!.encrypted).toBe(true);
   }, 30_000);
+});
+
+describe('a redacted photograph stays a JPEG of about its own size', () => {
+  const area: [number, number, number, number] = [60, 400, 300, 520];
+  const filterOf = (s: { dict: { get(k: unknown): unknown } }) => String(s.dict.get(PDFName_('Filter')));
+
+  it('writes the picture back as a JPEG, so the file is not much larger, and the check still passes', async () => {
+    const was = await pictures(leaky.bytes);
+    const done = await applyRedactions(P, leaky.bytes, [markFromArea(leaky.photo.page, leaky.photo.area)], {}, { encodeJpeg: deps.encodeJpeg });
+    if (!done.ok) throw new Error(done.refusal);
+    // Without the re-encode, PDFium writes this 0.76 MB photo as 5.8 MB of lossless pixels.
+    const lossless = await applyRedactions(P, leaky.bytes, [markFromArea(leaky.photo.page, leaky.photo.area)], {});
+    if (!lossless.ok) throw new Error(lossless.refusal);
+    expect(lossless.bytes.length).toBeGreaterThan(leaky.bytes.length * 3);
+    expect(done.bytes.length).toBeLessThan(leaky.bytes.length * 1.5);
+    const now = await pictures(done.bytes);
+    expect(now).toHaveLength(1);
+    expect(filterOf(now[0])).toBe('/DCTDecode');
+    expect(now[0].dict.get(PDFName_('Width'))?.toString()).toBe(was[0].dict.get(PDFName_('Width'))?.toString());
+    expect(now[0].dict.get(PDFName_('Height'))?.toString()).toBe(was[0].dict.get(PDFName_('Height'))?.toString());
+    // The saved file is checked as it is: the marked area is solid black, with no text under it.
+    const checked = verifyAreas(P, done.bytes, [{ page: leaky.photo.page, rect: leaky.photo.area }]);
+    if ('refusal' in checked) throw new Error(checked.refusal);
+    expect(checked.every((c) => c.ok), JSON.stringify(checked)).toBe(true);
+    expect((await verifyRedactions(P, done.bytes, [])).clean).toBe(true);
+    // The picture still looks like the photo outside the mark.
+    const a = photoOf(leaky.bytes, leaky.photo.page), b = photoOf(done.bytes, leaky.photo.page);
+    expect([b.w, b.h]).toEqual([a.w, a.h]);
+    let diff = 0, n = 0;
+    for (let y = a.h - 40; y < a.h; y += 4) for (let x = 0; x < 200; x += 4) {
+      diff += Math.abs(a.px[y * a.stride + x * a.bpp] - b.px[y * b.stride + x * b.bpp]); n++;
+    }
+    expect(diff / n).toBeLessThan(6);
+  }, 60_000);
+
+  it('keeps a picture that was not a JPEG as it is', async () => {
+    const flate = corpus.cases.find((c) => c.name === 'scan-lossless-flate')!;
+    expect((await pictures(flate.bytes)).every((s) => filterOf(s) === '/FlateDecode')).toBe(true);
+    const done = await applyRedactions(P, flate.bytes, [markFromArea(0, area)], {}, { encodeJpeg: deps.encodeJpeg });
+    if (!done.ok) throw new Error(done.refusal);
+    const after = await pictures(done.bytes);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.some((s) => filterOf(s) === '/DCTDecode')).toBe(false);
+  }, 60_000);
 });

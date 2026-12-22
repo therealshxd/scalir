@@ -186,7 +186,8 @@ async function protectAndClean(m: ProtectRequest, post: Post, engine: PdfEngine)
     case 'redact-find':
       return post({ id: m.id, kind: m.kind, result: findWords(P, m.bytes, m.words, { matchCase: m.matchCase, wholeWords: m.wholeWords, password: m.password }) });
     case 'redact-apply': {
-      const result = await applyRedactions(P, m.bytes, m.marks, { words: m.words, password: m.password, removeSignatures: m.removeSignatures });
+      const result = await applyRedactions(P, m.bytes, m.marks, { words: m.words, password: m.password, removeSignatures: m.removeSignatures },
+        { encodeJpeg: engine.encodeJpeg });
       return post({ id: m.id, kind: m.kind, result }, moved(result));
     }
     case 'redact-verify': {

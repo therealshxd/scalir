@@ -11,7 +11,7 @@ import {
   PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFStream, PDFString,
   type PDFContext, type PDFObject,
 } from '@cantoo/pdf-lib';
-import { zlibSync } from 'fflate';
+import { unzlibSync, zlibSync } from 'fflate';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { editRefusal, FULL_PERMISSIONS, openPdf, type PdfRefusal } from './guard';
 import { heap } from './heap';
@@ -577,8 +577,86 @@ function removeSignatures(ctx: PDFContext): number {
   return n;
 }
 
+
+// ---- Keeping photographs small ----
+
+/** What applyRedactions needs from the worker's engine to keep a redacted photo a JPEG. */
+export interface RedactDeps {
+  encodeJpeg(image: { data: Uint8ClampedArray; width: number; height: number }, quality: number, grey: boolean): Promise<Uint8Array>;
+}
+
+/** JPEG quality for a photo that PDFium wrote back as lossless pixels. */
+const PHOTO_QUALITY = 90;
+
+const nameOf = (o: PDFObject | undefined): string | undefined => (o instanceof PDFName ? o.decodeText() : undefined);
+const numOf = (ctx: PDFContext, o: PDFObject | undefined): number | undefined => {
+  const v = o instanceof PDFRef ? ctx.lookup(o) : o;
+  return v && 'asNumber' in v ? (v as { asNumber(): number }).asNumber() : undefined;
+};
+/** The one filter of a picture stream, or undefined when it has none or a chain of them. */
+function soleFilter(ctx: PDFContext, d: PDFDict): string | undefined {
+  const f = d.get(N('Filter'));
+  const v = f instanceof PDFRef ? ctx.lookup(f) : f;
+  if (v instanceof PDFArray) return v.size() === 1 ? nameOf(v.get(0)) : undefined;
+  return nameOf(v);
+}
+
+/** The sizes of the pictures that are JPEGs, and of those that are not. A size that is only ever a JPEG is safe to guess about. */
+function jpegSizes(ctx: PDFContext): Set<string> {
+  const dct = new Set<string>(), other = new Set<string>();
+  for (const [, o] of ctx.enumerateIndirectObjects()) {
+    if (!(o instanceof PDFStream) || !isImage(o)) continue;
+    const key = `${numOf(ctx, o.dict.get(N('Width')))}x${numOf(ctx, o.dict.get(N('Height')))}`;
+    (soleFilter(ctx, o.dict) === 'DCTDecode' ? dct : other).add(key);
+  }
+  for (const k of other) dct.delete(k);
+  return dct;
+}
+
+/**
+ * PDFium writes a picture it has edited as lossless pixels, so a 0.8 MB photograph becomes 6 MB.
+ * Each such picture whose size was a JPEG's before is encoded as a JPEG again, at its own size.
+ * The pixels under a mark are pure black by now, so this cannot bring anything back.
+ */
+async function reencodePhotos(ctx: PDFContext, sizes: Set<string>, deps: RedactDeps): Promise<number> {
+  let done = 0;
+  for (const [ref, o] of ctx.enumerateIndirectObjects()) {
+    if (!(o instanceof PDFRawStream) || !isImage(o)) continue;
+    const d = o.dict;
+    const w = numOf(ctx, d.get(N('Width'))), h = numOf(ctx, d.get(N('Height')));
+    if (!w || !h || !sizes.has(`${w}x${h}`)) continue;
+    if (soleFilter(ctx, d) !== 'FlateDecode' || d.has(N('DecodeParms')) || d.has(N('Decode')) || d.has(N('Mask')) || d.has(N('ImageMask'))) continue;
+    if (numOf(ctx, d.get(N('BitsPerComponent'))) !== 8) continue;
+    const cs = nameOf(d.get(N('ColorSpace')));
+    const comps = cs === 'DeviceRGB' ? 3 : cs === 'DeviceGray' ? 1 : 0;
+    if (!comps || w * h > 100_000_000) continue;
+    try {
+      const raw = unzlibSync(o.contents);
+      if (raw.length !== w * h * comps) continue;
+      const rgba = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0, n = w * h; i < n; i++) {
+        const g = comps === 1 ? raw[i] : 0;
+        rgba[i * 4] = comps === 1 ? g : raw[i * 3];
+        rgba[i * 4 + 1] = comps === 1 ? g : raw[i * 3 + 1];
+        rgba[i * 4 + 2] = comps === 1 ? g : raw[i * 3 + 2];
+        rgba[i * 4 + 3] = 255;
+      }
+      const jpeg = await deps.encodeJpeg({ data: rgba, width: w, height: h }, PHOTO_QUALITY, comps === 1);
+      if (jpeg.length >= o.contents.length) continue;
+      const dict = d.clone(ctx);
+      dict.set(N('Filter'), N('DCTDecode'));
+      dict.set(N('Length'), ctx.obj(jpeg.length));
+      ctx.assign(ref, PDFRawStream.of(dict, jpeg));
+      done++;
+    } catch { /* the picture stays lossless: larger, never wrong */ }
+  }
+  return done;
+}
+
 /** Marks to take out, then the clean-up and the full rewrite. */
-export async function applyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array, marks: Mark[], opts: RedactOptions = {}): Promise<RedactResult> {
+export async function applyRedactions(
+  P: WrappedPdfiumModule, bytes: Uint8Array, marks: Mark[], opts: RedactOptions = {}, deps?: RedactDeps,
+): Promise<RedactResult> {
   const password = opts.password ?? '';
   const words = cleanWords(opts.words ?? []);
   const opened = openPdf(P, bytes, password);
@@ -602,6 +680,15 @@ export async function applyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array,
     opened.close();
   }
 
+  // Which pictures were JPEGs, read from the original: PDFium rewrites them all as lossless pixels.
+  let photoSizes = new Set<string>();
+  if (deps && applied) {
+    try {
+      const orig = await PDFDocument.load(bytes, { password: encrypted ? password : undefined, updateMetadata: false, preserveXFA: true, ignoreEncryption: false });
+      photoSizes = jpegSizes(orig.context);
+    } catch { /* no re-encode: the file is larger, not wrong */ }
+  }
+
   let pdf: PDFDocument;
   try {
     pdf = await PDFDocument.load(staged, { password: encrypted ? password : undefined, updateMetadata: false, preserveXFA: true });
@@ -612,6 +699,7 @@ export async function applyRedactions(P: WrappedPdfiumModule, bytes: Uint8Array,
   const signaturesRemoved = opts.removeSignatures ? removeSignatures(ctx) : 0;
   const actions = words.length ? cleanStructure(ctx, words) : [];
   dropUnreachable(ctx);
+  if (deps && photoSizes.size) await reencodePhotos(ctx, photoSizes, deps);
   if (encrypted) {
     pdf.encrypt({ userPassword: password, ownerPassword: password, algorithm: 'AES-256', permissions: FULL_PERMISSIONS });
   }
