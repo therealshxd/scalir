@@ -21,7 +21,8 @@ async function makePdf(password?: string): Promise<Buffer> {
   const p = d.addPage([595, 842]);
   p.drawText('Harbour Bakery brochure', { x: 50, y: 780, size: 20, font });
   p.drawImage(img, { x: 50, y: 400, width: 495, height: 241 });
-  if (password) d.encrypt({ userPassword: password, ownerPassword: password });
+  // A password to open and nothing else restricted, as most apps save it.
+  if (password) d.encrypt({ userPassword: password, ownerPassword: password, permissions: { printing: 'highResolution', modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
   return Buffer.from(await d.save());
 }
 

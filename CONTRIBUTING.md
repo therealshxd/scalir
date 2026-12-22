@@ -43,11 +43,13 @@ Scalir uses two long-lived branches:
 
 ```
 feature/* ──▶ dev ──▶ main (live)
+               └────▶ beta (desktop betas)
 ```
 
 - **`main`** — production. Deployed to scalir.org. Never commit directly.
 - **`dev`** — integration branch where work lands and is tested before release.
 - **`feature/*`** (or `fix/*`, `chore/*`) — short-lived branches off `dev`; open a PR back into `dev`.
+- **`beta`** — what is published as a desktop beta. Merge `dev` into it when a beta is due.
 
 Promote changes forward only: `dev → main`.
 
@@ -75,7 +77,24 @@ git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-Do not tag from `dev`; only `main` releases get tags.
+Do not tag from `dev`; only `main` releases and `beta` betas get tags.
+
+### Cutting a beta (on `beta`)
+
+Betas use a pre-release version, set on `beta` before tagging:
+
+```bash
+git switch beta && git merge dev
+npm version 1.5.0-beta.1 --no-git-tag-version   # commit, then:
+git tag v1.5.0-beta.1 && git push origin beta v1.5.0-beta.1
+```
+
+A tag containing `-beta.` builds with `src-tauri/tauri.beta.conf.json` and becomes a draft
+**pre-release**. GitHub never treats a pre-release as "latest", so installed stable apps are
+never offered it. Beta builds update from the `beta-channel` feed instead, which
+`.github/workflows/beta-channel.yml` fills whenever a release is published: beta testers get
+the next beta, or the next stable release when that is newer. On Windows a beta ships as the
+`.exe` installer only (MSI refuses a version such as `1.5.0-beta.1`).
 
 The tag runs `.github/workflows/release.yml` (a single matrix over Windows + Linux), which
 builds the installers **and signed auto-updater artifacts**, then publishes one draft GitHub
@@ -85,11 +104,11 @@ held by the maintainer (never committed). Review the draft release, then publish
 
 ### Environments (maintainer notes)
 
-- **Production** — the existing Dokploy app tracks `main` (`Dockerfile.landing`, domain
-  scalir.org).
-- **Staging / preview** — a second Dokploy app tracks `dev` (`Dockerfile.landing`, domain
-  scalir.shad.digital). Pushing to `dev` auto-deploys a live WIP preview to test before
-  promoting to `main`.
+- **Production** — the full app at https://app.scalir.org, built from `main` by the "App package"
+  workflow and sent to the host by the maintainer (`scripts/send-app.sh`). The website at
+  scalir.org lives in a separate, private repository.
+- **Staging = beta** — https://scalir-app-staging.shad.digital. Whatever is on staging is the
+  beta: anyone can try it there before it reaches the live app.
 - **Branch protection** — recommended: protect `main` so changes require a PR with green
   CI (GitHub → Settings → Branches).
 

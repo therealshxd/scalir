@@ -9,3 +9,6 @@ dev-dist
 
 # SEO image generator: cached source photo (re-downloaded on demand by scripts/seo-images.mjs)
 **/scripts/assets/
+
+# Agent working copies (git worktrees)
+.claude/worktrees/

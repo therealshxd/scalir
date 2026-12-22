@@ -5,6 +5,11 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# Stable releases: tags vX.Y.Z from main. Betas: tags vX.Y.Z-beta.N from the `beta` branch. A beta is
+# published as a GitHub pre-release, which GitHub never treats as "latest", so installed stable apps
+# (which update from releases/latest) are never offered it. Beta builds use tauri.beta.conf.json: they
+# update from the beta-channel feed (beta-channel.yml keeps it current) and ship NSIS only on Windows,
+# because MSI refuses a version like 1.5.0-beta.1.
 # tauri-action creates a GitHub Release on tag builds — needs write access.
 permissions:
   contents: write
@@ -37,7 +42,7 @@ jobs:
             patchelf \
             build-essential curl wget file libxdo-dev libssl-dev
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -66,9 +71,10 @@ jobs:
           # platforms, with signed updater artifacts (.sig) + a merged latest.json.
           # Manual run -> tagName empty, so it just builds (artifacts uploaded below).
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: 'Scalir ${{ github.ref_name }}'
+          releaseName: ${{ contains(github.ref_name, '-beta.') && format('Scalir {0} (beta)', github.ref_name) || format('Scalir {0}', github.ref_name) }}
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-beta.') }}
+          args: ${{ contains(github.ref_name, '-beta.') && '--config src-tauri/tauri.beta.conf.json' || '' }}
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
 
