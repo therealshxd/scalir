@@ -118,11 +118,22 @@
   let dragging = $derived(drop.dragging);
 
   // ---- Files out ----
-  function downloadOne(i: number) { downloadResult(session.results[i]); }
+  // After a save (a download, the ZIP or a folder), one quiet line offers the next step. It never
+  // shows before a save, and once dismissed it stays away for this mount.
+  const GITHUB_URL = 'https://github.com/therealshxd/scalir';
+  const STUDIO_URL = 'https://shad.digital';
+  let saved = $state(false);
+  let promptDismissed = $state(false);
+
+  function downloadOne(i: number) {
+    downloadResult(session.results[i]);
+    saved = true;
+  }
 
   async function downloadAll() {
     try {
       await downloadZip(session.results);
+      saved = true;
     } catch {
       say({ text: 'Could not make the ZIP. Try again, or download the files one by one.', kind: 'error' });
     }
@@ -132,6 +143,7 @@
     try {
       const n = await saveAllToFolder(session.results);
       if (n === null) return; // cancelled
+      saved = true;
       say({
         text: n === 1 ? 'Saved 1 file to the folder you chose.' : `Saved ${n} files to the folder you chose.`,
         kind: 'info',
@@ -276,6 +288,21 @@
           onSamples={trySamples}
         />
       {/if}
+      <div aria-live="polite">
+        {#if saved && hasFiles && !promptDismissed}
+          <div class="sc-after-save">
+            <p>
+              Saved.
+              {#if showFullApp}
+                <a href={fullHref} target="_blank" rel="noopener" onclick={() => track('after-save-full-app')}>Open the full app<Icon name="out" /></a>,
+              {/if}
+              <a href={GITHUB_URL} target="_blank" rel="noopener" onclick={() => track('after-save-github')}>Star Scalir on GitHub<Icon name="out" /></a>,
+              or see <a href={STUDIO_URL} target="_blank" rel="noopener" onclick={() => track('after-save-shad-digital')}>Shad Digital<Icon name="out" /></a>, the studio that makes Scalir.
+            </p>
+            <button type="button" class="sc-after-save-close" aria-label="Dismiss this message" onclick={() => (promptDismissed = true)}><Icon name="close" /></button>
+          </div>
+        {/if}
+      </div>
       <input
         bind:this={fileInput}
         class="sc-file-input"
@@ -337,6 +364,28 @@
   .sc-band + .sc-band { border-block-start: var(--sc-size-hairline) solid var(--sc-panel-border); }
   .sc-band--sunken { background: var(--sc-panel-band); }
   .sc-file-input { display: none; }
+
+  .sc-after-save {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sc-space-sm);
+    margin-block-start: var(--sc-space-md);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-font-size-small);
+    line-height: var(--sc-font-leading-compact);
+    letter-spacing: var(--sc-font-tracking-small);
+  }
+  .sc-after-save p { margin: 0; text-wrap: pretty; }
+  .sc-after-save a {
+    display: inline-flex; align-items: center; gap: var(--sc-space-3xs);
+    min-height: var(--sc-size-target-min);
+    font-weight: var(--sc-font-weight-semibold);
+  }
+  .sc-after-save-close {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    min-width: var(--sc-size-target-min); min-height: var(--sc-size-target-min);
+    padding: 0; border: 0; border-radius: var(--sc-radius-md);
+    background: none; color: var(--sc-text-muted); cursor: pointer;
+  }
+  .sc-after-save-close:hover { color: var(--sc-text-primary); }
 
   .sc-notice {
     display: flex; align-items: flex-start; gap: var(--sc-space-sm);
